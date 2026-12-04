@@ -28,7 +28,7 @@ function plansHtml(csrf, loggedIn) {
       ${featured ? '<span class="tag gold">Mais escolhido</span>' : ''}
       <h3>${h(p.name)}</h3>
       <p class="price"><span>R$</span>${money(p.price)}</p>
-      <p class="muted">${p.days ? 'Assinatura mensal. Acesso completo, renova a cada 30 dias e você cancela quando quiser.' : 'Pagamento único, à vista ou parcelado. Acesso sem prazo para acabar.'}</p>
+      <p class="muted">${p.days ? 'Assinatura mensal: acesso completo, renovado a cada 30 dias. Cancele quando quiser.' : 'Pagamento único, à vista ou parcelado. Acesso sem prazo para acabar.'}</p>
       <ul class="checks">
         <li>${icon('check', 18)}Diagnóstico e plano até a prova</li>
         <li>${icon('check', 18)}Questões comentadas no formato da prova</li>
@@ -460,7 +460,7 @@ module.exports = function (route) {
         body: `<main class="wrap narrow prose"><a href="/" class="brand-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="180" height="68"></a><h1>Termos de uso</h1>
         <p><strong>Versão inicial, a ser revisada antes do lançamento.</strong></p>
         <p>A Operação Aprovação é uma ferramenta de estudo para concursos públicos e não tem vínculo com a banca organizadora nem com o governo do estado.</p>
-        <p><strong>Planos.</strong> O plano mensal é uma assinatura: cada pagamento confirmado dá 30 dias de acesso completo, a cobrança se renova a cada 30 dias e pode ser cancelada a qualquer momento pela Greenn. O plano vitalício dá acesso enquanto a plataforma estiver em operação.</p>
+        <p><strong>Planos.</strong> O plano mensal é uma assinatura: cada pagamento confirmado libera 30 dias de acesso completo, e a cobrança se renova a cada 30 dias até você cancelar. O cancelamento interrompe as próximas cobranças, e o acesso continua até o fim do período já pago. O plano vitalício dá acesso enquanto a plataforma estiver em operação.</p>
         <p><strong>Inteligência artificial.</strong> As funções com IA têm limite diário de uso por aluno. Explicações e notas geradas por IA podem conter erros e não substituem o texto da lei nem a correção oficial da banca.</p>
         <p><strong>Conta.</strong> O acesso é pessoal. O compartilhamento de conta pode levar ao bloqueio do acesso.</p>
         <p><strong>Reembolso.</strong> Segue o Código de Defesa do Consumidor, incluindo o direito de arrependimento em até 7 dias após a compra.</p></main>`,

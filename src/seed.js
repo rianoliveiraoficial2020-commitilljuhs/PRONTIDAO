@@ -277,7 +277,7 @@ async function seedBase() {
   await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_ids_mensal' AND (v IS NULL OR v = '')", ['ymvygec, 502314, tYgFTV']);
   await db.run("UPDATE settings SET v = ? WHERE k = 'utmify_pixel_id' AND (v IS NULL OR v = '')", ['6b1071cb7fb402290400d865']);
   await db.run("UPDATE settings SET v = ? WHERE k = 'meta_pixel_id' AND (v IS NULL OR v = '')", ['2163809127866001']);
-  await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_checkout_mensal' AND (v IS NULL OR v = '')", ['https://payfast.greenn.com.br/ymvygec']);
+  await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_checkout_mensal' AND (v IS NULL OR v = '' OR v LIKE '%ymvygec%')", ['https://payfast.greenn.com.br/z4at92r']);
   await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_checkout_vitalicio' AND (v IS NULL OR v = '')", ['https://payfast.greenn.com.br/a65amjd']);
   // nome da marca mudou: atualiza a origem das questões já gravadas
   await db.run("UPDATE questions SET source = REPLACE(source, 'Prontidão', 'Operação Aprovação') WHERE source LIKE ?", ['%Prontid%']);

@@ -87,7 +87,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     ['Serve para quem está começando do zero?', 'Sim. O diagnóstico mede seu nível em cada disciplina e o plano começa pela base. Quem já estuda usa o diagnóstico para focar só no que ainda erra.'],
     ['Trabalho o dia todo. Consigo usar?', 'Sim. Você informa quantas horas e quantos dias por semana tem, e o plano se ajusta. Tudo funciona no celular, então dá para estudar no intervalo, no ônibus ou à noite.'],
     ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), o acesso é liberado no e-mail da compra. Você cria sua senha e entra.'],
-    ['Qual plano escolher?', `O mensal é para experimentar: é uma assinatura que renova a cada 30 dias e você cancela quando quiser. O vitalício é pagamento único, vale até a prova de ${examBr} e para os próximos concursos, sem mensalidade, e sai mais barato se você vai estudar por mais de 3 meses.`],
+    ['Qual plano escolher?', `O mensal é uma assinatura de R$ ${money(m.price)} por mês, que você cancela quando quiser. O vitalício é pagamento único: vale até a prova de ${examBr} e para os próximos concursos, e sai mais barato se você vai estudar por mais de 3 meses.`],
     ['E se eu não gostar?', 'Você tem 7 dias de garantia. Peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
     ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e acompanhamento diário para você estudar melhor do que a concorrência.'],
   ];
@@ -109,7 +109,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
         <p class="lp-lead">Estude pelo celular, no tempo que você tem, com <strong>missão diária, questões comentadas e resumos das 11 disciplinas</strong>. O app diz o que fazer hoje. Você só executa.</p>
         ${cd}
         ${cta('Quero começar agora', 'lp-btn-xl')}
-        <p class="lp-micro">${ic('shield', 16)} A partir de R$ ${money(m.price)}/mês · Garantia de 7 dias</p>
+        <p class="lp-micro">${ic('shield', 16)} A partir de R$ ${money(m.price)}/mês · Cancele quando quiser · Garantia de 7 dias</p>
       </div>
       <div class="lp-preview" aria-hidden="true">
         <div class="lp-phone">
@@ -165,7 +165,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
 <section class="lp-light lp-light2" id="planos">
   <div class="lp-wrap">
     <span class="lp-kicker dark">ESCOLHA SEU ACESSO</span>
-    <h2 class="lp-center">Tudo liberado na hora. <span class="lp-mark">Sem mensalidade.</span></h2>
+    <h2 class="lp-center">Tudo liberado na hora. <span class="lp-mark">Escolha seu plano.</span></h2>
     <div class="lp-offer">
       <div class="lp-incl-list">
         <h3>O que você recebe nos dois planos</h3>
@@ -176,17 +176,17 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
           <span class="lp-best">${ic('star', 16)} MELHOR CUSTO-BENEFÍCIO</span>
           <h3>Acesso vitalício</h3>
           <p class="lp-inst">12x de</p>
-          <p class="lp-price"><small>R$</small>9,74</p>
+          <p class="lp-price"><small>R$</small>9,97</p>
           <p class="lp-once">ou <b>R$ ${money(v.price)} à vista</b> no Pix<br><span class="lp-tiny">Parcelado no cartão, com juros da operadora. Valor final no checkout.</span></p>
           ${perDay && perDay < 5 ? `<p class="lp-perday">Dá <b>R$ ${money(perDay)} por dia</b> até a prova</p>` : ''}
           <ul><li>${ic('check', 18)}Sem prazo de expiração</li><li>${ic('check', 18)}Vale para esta prova e para as próximas</li><li>${ic('check', 18)}Todas as atualizações incluídas</li></ul>
           ${buy(v, 'Quero o acesso vitalício', '')}
         </div>
         <div class="lp-plan">
-          <h3>Assinatura mensal</h3>
-          <p class="lp-price"><small>R$</small>${money(m.price)}<small>/mês</small></p>
-          <p class="lp-once">renova a cada 30 dias · cancele quando quiser</p>
-          ${buy(m, 'Quero 30 dias', 'lp-btn-outline')}
+          <h3>Plano mensal</h3>
+          <p class="lp-price"><small>R$</small>${money(m.price)}<small class="lp-per">/mês</small></p>
+          <p class="lp-once">assinatura mensal · cancele quando quiser</p>
+          ${buy(m, 'Quero o plano mensal', 'lp-btn-outline')}
         </div>
       </div>
     </div>
@@ -196,7 +196,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     </div>
     <div class="lp-trust">
       <div>${ic('shield', 26)}<span><strong>Compra segura</strong>checkout Greenn</span></div>
-      <div>${ic('card', 26)}<span><strong>Pix ou cartão</strong>12x de R$ 9,74 no vitalício</span></div>
+      <div>${ic('card', 26)}<span><strong>Pix ou cartão</strong>12x de R$ 9,97 no vitalício</span></div>
       <div>${ic('bolt', 26)}<span><strong>Acesso imediato</strong>no e-mail da compra</span></div>
       <div>${ic('lock', 26)}<span><strong>Garantia de 7 dias</strong>100% de volta</span></div>
     </div>
@@ -221,7 +221,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   </div>
 </section>
 
-<div class="lp-sticky" id="lp-sticky"><a href="#planos">${ic('rocket', 20)} Quero começar agora · 12x R$ 9,74</a></div>
+<div class="lp-sticky" id="lp-sticky"><a href="#planos">${ic('rocket', 20)} Quero começar agora · 12x R$ 9,97</a></div>
 
 <footer class="lp-footer"><div class="lp-wrap">
   <span>OPERAÇÃO APROVAÇÃO · Preparação para a ${h(config.examName)}. Não temos vínculo com a banca organizadora nem com o governo do estado. A aprovação depende do desempenho de cada candidato.</span>
@@ -238,7 +238,9 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   // esconde a barra fixa quando a oferta está na tela
   var st=document.getElementById('lp-sticky'),of=document.getElementById('planos');
   if(st&&of&&'IntersectionObserver' in window){new IntersectionObserver(function(e){st.classList.toggle('hide',e[0].isIntersecting)},{threshold:.15}).observe(of)}
-  // repassa as UTMs do anúncio para o checkout da Greenn
+  // repassa as UTMs do anúncio para o checkout da Greenn (só sem UTMify: o script dela faz isso
+  // e acrescenta o identificador do visitante, que não pode ser sobrescrito)
+  if(${utmifyId ? 'true' : 'false'})return;
   var q=new URLSearchParams(location.search),keep=new URLSearchParams();
   q.forEach(function(val,k){if(/^(utm_|src$|sck$|fbclid$|gclid$)/.test(k))keep.set(k,val)});
   if([].concat(Array.from(keep.keys())).length){document.querySelectorAll('[data-checkout]').forEach(function(a){var u=new URL(a.href);keep.forEach(function(val,k){u.searchParams.set(k,val)});a.href=u.toString()})}

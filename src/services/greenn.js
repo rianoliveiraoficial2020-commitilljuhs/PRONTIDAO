@@ -29,8 +29,15 @@ function candidates(body) {
     .map((x) => String(x).toLowerCase());
 }
 
+// Identificadores conhecidos dos produtos na Greenn (id público, id da oferta e hash da oferta).
+const KNOWN = {
+  vitalicio: ['a65amjd', '502313', '5v5gfg'],
+  mensal: ['z4at92r', '502316', 'g4imp4', 'ymvygec', '502314', 'tygftv'],
+};
+
 async function planFor(body) {
   const c = candidates(body);
+  for (const plan of ['vitalicio', 'mensal']) if (c.some((x) => KNOWN[plan].includes(x))) return { plan, how: 'id' };
   for (const plan of ['vitalicio', 'mensal']) {
     const list = ids(await settings.get(`greenn_ids_${plan}`));
     if (c.some((x) => list.includes(x))) return { plan, how: 'id' };
