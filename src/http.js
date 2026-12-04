@@ -66,6 +66,7 @@ function setCookie(res, name, value, opts = {}) {
 }
 
 const SECURITY_HEADERS = {
+  'Strict-Transport-Security': 'max-age=31536000',
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
@@ -74,7 +75,8 @@ const SECURITY_HEADERS = {
 
 function send(res, status, body, type) {
   if (res.headersSent) return;
-  res.writeHead(status, { 'Content-Type': type, ...SECURITY_HEADERS });
+  // páginas são pessoais: nunca guardar em CDN ou cache compartilhado
+  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'private, no-store', ...SECURITY_HEADERS });
   res.end(body);
 }
 
@@ -83,7 +85,7 @@ const json = (res, obj, status = 200) => send(res, status, JSON.stringify(obj), 
 
 function redirect(res, to, status = 303) {
   if (res.headersSent) return;
-  res.writeHead(status, { Location: to, ...SECURITY_HEADERS });
+  res.writeHead(status, { Location: to, 'Cache-Control': 'private, no-store', ...SECURITY_HEADERS });
   res.end();
 }
 
