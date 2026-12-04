@@ -52,7 +52,7 @@ function head(title, csrf) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css?v=4">
+<link rel="stylesheet" href="/static/app.css?v=5">
 <script src="/static/app.js?v=4" defer></script>
 </head>`;
 }
@@ -140,4 +140,4 @@ function brDate(key) {
   return `${d}/${m}/${y}`;
 }
 
-module.exports = { h, icon, publicPage, appPage, topbar, flash, csrfField, brDate };
+module.exports = { head, h, icon, publicPage, appPage, topbar, flash, csrfField, brDate };

@@ -5,7 +5,8 @@ const db = require('../db');
 const auth = require('../auth');
 const { config, plans } = require('../config');
 const { html, json, redirect } = require('../http');
-const { publicPage, h, icon, flash, csrfField } = require('../views/layout');
+const { head, publicPage, h, icon, flash, csrfField } = require('../views/layout');
+const { landingPage } = require('../views/landing');
 const payments = require('../services/payments');
 const { sendMail } = require('../services/mail');
 const { parseDay } = require('../services/plan');
@@ -41,64 +42,8 @@ function plansHtml(csrf, loggedIn) {
 }
 
 function landing(ctx) {
-  const days = daysToExam();
-  const body = `
-<header class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <nav class="hero-nav"><span class="brand">OPERAÇÃO APROVAÇÃO</span><a href="/entrar" class="link-light">Entrar</a></nav>
-      <span class="pill">Polícia Penal PE · edital publicado · prova em ${days} dias</span>
-      <h1>Estude como quem já está de serviço.</h1>
-      <p class="lead">Diagnóstico do seu nível, plano até o dia 21 de março e uma IA que acompanha seus erros todos os dias. Tudo focado no concurso da Polícia Penal de Pernambuco.</p>
-      <div class="hero-cta">
-        <a class="btn btn-gold" href="/teste-gratis">Fazer 10 questões grátis</a>
-        <a class="btn btn-ghost-light" href="#planos">Ver planos</a>
-      </div>
-      <p class="hero-note">Sem cadastro para testar. Edital: banca Cebraspe, 700 vagas.</p>
-    </div>
-    <div class="hero-card" aria-hidden="true">
-      <div class="mini-ring"><strong>${days}</strong><span>dias</span></div>
-      <p class="mini-title">Sua missão de hoje</p>
-      <div class="mini-item done">${icon('check', 16)} 20 questões de Execução Penal</div>
-      <div class="mini-item done">${icon('check', 16)} Revisar 12 cartões de lei seca</div>
-      <div class="mini-item">Refazer 5 erros de Constitucional</div>
-    </div>
-  </div>
-</header>
-<main>
-  <section class="wrap section">
-    <h2 class="section-title">Como funciona</h2>
-    <ol class="steps">
-      <li><strong>Diagnóstico</strong><span>30 questões mostram onde você está forte e onde precisa de atenção. Você diz se chutou, e a IA separa sorte de domínio.</span></li>
-      <li><strong>Plano até a prova</strong><span>Um cronograma em 3 fases, feito para as suas horas livres, com prioridade para os seus pontos fracos.</span></li>
-      <li><strong>Rotina diária</strong><span>Missão do dia, questões no formato da prova e caderno de erros automático.</span></li>
-      <li><strong>IA que acompanha</strong><span>Explica cada erro, citando a lei, e reorganiza o plano conforme o seu desempenho.</span></li>
-    </ol>
-  </section>
-  <section class="band">
-    <div class="wrap section">
-      <h2 class="section-title">Feito para o edital da Polícia Penal PE</h2>
-      <div class="grid3">
-        <div class="feature"><h3>Específicos com peso certo</h3><p>Execução Penal, Penal, Processo Penal, Constitucional, Administrativo, Legislação Especial e Direitos Humanos.</p></div>
-        <div class="feature"><h3>Formato da prova</h3><p>Questões de múltipla escolha com 5 alternativas, como prevê o edital da banca Cebraspe.</p></div>
-        <div class="feature"><h3>Funciona no celular</h3><p>Instale na tela inicial e estude no ônibus, no intervalo ou no plantão.</p></div>
-      </div>
-    </div>
-  </section>
-  <section class="wrap section" id="planos">
-    <h2 class="section-title">Planos</h2>
-    <p class="muted center">Pagamento por Pix ou cartão pelo Mercado Pago. O acesso é liberado assim que o pagamento é confirmado.</p>
-    ${plansHtml(ctx.csrf, Boolean(ctx.user))}
-  </section>
-  <section class="wrap section narrow">
-    <h2 class="section-title">Perguntas frequentes</h2>
-    <details class="faq"><summary>Como recebo meu acesso?</summary><p>Você cria sua conta com e-mail e senha antes de pagar. Quando o Mercado Pago confirma o pagamento, o acesso é liberado na hora e você recebe um e-mail de confirmação.</p></details>
-    <details class="faq"><summary>O plano de 30 dias renova sozinho?</summary><p>Não. É pagamento único. Ao fim dos 30 dias o acesso pausa, e você decide se quer renovar.</p></details>
-    <details class="faq"><summary>As questões são da banca?</summary><p>São questões inéditas no formato da prova, escritas a partir do texto da lei e revisadas antes de publicar. Cada questão mostra a origem.</p></details>
-    <details class="faq"><summary>A IA tem limite?</summary><p>Sim. Há um número diário de explicações por aluno, para manter o serviço rápido e com preço baixo.</p></details>
-  </section>
-</main>`;
-  return publicPage({ title: 'Preparação para a Polícia Penal PE', body, csrf: ctx.csrf });
+  return `${head('Preparação para a Polícia Penal PE', ctx.csrf)}
+<body class="lp">${landingPage({ csrf: ctx.csrf, loggedIn: Boolean(ctx.user), daysToExam: daysToExam() })}</body></html>`;
 }
 
 // Teste grátis: até 10 questões, uma por disciplina em rodízio.
