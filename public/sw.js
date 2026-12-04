@@ -1,5 +1,5 @@
 // Service worker simples: guarda os arquivos visuais e mostra uma página offline.
-const CACHE = 'aprovacao-v7';
+const CACHE = 'aprovacao-v8';
 const ASSETS = ['/static/app.css?v=6', '/static/app.js?v=4', '/static/logo.png', '/static/offline.html'];
 
 self.addEventListener('install', (e) => {

@@ -392,3 +392,29 @@ body.lp{background:#0A1020;color:#E6EAF2}
 .lp-logo img{height:54px;width:auto;display:block}
 .lp-motto img{width:240px;height:auto;margin-bottom:8px}
 @media (min-width:760px){.lp-logo img{height:66px}}
+/* Landing v2: navegação, CTAs e novas seções */
+.lp-links{display:none;gap:22px}.lp-links a{color:#C9D1E2;text-decoration:none;font-weight:600;font-size:14px}.lp-links a:hover{color:#F2C94C}
+html{scroll-behavior:smooth}[id]{scroll-margin-top:16px}
+.lp-hero-ctas{display:flex;flex-direction:column;gap:14px;align-items:flex-start}
+.lp-ghost{color:#F2C94C;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.lp-sub.dark{color:#3D4A63;margin-bottom:8px}.lp-sub.dark strong{color:#13213D}
+.lp-kicker.dark{color:#A57A00}
+.lp-dark2{background:#0D1629}
+.lp-note{color:#AEB9CF;margin:22px 0 0;font-size:14px}
+.lp-format{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:26px 0}
+.lp-format div{background:#13213D;color:#fff;border-radius:16px;padding:16px;text-align:center}
+.lp-format strong{display:block;font:800 1.5rem 'Space Grotesk',sans-serif;color:#F2C94C}.lp-format span{font-size:13px;color:#C9D1E2}
+.lp-exam{display:grid;gap:14px}
+.lp-exam>div{background:#fff;border:1px solid #DDE3EE;border-radius:18px;padding:20px}
+.lp-exam h3{margin:0 0 12px;font-size:1.05rem}
+.lp-exam ul{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}
+.lp-exam li{background:#F4F6FA;border:1px solid #DDE3EE;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;color:#13213D}
+.lp-test{display:flex;flex-direction:column;gap:18px;align-items:center;text-align:center}
+.lp-test h2{margin:0 0 6px}.lp-test p{margin:0;color:#C9D1E2}
+@media (min-width:760px){
+  .lp-links{display:flex}
+  .lp-format{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .lp-exam{grid-template-columns:1fr 1.4fr}
+  .lp-test{flex-direction:row;justify-content:space-between;text-align:left}
+}
+.lp-test .lp-btn{flex:none;white-space:nowrap}

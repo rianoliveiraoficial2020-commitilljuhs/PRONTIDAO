@@ -47,32 +47,53 @@ function landingPage({ csrf, loggedIn, daysToExam }) {
   const v = plans.vitalicio;
   const form = (p, label, cls) => `<form method="post" action="/checkout">${csrfField(csrf)}<input type="hidden" name="plan" value="${p.id}"><button class="lp-btn block ${cls}" type="submit">${ic('lock', 20)}<span>${h(label)}</span></button></form>`;
   const faq = [
-    ['O que é o Operação Aprovação?', 'É uma plataforma de apoio à preparação para a Polícia Penal de Pernambuco, com ferramentas para organizar os estudos, resolver questões e acompanhar seu desempenho.'],
     ['Preciso ter experiência com concursos?', 'Não. A plataforma pode ser usada por quem está começando e por quem já estuda há algum tempo. O diagnóstico inicial ajusta o plano ao seu nível.'],
-    ['Posso acessar pelo celular?', 'Sim. Funciona no navegador do celular, tablet ou computador, com internet. Você também pode adicionar o app à tela inicial do celular.'],
+    ['Funciona no celular? Preciso instalar algo?', 'Funciona no navegador do celular, tablet ou computador, com internet. Não precisa instalar nada, mas você pode adicionar o app à tela inicial do celular.'],
     ['Preciso pagar para testar?', 'Não. Você responde às primeiras 10 questões de graça, sem cadastro e sem cartão.'],
     ['Qual a diferença entre os planos?', 'O plano de 30 dias dá acesso por um mês, sem renovação automática. O vitalício dá acesso sem prazo de expiração, conforme os termos de uso da plataforma.'],
     ['Como recebo meu acesso?', 'Você cria sua conta com e-mail e senha e escolhe o plano. Assim que o Mercado Pago confirma o pagamento, o acesso é liberado e você recebe a confirmação por e-mail.'],
     ['As questões possuem comentários?', 'Sim. As questões do banco trazem comentário explicando o gabarito, e a IA pode explicar por que a sua alternativa estava errada.'],
     ['A plataforma garante minha aprovação?', 'Não. A aprovação depende de dedicação, desempenho individual e das condições do concurso. A plataforma oferece ferramentas para você se preparar melhor.'],
-    ['Preciso instalar algum aplicativo?', 'Não. O acesso é pelo navegador. Se quiser, é possível adicionar o app à tela inicial do celular.'],
     ['Posso cancelar ou pedir reembolso?', 'Sim. Em compras pela internet, você pode desistir em até 7 dias após a compra, como prevê o Código de Defesa do Consumidor.'],
+  ];
+  const gerais = ['Língua Portuguesa', 'Ética no Serviço Público', 'Legislação Estadual', 'Noções de Informática'];
+  const especificos = ['Direito Constitucional', 'Direito Administrativo', 'Direito Penal', 'Direito Processual Penal', 'Execução Penal', 'Legislação Especial', 'Direitos Humanos e Participação Social'];
+  const pairs = [
+    ['Estuda várias disciplinas, mas não sabe qual priorizar.', 'Plano até a prova que prioriza o que mais pesa e o que você mais erra.'],
+    ['Resolve questões e repete os mesmos erros.', 'Caderno de erros automático e IA explicando onde você errou.'],
+    ['Esquece o que já estudou.', 'Revisão espaçada com flashcards de lei seca.'],
+    ['Não consegue manter uma rotina.', 'Missão do dia pronta, sem perder tempo decidindo o que fazer.'],
+    ['Não sabe se está evoluindo.', 'Acerto por disciplina e evolução semana a semana.'],
+  ];
+  const feats = [
+    ['calendar', 'Plano até a prova', 'Montado a partir do seu diagnóstico, em 3 fases, com as disciplinas do edital.'],
+    ['book', 'Questões comentadas', 'Formato da prova, com 5 alternativas e comentário em cada gabarito.'],
+    ['timer', 'Simulados com cronômetro', 'Treine o tempo de prova, com relatório e histórico de resultados.'],
+    ['notebook', 'Caderno de erros', 'Toda questão errada entra no caderno para você refazer até acertar.'],
+    ['cards', 'Flashcards de lei seca', 'Revisão espaçada de CF, CP, CPP e LEP para não esquecer.'],
+    ['robot', 'IA que explica e tira dúvidas', 'Explicação dos seus erros e tutor para dúvidas, com limite diário.'],
+    ['pen', 'Treino de redação', 'Tema da semana e correção com nota estimada.'],
+    ['run', 'Preparação para o TAF', 'Registro de treinos e metas por exercício.'],
+    ['chart', 'Seu desempenho', 'Acerto por disciplina e os assuntos que pedem mais atenção.'],
   ];
   return `
 <header class="lp-hero">
   <div class="lp-wrap">
     <nav class="lp-nav">
       <a href="/" class="lp-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="220" height="83"></a>
-      <div class="lp-nav-r"><span class="lp-secure">${ic('lock', 16)} Compra 100% segura</span><a href="/entrar" class="lp-login">Entrar</a></div>
+      <div class="lp-links"><a href="#como-funciona">Como funciona</a><a href="#o-que-cai">O que cai</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></div>
+      <div class="lp-nav-r"><a href="/entrar" class="lp-login">Entrar</a></div>
     </nav>
     <div class="lp-hero-grid">
       <div>
-        <span class="lp-seal">PREPARAÇÃO ESTRATÉGICA PARA A POLÍCIA PENAL DE PERNAMBUCO</span>
+        <span class="lp-seal">PREPARAÇÃO PARA A POLÍCIA PENAL DE PERNAMBUCO</span>
         <h1>Não basta estudar. Você precisa estudar na <em>direção certa</em>.</h1>
-        <p class="lp-lead">Prepare-se com estratégia, descubra suas dificuldades e transforme seu tempo de estudo em evolução real rumo à aprovação na <strong>Polícia Penal PE</strong>.</p>
-        <p class="lp-lead2">Com o Operação Aprovação, você organiza sua preparação, resolve questões, acompanha seu desempenho e identifica exatamente onde precisa melhorar.</p>
-        ${cta('Quero fazer meu teste gratuito', '/teste-gratis', 'lp-btn-xl')}
-        <p class="lp-gift">${ic('gift', 20)}<span><strong>Faça suas primeiras 10 questões grátis.</strong><br>Sem cadastrar cartão e sem contratar plano.</span></p>
+        <p class="lp-lead">Descubra suas dificuldades, receba um plano até a prova e acompanhe sua evolução em cada disciplina da <strong>Polícia Penal PE</strong>.</p>
+        <div class="lp-hero-ctas">
+          ${cta('Fazer meu teste gratuito', '/teste-gratis', 'lp-btn-xl')}
+          <a class="lp-ghost" href="#planos">Ver planos a partir de R$ ${money(m.price)}</a>
+        </div>
+        <p class="lp-gift">${ic('gift', 20)}<span><strong>10 questões grátis.</strong> Sem cadastro e sem cartão.</span></p>
       </div>
       <div class="lp-preview" aria-hidden="true">
         <div class="lp-phone">
@@ -84,14 +105,7 @@ function landingPage({ csrf, loggedIn, daysToExam }) {
           <div class="lp-ph-item">Refazer erros de Constitucional</div>
           <div class="lp-ph-item">Simulado rápido de Direito Penal</div>
         </div>
-        <div class="lp-float">${ic('check', 22)}<span>Preparação direcionada ao edital, com questões inéditas e acompanhamento do desempenho.</span></div>
       </div>
-    </div>
-    <div class="lp-pillars">
-      <div>${ic('target', 30)}<span>Foco total<br>no edital</span></div>
-      <div>${ic('chat', 30)}<span>Questões<br>comentadas</span></div>
-      <div>${ic('chart', 30)}<span>Acompanhamento<br>do seu progresso</span></div>
-      <div>${ic('robot', 30)}<span>IA que explica<br>seus erros</span></div>
     </div>
   </div>
 </header>
@@ -106,101 +120,89 @@ function landingPage({ csrf, loggedIn, daysToExam }) {
 </section>
 
 <section class="lp-light">
-  <div class="lp-wrap lp-two">
-    <div>
-      <h2>Você está estudando para passar ou apenas <em class="lp-mark">acumulando horas de estudo?</em></h2>
-      <p>Você compra materiais, assiste a aulas, resolve questões e passa horas diante dos livros. Mas existe uma pergunta que poucos candidatos conseguem responder:</p>
-      <p class="lp-q">Você realmente sabe quais são suas maiores dificuldades e o que precisa estudar amanhã?</p>
-    </div>
-    <div>
-      <p class="lp-small">Talvez você se identifique com alguma destas situações:</p>
-      <ul class="lp-pains">
-        <li>${ic('x', 18)}Estuda várias disciplinas, mas não sabe qual priorizar.</li>
-        <li>${ic('x', 18)}Resolve questões, mas continua cometendo os mesmos erros.</li>
-        <li>${ic('x', 18)}Esquece conteúdos que já estudou.</li>
-        <li>${ic('x', 18)}Não consegue organizar uma rotina consistente.</li>
-        <li>${ic('x', 18)}Não sabe se está evoluindo ou só repetindo os mesmos estudos.</li>
-        <li>${ic('x', 18)}Perde tempo procurando materiais e decidindo o que fazer.</li>
-      </ul>
-      <p class="lp-punch">O problema nem sempre é falta de dedicação. <strong>Muitas vezes, é falta de direção.</strong></p>
-    </div>
-  </div>
-</section>
-
-<section class="lp-dark">
   <div class="lp-wrap">
-    <span class="lp-kicker">A SOLUÇÃO</span>
-    <h2 class="lp-center">Conheça o Operação Aprovação</h2>
-    <p class="lp-center lp-sub">Uma plataforma para estudar com mais organização, estratégia e consciência do seu desempenho. Em vez de decidir sozinho o que estudar todos os dias, você conta com ferramentas que direcionam sua preparação.</p>
-    <div class="lp-grid3">
-      <div class="lp-feat">${ic('target', 28)}<h3>Preparação direcionada</h3><p>Plano até o dia da prova, com as disciplinas do edital e prioridade para os seus pontos fracos.</p></div>
-      <div class="lp-feat">${ic('book', 28)}<h3>Questões para praticar</h3><p>Questões no formato da prova, com 5 alternativas e comentário em cada gabarito.</p></div>
-      <div class="lp-feat">${ic('robot', 28)}<h3>Inteligência artificial</h3><p>Explicações dos seus erros, tutor para dúvidas e correção de redação, com limite de uso diário.</p></div>
-      <div class="lp-feat">${ic('chart', 28)}<h3>Acompanhamento de desempenho</h3><p>Acerto por disciplina, evolução por semana e os assuntos que pedem mais atenção.</p></div>
-      <div class="lp-feat">${ic('notebook', 28)}<h3>Caderno de erros</h3><p>Toda questão errada vai para o caderno automaticamente, para você refazer até acertar.</p></div>
-      <div class="lp-feat">${ic('calendar', 28)}<h3>Missões de estudo</h3><p>Atividades do dia organizadas para você manter a constância sem perder tempo decidindo.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="lp-light">
-  <div class="lp-wrap">
-    <h2 class="lp-center">Saia dos estudos sem direção para uma preparação com propósito</h2>
+    <h2 class="lp-center">Você está estudando para passar ou só <em class="lp-mark">acumulando horas?</em></h2>
+    <p class="lp-center lp-sub dark">O problema nem sempre é falta de dedicação. <strong>Muitas vezes, é falta de direção.</strong></p>
     <div class="lp-ba">
-      <div class="lp-before"><h3>Antes · sem estratégia</h3><ul>
-        <li>${ic('x', 18)}Não sabe o que estudar primeiro.</li><li>${ic('x', 18)}Estuda sem acompanhar os resultados.</li><li>${ic('x', 18)}Repete os mesmos erros.</li><li>${ic('x', 18)}Tem dificuldade para manter a organização.</li><li>${ic('x', 18)}Não identifica suas prioridades.</li></ul></div>
-      <div class="lp-after"><h3>Depois · com o Operação Aprovação</h3><ul>
-        <li>${ic('check', 18)}Tem uma direção para organizar os estudos.</li><li>${ic('check', 18)}Pratica e revisa os conteúdos.</li><li>${ic('check', 18)}Identifica o que precisa melhorar.</li><li>${ic('check', 18)}Acompanha sua evolução.</li><li>${ic('check', 18)}Mantém uma rotina mais organizada.</li></ul></div>
+      <div class="lp-before"><h3>Sem direção</h3><ul>${pairs.map(([a]) => `<li>${ic('x', 18)}${h(a)}</li>`).join('')}</ul></div>
+      <div class="lp-after"><h3>Com o Operação Aprovação</h3><ul>${pairs.map(([, b]) => `<li>${ic('check', 18)}${h(b)}</li>`).join('')}</ul></div>
     </div>
-    <p class="lp-center lp-honest">Não prometemos aprovação automática. Oferecemos ferramentas para você se preparar melhor.</p>
   </div>
 </section>
 
-<section class="lp-dark">
+<section class="lp-dark" id="como-funciona">
   <div class="lp-wrap">
+    <span class="lp-kicker">COMO FUNCIONA</span>
     <h2 class="lp-center">Sua preparação em <em>4 etapas</em></h2>
     <ol class="lp-steps">
-      <li><b>01</b><h3>Descubra seu nível</h3><p>Responda ao diagnóstico e conheça seu desempenho inicial em cada disciplina.</p></li>
-      <li><b>02</b><h3>Organize sua preparação</h3><p>Receba um plano até a prova, com prioridade para o que precisa de atenção.</p></li>
-      <li><b>03</b><h3>Cumpra suas missões</h3><p>Resolva questões, revise conteúdos e mantenha a rotina todos os dias.</p></li>
-      <li><b>04</b><h3>Aprenda com seus erros</h3><p>Acompanhe os resultados, refaça o que errou e evolua semana a semana.</p></li>
+      <li><b>01</b><h3>Descubra seu nível</h3><p>Responda ao diagnóstico e veja seu desempenho inicial em cada disciplina.</p></li>
+      <li><b>02</b><h3>Receba seu plano</h3><p>Um plano até o dia da prova, com prioridade para o que precisa de atenção.</p></li>
+      <li><b>03</b><h3>Cumpra a missão do dia</h3><p>Questões, revisões e simulados organizados para manter a constância.</p></li>
+      <li><b>04</b><h3>Aprenda com seus erros</h3><p>Refaça o que errou, acompanhe os resultados e evolua semana a semana.</p></li>
     </ol>
-    <div class="lp-center">${cta('Quero começar minha preparação')}</div>
+  </div>
+</section>
+
+<section class="lp-dark lp-dark2">
+  <div class="lp-wrap">
+    <span class="lp-kicker">O QUE VOCÊ RECEBE</span>
+    <h2 class="lp-center">Tudo o que você usa para estudar, <em>num só lugar</em></h2>
+    <div class="lp-grid3">
+      ${feats.map(([i, t, d]) => `<div class="lp-feat">${ic(i, 28)}<h3>${h(t)}</h3><p>${h(d)}</p></div>`).join('')}
+    </div>
+    <p class="lp-center lp-note">Todos os recursos estão incluídos nos dois planos.</p>
+  </div>
+</section>
+
+<section class="lp-light" id="o-que-cai">
+  <div class="lp-wrap">
+    <span class="lp-kicker dark">O QUE CAI NA PROVA</span>
+    <h2 class="lp-center">Estudo organizado pelas disciplinas do concurso</h2>
+    <div class="lp-format">
+      <div><strong>60</strong><span>questões objetivas</span></div>
+      <div><strong>5</strong><span>alternativas por questão</span></div>
+      <div><strong>10</strong><span>pontos na redação</span></div>
+      <div><strong>21/03/2027</strong><span>data da prova</span></div>
+    </div>
+    <div class="lp-exam">
+      <div><h3>Conhecimentos gerais</h3><ul>${gerais.map((x) => `<li>${h(x)}</li>`).join('')}</ul></div>
+      <div><h3>Conhecimentos específicos</h3><ul>${especificos.map((x) => `<li>${h(x)}</li>`).join('')}</ul></div>
+    </div>
+    <p class="lp-center lp-small">Confira sempre o edital oficial publicado pela banca.</p>
   </div>
 </section>
 
 <section class="lp-gold-band">
-  <div class="lp-wrap">
-    <div class="lp-incl-head">${ic('gift', 30)}<h2>Tudo isso já incluso no seu acesso</h2></div>
-    <div class="lp-incl">
-      <div>${ic('timer', 28)}<strong>Simulados com cronômetro</strong><span>Formato da prova, relatório e histórico</span></div>
-      <div>${ic('cards', 28)}<strong>Flashcards de lei seca</strong><span>Revisão espaçada de CF, CP, CPP e LEP</span></div>
-      <div>${ic('pen', 28)}<strong>Treino de redação</strong><span>Tema da semana e correção com nota estimada</span></div>
-      <div>${ic('run', 28)}<strong>Preparação para o TAF</strong><span>Registro de treinos e metas por exercício</span></div>
+  <div class="lp-wrap lp-test">
+    <div>
+      <h2>Antes de pagar, faça o teste</h2>
+      <p>Responda 10 questões no formato da prova e veja seu resultado por disciplina. Sem cadastro e sem cartão.</p>
     </div>
+    ${cta('Começar teste grátis')}
   </div>
 </section>
 
 <section class="lp-dark" id="planos">
   <div class="lp-wrap">
-    <h2 class="lp-center">Sua aprovação começa com uma decisão. <em>Escolha seu acesso.</em></h2>
+    <span class="lp-kicker">PLANOS</span>
+    <h2 class="lp-center">Escolha seu acesso. <em>Pagamento único, sem mensalidade.</em></h2>
     <div class="lp-plans">
       <div class="lp-plan">
         <h3>Acesso por 30 dias</h3>
-        <p class="lp-price"><small>R$</small>${money(m.price)}</p><p class="lp-once">Pagamento único</p>
+        <p class="lp-price"><small>R$</small>${money(m.price)}</p><p class="lp-once">Pagamento único · sem renovação automática</p>
         <ul>
-          <li>${ic('check', 18)}Acesso completo por 30 dias</li><li>${ic('check', 18)}Banco de questões comentadas</li><li>${ic('check', 18)}Diagnóstico e plano até a prova</li><li>${ic('check', 18)}Simulados, flashcards e caderno de erros</li><li>${ic('check', 18)}Ferramentas de acompanhamento e IA</li></ul>
-        ${form(m, loggedIn ? 'Assinar 30 dias' : 'Quero começar agora', 'lp-btn-outline')}
-        <p class="lp-plan-note">Ideal para experimentar a plataforma e começar a organizar sua preparação.</p>
+          <li>${ic('check', 18)}Todos os recursos da plataforma</li><li>${ic('check', 18)}Diagnóstico e plano até a prova</li><li>${ic('check', 18)}Questões, simulados e flashcards</li><li>${ic('check', 18)}IA, redação e TAF</li></ul>
+        ${form(m, loggedIn ? 'Liberar 30 dias' : 'Quero 30 dias', 'lp-btn-outline')}
+        <p class="lp-plan-note">Bom para conhecer a plataforma e começar a organizar a preparação.</p>
       </div>
       <div class="lp-plan best">
         <span class="lp-best">${ic('star', 16)} MELHOR OPÇÃO</span>
         <h3>Acesso vitalício</h3>
         <p class="lp-price"><small>R$</small>${money(v.price)}</p><p class="lp-once">Pagamento único · à vista ou parcelado</p>
         <ul>
-          <li>${ic('check', 18)}Tudo do plano de 30 dias</li><li>${ic('check', 18)}Acesso sem prazo de expiração</li><li>${ic('check', 18)}Tempo para concluir sua preparação</li><li>${ic('check', 18)}Atualizações futuras da plataforma</li><li>${ic('check', 18)}Sem mensalidade ou cobrança recorrente</li></ul>
-        ${form(v, 'Quero meu acesso vitalício', '')}
-        <p class="lp-plan-note">O vitalício se refere à disponibilidade da plataforma, conforme os termos de uso, e não é garantia de aprovação.</p>
+          <li>${ic('check', 18)}Tudo do plano de 30 dias</li><li>${ic('check', 18)}Acesso sem prazo de expiração</li><li>${ic('check', 18)}Use até a prova e nos próximos concursos</li><li>${ic('check', 18)}Atualizações futuras da plataforma</li></ul>
+        ${form(v, 'Quero o acesso vitalício', '')}
+        <p class="lp-plan-note">Vitalício se refere à disponibilidade da plataforma, conforme os termos de uso.</p>
       </div>
     </div>
     <div class="lp-trust">
@@ -212,7 +214,7 @@ function landingPage({ csrf, loggedIn, daysToExam }) {
   </div>
 </section>
 
-<section class="lp-light">
+<section class="lp-light" id="duvidas">
   <div class="lp-wrap lp-narrow">
     <h2 class="lp-center">Perguntas frequentes</h2>
     ${faq.map(([q, a]) => `<details class="lp-faq"><summary>${h(q)}</summary><p>${h(a)}</p></details>`).join('')}
@@ -222,10 +224,8 @@ function landingPage({ csrf, loggedIn, daysToExam }) {
 <section class="lp-final">
   <div class="lp-wrap lp-center">
     <h2>Sua aprovação começa <em>muito antes do dia da prova.</em></h2>
-    <p>Começa quando você decide parar de estudar sem direção. Quando identifica suas dificuldades, organiza sua rotina e assume o compromisso de evoluir um pouco todos os dias.</p>
-    <p>A Polícia Penal de Pernambuco exige preparação, disciplina e dedicação. <strong>E você não precisa continuar fazendo tudo sozinho.</strong></p>
+    <p>Começa quando você para de estudar sem direção. Faltam <strong>${daysToExam} dias</strong>: comece hoje pelo teste gratuito.</p>
     ${cta('Começar meu teste gratuito', '/teste-gratis', 'lp-btn-xl')}
-    <p class="lp-small light">Faça suas primeiras 10 questões e conheça a plataforma.</p>
     <p class="lp-motto"><img src="/static/logo.png" alt="Operação Aprovação" width="300" height="113" loading="lazy"><br>Sua missão é estudar. Sua meta é conquistar a vaga.</p>
   </div>
 </section>
