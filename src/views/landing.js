@@ -38,77 +38,78 @@ function money(v) {
   return v.toFixed(2).replace('.', ',');
 }
 
-function cta(label, href = '/teste-gratis', cls = '') {
-  return `<a class="lp-btn ${cls}" href="${href}">${ic('rocket', 22)}<span>${h(label)}</span>${ic('arrow', 20)}</a>`;
+function cta(label, cls = '') {
+  return `<a class="lp-btn ${cls}" href="#planos">${ic('rocket', 22)}<span>${h(label)}</span>${ic('arrow', 20)}</a>`;
 }
 
-function landingPage({ csrf, loggedIn, daysToExam }) {
+function landingPage({ csrf, daysToExam, checkout = {} }) {
   const m = plans.mensal;
   const v = plans.vitalicio;
   const examIso = config.examDate;
   const [ey, em, ed] = examIso.split('-');
   const examBr = `${ed}/${em}/${ey}`;
   const perDay = daysToExam > 0 ? v.price / daysToExam : null;
-  const form = (p, label, cls) => `<form method="post" action="/checkout">${csrfField(csrf)}<input type="hidden" name="plan" value="${p.id}"><button class="lp-btn block ${cls}" type="submit">${ic('lock', 20)}<span>${h(label)}</span></button></form>`;
+  const buy = (p, label, cls) => {
+    const url = checkout[p.id];
+    return /^https:\/\//.test(url || '')
+      ? `<a class="lp-btn block ${cls}" href="${h(url)}" data-checkout>${ic('lock', 20)}<span>${h(label)}</span></a>`
+      : `<form method="post" action="/checkout">${csrfField(csrf)}<input type="hidden" name="plan" value="${p.id}"><button class="lp-btn block ${cls}" type="submit">${ic('lock', 20)}<span>${h(label)}</span></button></form>`;
+  };
+  const wins = [
+    ['shield', 'Estabilidade', 'Cargo público efetivo. Chega de medo de demissão.'],
+    ['card', 'R$ 5.667,92', 'Remuneração inicial, mais 13º e férias.'],
+    ['star', 'Carreira com propósito', 'Atuação na segurança pública de Pernambuco.'],
+    ['target', '700 vagas', 'Uma das maiores oportunidades da área no estado.'],
+  ];
+  const fixes = [
+    ['timer', 'Pouco tempo para estudar?', 'Missão do dia pronta, no celular, do tamanho da sua rotina. Você só abre e faz.'],
+    ['target', 'Não sabe por onde começar?', 'Diagnóstico em minutos e plano até a prova, priorizando o que mais cai e o que você mais erra.'],
+    ['cards', 'Lê a lei e esquece?', 'Flashcards de CF, CP, CPP e LEP com revisão espaçada: cada cartão volta no dia certo.'],
+    ['notebook', 'Erra sempre as mesmas questões?', 'Caderno de erros automático e IA explicando exatamente onde você se confundiu.'],
+    ['bolt', 'Desanima no meio do caminho?', 'Sequência de dias, XP e patentes de Recruta a Comandante. Constância vira hábito.'],
+    ['book', 'Material demais e foco de menos?', '32 resumos das 11 disciplinas, direto ao ponto, com o que mais cai destacado.'],
+  ];
+  const incl = [
+    'Diagnóstico de nível por disciplina',
+    `Plano de estudos até ${examBr}`,
+    'Missão diária pronta',
+    'Questões comentadas no formato da prova',
+    'Simulados com cronômetro',
+    'Caderno de erros automático',
+    '32 resumos das 11 disciplinas',
+    'Flashcards de lei seca',
+    'Tutor e explicação de erros com IA',
+    'Treino de redação com nota',
+    'Plano de treino para o TAF',
+    'Painel de desempenho e patentes',
+  ];
   const faq = [
-    ['Serve para quem está começando do zero?', 'Sim. O diagnóstico inicial mede seu nível em cada disciplina e o plano começa pela base. Quem já estuda há mais tempo usa o mesmo diagnóstico para focar só no que ainda erra.'],
-    ['Como recebo meu acesso?', 'Assim que o pagamento é confirmado, o acesso é liberado para o e-mail usado na compra. Você cria sua senha e já pode entrar. No Pix, a confirmação costuma levar poucos segundos.'],
-    ['Funciona no celular? Preciso instalar algo?', 'Funciona no navegador do celular, tablet ou computador. Não precisa instalar nada, mas você pode adicionar o app à tela inicial do celular, como um aplicativo.'],
-    ['Preciso pagar para testar?', 'Não. Você responde 10 questões de graça, sem cadastro e sem cartão, e vê seu resultado na hora.'],
-    ['Qual a diferença entre os planos?', `O plano de 30 dias libera tudo por um mês, sem renovação automática. O vitalício libera tudo sem prazo de expiração: você usa até a prova de ${examBr} e nos próximos concursos.`],
-    ['O conteúdo cobre o edital?', 'O estudo é organizado pelas disciplinas da prova (conhecimentos gerais e específicos), com resumos, questões e flashcards. Conteúdo novo entra na plataforma ao longo da preparação. Confira sempre o edital oficial.'],
-    ['As questões têm comentário?', 'Sim. Cada questão traz o comentário do gabarito, e a IA pode explicar por que a alternativa que você marcou estava errada.'],
-    ['E se eu não gostar?', 'Você tem 7 dias de garantia. Se não for para você, peça o reembolso dentro desse prazo e recebe 100% do valor de volta.'],
-    ['A plataforma garante minha aprovação?', 'Não. Ninguém pode garantir aprovação: ela depende do seu desempenho e das condições do concurso. O que a plataforma garante é direção, método e acompanhamento para você estudar melhor.'],
-  ];
-  const bonus = [
-    ['book', '32 resumos das 11 disciplinas', 'Direto ao ponto, com os trechos que mais caem destacados. Leia em 5 a 10 minutos e vá direto para as questões do assunto.'],
-    ['cards', 'Flashcards de lei seca', 'CF, Código Penal, CPP e LEP com revisão espaçada: o app traz de volta cada cartão no dia certo para você não esquecer.'],
-    ['pen', 'Treino de redação com nota', 'Tema novo toda semana e correção por IA com nota estimada e o que melhorar. A redação vale 10 pontos.'],
-    ['run', 'Plano para o TAF', 'Registre seus treinos, defina metas por exercício e acompanhe a evolução física junto com a teórica.'],
-    ['star', 'Patentes, XP e medalhas', 'De Recruta a Comandante: cada questão, resumo e simulado vale XP. Constância vira jogo, e jogo vira hábito.'],
-  ];
-  const feats = [
-    ['target', 'Diagnóstico de nível', 'Descubra em minutos onde você está forte e onde está perdendo pontos.'],
-    ['calendar', 'Plano até o dia da prova', `Montado para a sua rotina, em fases, até ${examBr}.`],
-    ['book', 'Questões comentadas', 'No formato da prova, com 5 alternativas e explicação em cada gabarito.'],
-    ['timer', 'Simulados com cronômetro', 'Treine o tempo de prova e veja seu desempenho por disciplina.'],
-    ['notebook', 'Caderno de erros automático', 'Errou? A questão volta para você até acertar.'],
-    ['robot', 'Tutor com IA', 'Explica seus erros e tira dúvidas da matéria a qualquer hora.'],
-    ['chart', 'Painel de desempenho', 'Acerto por disciplina e evolução semana a semana.'],
-    ['calendar', 'Missão do dia', 'Você abre o app e já sabe o que fazer. Sem perder tempo decidindo.'],
-  ];
-  const cmp = [
-    ['Saber o que estudar hoje', false, true],
-    ['Descobrir seus pontos fracos', false, true],
-    ['Revisão no momento certo', false, true],
-    ['Refazer automaticamente o que errou', false, true],
-    ['Medir sua evolução por disciplina', false, true],
-    ['Tirar dúvidas na hora', false, true],
+    ['Serve para quem está começando do zero?', 'Sim. O diagnóstico mede seu nível em cada disciplina e o plano começa pela base. Quem já estuda usa o diagnóstico para focar só no que ainda erra.'],
+    ['Trabalho o dia todo. Consigo usar?', 'Sim. Você informa quantas horas e quantos dias por semana tem, e o plano se ajusta. Tudo funciona no celular, então dá para estudar no intervalo, no ônibus ou à noite.'],
+    ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), o acesso é liberado no e-mail da compra. Você cria sua senha e entra.'],
+    ['Qual plano escolher?', `O de 30 dias é para experimentar. O vitalício vale até a prova de ${examBr} e para os próximos concursos, sem mensalidade, e sai mais barato se você vai estudar por mais de 3 meses.`],
+    ['E se eu não gostar?', 'Você tem 7 dias de garantia. Peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
+    ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e acompanhamento diário para você estudar melhor do que a concorrência.'],
   ];
   const cd = `<div class="lp-cd" data-exam="${h(examIso)}T08:00:00-03:00" aria-label="Contagem regressiva para a prova">
       <div><b data-cd="d">${daysToExam}</b><span>dias</span></div><div><b data-cd="h">--</b><span>horas</span></div><div><b data-cd="m">--</b><span>min</span></div><div><b data-cd="s">--</b><span>seg</span></div>
     </div>`;
   return `
-<div class="lp-topbar">${ic('timer', 16)} Prova em <b>${examBr}</b> · faltam <b>${daysToExam} dias</b> · <a href="/teste-gratis">faça o teste grátis</a></div>
+<div class="lp-topbar">${ic('timer', 16)} Prova da Polícia Penal PE em <b>${examBr}</b> · faltam <b>${daysToExam} dias</b></div>
 <header class="lp-hero">
   <div class="lp-wrap">
     <nav class="lp-nav">
       <a href="/" class="lp-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="220" height="83"></a>
-      <div class="lp-links"><a href="#metodo">Método</a><a href="#bonus">Bônus</a><a href="#planos">Planos</a><a href="#duvidas">Dúvidas</a></div>
-      <div class="lp-nav-r"><a href="/entrar" class="lp-login">Entrar</a></div>
+      <div class="lp-nav-r"><a href="#planos" class="lp-nav-cta">Ver planos</a><a href="/entrar" class="lp-login">Entrar</a></div>
     </nav>
     <div class="lp-hero-grid">
       <div>
-        <span class="lp-seal">POLÍCIA PENAL PE · 700 VAGAS · R$ 5.667,92</span>
-        <h1>Faltam <em>${daysToExam} dias</em>. Cada um deles precisa contar.</h1>
-        <p class="lp-lead">O Operação Aprovação diz <strong>o que estudar hoje</strong>, mostra <strong>onde você está errando</strong> e mantém você no ritmo até o dia da prova.</p>
+        <span class="lp-seal">POLÍCIA PENAL PE · 700 VAGAS · BANCA CEBRASPE</span>
+        <h1>Seu nome na lista da <em>Polícia Penal PE</em> começa com um plano.</h1>
+        <p class="lp-lead">Estude pelo celular, no tempo que você tem, com <strong>missão diária, questões comentadas e resumos das 11 disciplinas</strong>. O app diz o que fazer hoje. Você só executa.</p>
         ${cd}
-        <div class="lp-hero-ctas">
-          ${cta('Quero fazer o teste grátis', '/teste-gratis', 'lp-btn-xl')}
-          <a class="lp-ghost" href="#planos">Ver planos a partir de R$ ${money(m.price)}</a>
-        </div>
-        <p class="lp-gift">${ic('gift', 20)}<span><strong>10 questões grátis, resultado na hora.</strong> Sem cadastro e sem cartão.</span></p>
+        ${cta('Quero começar agora', 'lp-btn-xl')}
+        <p class="lp-micro">${ic('shield', 16)} A partir de R$ ${money(m.price)} · Pagamento único · Garantia de 7 dias</p>
       </div>
       <div class="lp-preview" aria-hidden="true">
         <div class="lp-phone">
@@ -126,176 +127,117 @@ function landingPage({ csrf, loggedIn, daysToExam }) {
   </div>
 </header>
 
-<section class="lp-facts" aria-label="Dados do concurso">
-  <div class="lp-wrap lp-facts-row">
-    <div><strong>700</strong><span>vagas</span></div>
-    <div><strong>R$ 5.667,92</strong><span>remuneração inicial</span></div>
-    <div><strong>${examBr}</strong><span>data da prova</span></div>
-    <div><strong>Cebraspe</strong><span>banca organizadora</span></div>
+<section class="lp-dark lp-dark2 lp-tight">
+  <div class="lp-wrap">
+    <span class="lp-kicker">O QUE ESTÁ EM JOGO</span>
+    <h2 class="lp-center">Uma aprovação muda a sua vida <em>e a da sua família</em></h2>
+    <div class="lp-wins">
+      ${wins.map(([i, t, d]) => `<div class="lp-win">${ic(i, 26)}<strong>${h(t)}</strong><span>${h(d)}</span></div>`).join('')}
+    </div>
+    <p class="lp-center lp-sub">Mais de <b>R$ 73 mil</b> no primeiro ano, contando salário e 13º. Mas a vaga não fica com quem estuda mais horas. <b>Fica com quem estuda certo, todos os dias, até a prova.</b></p>
   </div>
 </section>
 
 <section class="lp-light">
   <div class="lp-wrap">
-    <span class="lp-kicker dark">A CONTA QUE POUCOS FAZEM</span>
-    <h2 class="lp-center">Uma vaga vale mais de <em class="lp-mark">R$ 73 mil</em> no primeiro ano</h2>
-    <p class="lp-center lp-sub dark">R$ 5.667,92 por mês, mais o 13º, com a estabilidade de um cargo público. Do outro lado, milhares de candidatos disputando as mesmas 700 vagas. <strong>Quem passa não é quem estuda mais horas. É quem estuda as coisas certas, do jeito certo, até o fim.</strong></p>
+    <span class="lp-kicker dark">FEITO PARA A SUA REALIDADE</span>
+    <h2 class="lp-center">O que trava a sua aprovação, <span class="lp-mark">resolvido</span></h2>
+    <div class="lp-fixes">
+      ${fixes.map(([i, t, d]) => `<div class="lp-fix"><span class="lp-fix-ic">${ic(i, 22)}</span><div><h3>${h(t)}</h3><p>${h(d)}</p></div></div>`).join('')}
+    </div>
+    <div class="lp-center lp-mt">${cta('Quero estudar com direção')}</div>
   </div>
 </section>
 
-<section class="lp-light lp-light2">
-  <div class="lp-wrap lp-two">
-    <div>
-      <h2>Você se reconhece em alguma destas situações?</h2>
-      <ul class="lp-pains">
-        <li>${ic('x', 18)}Estuda todo dia, mas não sabe se está evoluindo.</li>
-        <li>${ic('x', 18)}Abre o material e perde meia hora decidindo por onde começar.</li>
-        <li>${ic('x', 18)}Resolve questões e continua errando as mesmas coisas.</li>
-        <li>${ic('x', 18)}Lê a lei seca e uma semana depois já esqueceu.</li>
-        <li>${ic('x', 18)}Começa a semana motivado e para na quarta-feira.</li>
-      </ul>
-    </div>
-    <div class="lp-verdict">
-      <p>Se marcou pelo menos uma, o problema <strong>não é falta de esforço</strong>.</p>
-      <p class="lp-punch">É falta de <strong>direção</strong>.</p>
-      <p>E direção é exatamente o que a maioria dos candidatos não tem: um plano que diga o que fazer hoje, uma forma de medir os erros e alguém cobrando constância.</p>
-      ${cta('Descobrir meu nível agora')}
-    </div>
-  </div>
-</section>
-
-<section class="lp-dark" id="metodo">
+<section class="lp-dark">
   <div class="lp-wrap">
-    <span class="lp-kicker">O MÉTODO</span>
-    <h2 class="lp-center">Método Direção Certa: <em>4 passos</em> até a prova</h2>
-    <ol class="lp-steps">
-      <li><b>01</b><h3>Diagnóstico</h3><p>Você responde questões de todas as disciplinas e descobre exatamente onde está perdendo pontos.</p></li>
-      <li><b>02</b><h3>Plano sob medida</h3><p>O app monta seu plano até ${examBr}, pela sua rotina, com prioridade para o que mais pesa e mais derruba você.</p></li>
-      <li><b>03</b><h3>Missão diária</h3><p>Todo dia você abre o app e encontra a missão pronta: resumo, questões, revisão e simulado.</p></li>
-      <li><b>04</b><h3>Correção de rota</h3><p>Cada erro vira revisão. Cada semana, o painel mostra onde você evoluiu e onde precisa insistir.</p></li>
+    <span class="lp-kicker">COMO FUNCIONA</span>
+    <h2 class="lp-center">Em 3 passos você já está estudando</h2>
+    <ol class="lp-steps lp-steps3">
+      <li><b>01</b><h3>Faça o diagnóstico</h3><p>Questões de todas as disciplinas mostram onde você está perdendo pontos.</p></li>
+      <li><b>02</b><h3>Receba seu plano</h3><p>Montado pela sua rotina até ${examBr}, priorizando o que mais pesa.</p></li>
+      <li><b>03</b><h3>Cumpra a missão do dia</h3><p>Resumo, questões, revisão e simulado. Todo dia, sem pensar no que fazer.</p></li>
     </ol>
   </div>
 </section>
 
-<section class="lp-dark lp-dark2">
+<section class="lp-light lp-light2" id="planos">
   <div class="lp-wrap">
-    <span class="lp-kicker">O QUE VOCÊ RECEBE</span>
-    <h2 class="lp-center">Tudo o que você precisa para estudar, <em>num só lugar</em></h2>
-    <div class="lp-grid4">
-      ${feats.map(([i, t, d]) => `<div class="lp-feat">${ic(i, 28)}<h3>${h(t)}</h3><p>${h(d)}</p></div>`).join('')}
-    </div>
-  </div>
-</section>
-
-<section class="lp-bonus" id="bonus">
-  <div class="lp-wrap">
-    <span class="lp-kicker">E MAIS</span>
-    <h2 class="lp-center">5 bônus já incluídos no seu acesso</h2>
-    <p class="lp-center lp-sub">Sem custo extra, nos dois planos. Tudo já está dentro da plataforma esperando por você.</p>
-    <div class="lp-bonus-grid">
-      ${bonus.map(([i, t, d], n) => `<div class="lp-bonus-card"><span class="lp-bonus-n">BÔNUS ${n + 1}</span>${ic(i, 30)}<h3>${h(t)}</h3><p>${h(d)}</p><span class="lp-bonus-tag">${ic('check', 14)} Incluído</span></div>`).join('')}
-    </div>
-  </div>
-</section>
-
-<section class="lp-light">
-  <div class="lp-wrap lp-narrow">
-    <h2 class="lp-center">Estudar por conta própria x estudar com direção</h2>
-    <div class="lp-cmp">
-      <div class="lp-cmp-head"><span></span><span>Por conta própria</span><span>Operação Aprovação</span></div>
-      ${cmp.map(([t]) => `<div class="lp-cmp-row"><span>${h(t)}</span><span class="no">${ic('x', 18)}</span><span class="yes">${ic('check', 18)}</span></div>`).join('')}
-    </div>
-  </div>
-</section>
-
-<section class="lp-gold-band">
-  <div class="lp-wrap lp-test">
-    <div>
-      <h2>Ainda em dúvida? Teste antes.</h2>
-      <p>Responda 10 questões no formato da prova e veja seu resultado por disciplina. Leva menos de 10 minutos.</p>
-    </div>
-    ${cta('Começar teste grátis')}
-  </div>
-</section>
-
-<section class="lp-dark" id="planos">
-  <div class="lp-wrap">
-    <span class="lp-kicker">ESCOLHA SEU ACESSO</span>
-    <h2 class="lp-center">Comece hoje. <em>Pagamento único, sem mensalidade.</em></h2>
-    ${perDay && perDay < 5 ? `<p class="lp-center lp-anchor">No vitalício, dá <b>R$ ${money(perDay)} por dia</b> até a prova. Menos que um café.</p>` : ''}
-    <div class="lp-plans">
-      <div class="lp-plan">
-        <h3>Acesso por 30 dias</h3>
-        <p class="lp-price"><small>R$</small>${money(m.price)}</p><p class="lp-once">Pagamento único · sem renovação automática</p>
-        <ul>
-          <li>${ic('check', 18)}Plataforma completa por 30 dias</li><li>${ic('check', 18)}Diagnóstico e plano até a prova</li><li>${ic('check', 18)}Questões, simulados e caderno de erros</li><li>${ic('check', 18)}Os 5 bônus incluídos</li></ul>
-        ${form(m, 'Quero 30 dias', 'lp-btn-outline')}
-        <p class="lp-plan-note">Para conhecer a plataforma e começar a organizar a preparação.</p>
+    <span class="lp-kicker dark">ESCOLHA SEU ACESSO</span>
+    <h2 class="lp-center">Tudo liberado na hora. <span class="lp-mark">Sem mensalidade.</span></h2>
+    <div class="lp-offer">
+      <div class="lp-incl-list">
+        <h3>O que você recebe nos dois planos</h3>
+        <ul>${incl.map((x) => `<li>${ic('check', 18)}${h(x)}</li>`).join('')}</ul>
       </div>
-      <div class="lp-plan best">
-        <span class="lp-best">${ic('star', 16)} MELHOR CUSTO-BENEFÍCIO</span>
-        <h3>Acesso vitalício</h3>
-        <p class="lp-price"><small>R$</small>${money(v.price)}</p><p class="lp-once">à vista ou em até 12x no cartão</p>
-        <ul>
-          <li>${ic('check', 18)}<b>Tudo do plano de 30 dias</b></li><li>${ic('check', 18)}Acesso sem prazo de expiração</li><li>${ic('check', 18)}Até a prova de ${examBr} e nos próximos concursos</li><li>${ic('check', 18)}Todas as atualizações e conteúdos novos</li><li>${ic('check', 18)}Os 5 bônus incluídos</li></ul>
-        ${form(v, 'Quero o acesso vitalício', '')}
-        <p class="lp-plan-note">Por pouco mais de 3 meses do plano de 30 dias, você nunca mais paga.</p>
+      <div class="lp-plans lp-plans-col">
+        <div class="lp-plan best">
+          <span class="lp-best">${ic('star', 16)} MELHOR CUSTO-BENEFÍCIO</span>
+          <h3>Acesso vitalício</h3>
+          <p class="lp-price"><small>R$</small>${money(v.price)}</p>
+          <p class="lp-once">à vista no Pix ou em até 12x no cartão</p>
+          ${perDay && perDay < 5 ? `<p class="lp-perday">Dá <b>R$ ${money(perDay)} por dia</b> até a prova</p>` : ''}
+          <ul><li>${ic('check', 18)}Sem prazo de expiração</li><li>${ic('check', 18)}Vale para esta prova e para as próximas</li><li>${ic('check', 18)}Todas as atualizações incluídas</li></ul>
+          ${buy(v, 'Quero o acesso vitalício', '')}
+        </div>
+        <div class="lp-plan">
+          <h3>Acesso por 30 dias</h3>
+          <p class="lp-price"><small>R$</small>${money(m.price)}</p>
+          <p class="lp-once">pagamento único · sem renovação automática</p>
+          ${buy(m, 'Quero 30 dias', 'lp-btn-outline')}
+        </div>
       </div>
+    </div>
+    <div class="lp-guar">
+      <div class="lp-seal-big"><b>7</b><span>DIAS DE<br>GARANTIA</span></div>
+      <p><strong>Risco zero.</strong> Use tudo por 7 dias. Se não for para você, peça o reembolso e receba 100% do valor de volta, sem precisar explicar.</p>
     </div>
     <div class="lp-trust">
-      <div>${ic('shield', 26)}<span><strong>Compra segura</strong>checkout protegido</span></div>
-      <div>${ic('card', 26)}<span><strong>Pix ou cartão</strong>no Pix, acesso em segundos</span></div>
-      <div>${ic('bolt', 26)}<span><strong>Acesso imediato</strong>após a confirmação</span></div>
-      <div>${ic('lock', 26)}<span><strong>Garantia de 7 dias</strong>100% do valor de volta</span></div>
+      <div>${ic('shield', 26)}<span><strong>Compra segura</strong>checkout Greenn</span></div>
+      <div>${ic('card', 26)}<span><strong>Pix ou cartão</strong>até 12x no vitalício</span></div>
+      <div>${ic('bolt', 26)}<span><strong>Acesso imediato</strong>no e-mail da compra</span></div>
+      <div>${ic('lock', 26)}<span><strong>Garantia de 7 dias</strong>100% de volta</span></div>
     </div>
   </div>
 </section>
 
-<section class="lp-light">
-  <div class="lp-wrap lp-guarantee">
-    <div class="lp-seal-big"><b>7</b><span>DIAS DE<br>GARANTIA</span></div>
-    <div>
-      <h2>Risco zero para você</h2>
-      <p>Entre, faça o diagnóstico, use o plano, resolva questões e leia os resumos. Se em até 7 dias achar que não é para você, peça o reembolso e receba <strong>100% do valor de volta</strong>, sem precisar explicar o motivo.</p>
-      <p class="lp-small">O risco é todo nosso. A decisão de começar é sua.</p>
-    </div>
-  </div>
-</section>
-
-<section class="lp-light lp-light2" id="duvidas">
+<section class="lp-light" id="duvidas">
   <div class="lp-wrap lp-narrow">
-    <h2 class="lp-center">Perguntas frequentes</h2>
+    <h2 class="lp-center">Dúvidas rápidas</h2>
     ${faq.map(([q, a]) => `<details class="lp-faq"><summary>${h(q)}</summary><p>${h(a)}</p></details>`).join('')}
   </div>
 </section>
 
 <section class="lp-final">
   <div class="lp-wrap lp-center">
-    <h2>Daqui a ${daysToExam} dias, você vai estar em um de dois lugares.</h2>
-    <div class="lp-paths">
-      <div class="lp-path bad"><b>Sem direção</b><p>Saindo da prova com a sensação de que estudou muito, mas estudou as coisas erradas.</p></div>
-      <div class="lp-path good"><b>Com direção</b><p>Saindo da prova sabendo que fez tudo o que estava ao seu alcance, dia após dia.</p></div>
-    </div>
-    <p>O tempo vai passar de qualquer jeito. <strong>A diferença é o que você faz com ele a partir de hoje.</strong></p>
+    <h2>Daqui a ${daysToExam} dias, a prova acontece <em>com ou sem você preparado.</em></h2>
+    <p>O tempo vai passar de qualquer jeito. A diferença é começar hoje, com um plano.</p>
     ${cd}
-    ${cta('Começar agora pelo teste grátis', '/teste-gratis', 'lp-btn-xl')}
-    <p class="lp-small light"><a href="#planos">Ou escolha seu plano</a> · Garantia de 7 dias</p>
+    ${cta('Garantir meu acesso agora', 'lp-btn-xl')}
+    <p class="lp-small light">Pagamento único · Acesso imediato · Garantia de 7 dias</p>
     <p class="lp-motto"><img src="/static/logo.png" alt="Operação Aprovação" width="300" height="113" loading="lazy"><br>Sua missão é estudar. Sua meta é conquistar a vaga.</p>
   </div>
 </section>
 
-<div class="lp-sticky"><a href="/teste-gratis">${ic('rocket', 20)} Teste grátis</a><a href="#planos" class="ghost">Planos</a></div>
+<div class="lp-sticky"><a href="#planos">${ic('rocket', 20)} Quero começar agora</a></div>
 
 <footer class="lp-footer"><div class="lp-wrap">
   <span>OPERAÇÃO APROVAÇÃO · Preparação para a ${h(config.examName)}. Não temos vínculo com a banca organizadora nem com o governo do estado. A aprovação depende do desempenho de cada candidato.</span>
   <nav><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a> · <a href="/entrar">Entrar</a></nav>
 </div></footer>
 <script>
-(function(){var el=document.querySelectorAll('.lp-cd');if(!el.length)return;var t=Date.parse(el[0].getAttribute('data-exam'));
-function p(n){return n<10?'0'+n:''+n}
-function tick(){var d=Math.max(0,t-Date.now()),s=Math.floor(d/1000);var v={d:Math.floor(s/86400),h:p(Math.floor(s%86400/3600)),m:p(Math.floor(s%3600/60)),s:p(s%60)};
-el.forEach(function(c){c.querySelectorAll('[data-cd]').forEach(function(b){b.textContent=v[b.getAttribute('data-cd')]})})}
-tick();setInterval(tick,1000)})();
+(function(){
+  var el=document.querySelectorAll('.lp-cd');
+  if(el.length){var t=Date.parse(el[0].getAttribute('data-exam'));
+    var p=function(n){return n<10?'0'+n:''+n};
+    var tick=function(){var s=Math.floor(Math.max(0,t-Date.now())/1000);var v={d:Math.floor(s/86400),h:p(Math.floor(s%86400/3600)),m:p(Math.floor(s%3600/60)),s:p(s%60)};
+      el.forEach(function(c){c.querySelectorAll('[data-cd]').forEach(function(b){b.textContent=v[b.getAttribute('data-cd')]})})};
+    tick();setInterval(tick,1000);}
+  // repassa as UTMs do anúncio para o checkout da Greenn
+  var q=new URLSearchParams(location.search),keep=new URLSearchParams();
+  q.forEach(function(val,k){if(/^(utm_|src$|sck$|fbclid$|gclid$)/.test(k))keep.set(k,val)});
+  if([].concat(Array.from(keep.keys())).length){document.querySelectorAll('[data-checkout]').forEach(function(a){var u=new URL(a.href);keep.forEach(function(val,k){u.searchParams.set(k,val)});a.href=u.toString()})}
+})();
 </script>`;
 }
 

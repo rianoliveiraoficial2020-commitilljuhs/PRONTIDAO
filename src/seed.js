@@ -253,6 +253,8 @@ async function seed() {
   await seedMaterials();
   // produto de 30 dias criado na Greenn: preenche se o campo foi salvo vazio
   await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_ids_mensal' AND (v IS NULL OR v = '')", ['ymvygec, 502314, tYgFTV']);
+  await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_checkout_mensal' AND (v IS NULL OR v = '')", ['https://payfast.greenn.com.br/ymvygec']);
+  await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_checkout_vitalicio' AND (v IS NULL OR v = '')", ['https://payfast.greenn.com.br/a65amjd']);
   // nome da marca mudou: atualiza a origem das questões já gravadas
   await db.run("UPDATE questions SET source = REPLACE(source, 'Prontidão', 'Operação Aprovação') WHERE source LIKE ?", ['%Prontid%']);
   await seedCards();

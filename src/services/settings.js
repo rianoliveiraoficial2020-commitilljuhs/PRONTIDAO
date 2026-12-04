@@ -8,8 +8,8 @@ const DEFAULTS = {
   // Produto "Operação aprovação Vit" na Greenn: id público, id da oferta e hash da oferta.
   greenn_ids_vitalicio: 'a65amjd, 502313, 5V5gFg',
   greenn_ids_mensal: 'ymvygec, 502314, tYgFTV',
-  greenn_checkout_vitalicio: '',
-  greenn_checkout_mensal: '',
+  greenn_checkout_vitalicio: 'https://payfast.greenn.com.br/a65amjd',
+  greenn_checkout_mensal: 'https://payfast.greenn.com.br/ymvygec',
 };
 
 const cache = new Map();

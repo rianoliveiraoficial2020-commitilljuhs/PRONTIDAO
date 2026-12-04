@@ -43,9 +43,10 @@ function plansHtml(csrf, loggedIn) {
   return `<div class="plans">${card(plans.mensal, false)}${card(plans.vitalicio, true)}</div>`;
 }
 
-function landing(ctx) {
+async function landing(ctx) {
+  const checkout = { mensal: await settings.get('greenn_checkout_mensal'), vitalicio: await settings.get('greenn_checkout_vitalicio') };
   return `${head('Preparação para a Polícia Penal PE', ctx.csrf)}
-<body class="lp">${landingPage({ csrf: ctx.csrf, loggedIn: Boolean(ctx.user), daysToExam: daysToExam() })}</body></html>`;
+<body class="lp">${landingPage({ csrf: ctx.csrf, loggedIn: Boolean(ctx.user), daysToExam: daysToExam(), checkout })}</body></html>`;
 }
 
 // Teste grátis: até 10 questões, uma por disciplina em rodízio.
@@ -84,7 +85,7 @@ function field(name, label, type = 'text', value = '', extra = '') {
 }
 
 module.exports = function (route) {
-  route('GET', '/', async (ctx) => html(ctx.res, landing(ctx)));
+  route('GET', '/', async (ctx) => html(ctx.res, await landing(ctx)));
 
   route('GET', '/teste-gratis', async (ctx) => {
     const qs = await demoQuestions();
@@ -323,7 +324,7 @@ module.exports = function (route) {
     const planId = plans[ctx.body.plan] ? ctx.body.plan : null;
     if (!planId) return redirect(ctx.res, '/planos');
     const gUrl = await settings.get(`greenn_checkout_${planId}`);
-    if (/^https:\/\//.test(gUrl)) return redirect(ctx.res, gUrl); // venda pelo checkout da Greenn
+    if (/^https:\/\//.test(gUrl) && !config.allowFakePayments) return redirect(ctx.res, gUrl); // venda pelo checkout da Greenn
     if (!ctx.user) return redirect(ctx.res, `/cadastro?plano=${planId}`);
     const { order, plan } = await payments.createOrder(ctx.user, planId);
     if (payments.mpEnabled()) {
