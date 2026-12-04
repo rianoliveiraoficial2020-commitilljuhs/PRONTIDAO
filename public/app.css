@@ -700,3 +700,4 @@ a.lp-btn.block{display:flex}
   .lp-fix h3{font-size:1rem}.lp-fix p{font-size:14px}
   .lp-swipe{display:none!important}
 }
+@media (max-width:400px){.lp-topbar{font-size:11.5px;gap:4px;padding:6px 8px}.lp-topbar svg{width:13px;height:13px}}
