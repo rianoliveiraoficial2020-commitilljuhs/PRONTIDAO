@@ -271,6 +271,15 @@
     upd();
   }
 
+  // Vibração curta no celular: acerto, erro e promoção
+  var buzz = function (p) { try { if (!calm && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
+  if (document.querySelector('.feedback.ok')) buzz(40);
+  if (document.querySelector('.feedback.bad')) buzz([60, 60, 60]);
+  if (document.querySelector('[data-buzz]')) buzz([80, 40, 120]);
+  document.querySelectorAll('[data-close-promo]').forEach(function (b) {
+    b.addEventListener('click', function () { var p = b.closest('.promo'); p.classList.add('out'); setTimeout(function () { p.remove(); }, 350); });
+  });
+
   // Toque com "onda" nos botões e atalhos
   document.addEventListener('pointerdown', function (e) {
     var b = e.target.closest && e.target.closest('.btn,.quick-tile,.menu-tile,.option,.subj-card,.topic');

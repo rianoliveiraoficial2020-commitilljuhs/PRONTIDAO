@@ -15,6 +15,22 @@ const progress = require('../services/progress');
 const { LETTERS } = ai;
 const DAY = stats.DAY;
 
+// Frases originais para a "ordem do dia" (uma por dia, em rodízio).
+const ORDERS = [
+  'Missão dada é missão cumprida. Hoje a missão é a sua lista abaixo.',
+  'Não precisa ser perfeito. Precisa ser feito, todos os dias.',
+  'Cada questão errada hoje é uma questão certa no dia da prova.',
+  'A farda começa no caderno. Abra o app e execute.',
+  'Disciplina é fazer o plano mesmo quando a vontade não aparece.',
+  'Quem revisa a lei seca não é pego de surpresa pela banca.',
+  'Uma hora por dia vence oito horas na véspera.',
+  'Seu concorrente está estudando agora. E você?',
+  'Constância transforma Recruta em Comandante.',
+  'O edital não muda com a sua motivação. A sua rotina, sim.',
+  'Pequenas vitórias diárias constroem a aprovação.',
+  'Foco no próximo passo: uma missão de cada vez.',
+];
+
 function daysToExam(user) {
   return Math.max(0, Math.ceil((parseDay(user.exam_date || config.examDate) - Date.now()) / DAY));
 }
@@ -239,10 +255,12 @@ module.exports = function (route) {
     page(ctx, {
       title: 'Início',
       active: 'inicio',
-      header: `<header class="hero-app hero-home">
+      header: `<header class="hero-app hero-home"><span class="radar" aria-hidden="true"><i></i></span>
         <div class="hero-row"><img src="/static/logo.png" alt="Operação Aprovação" width="120" height="45" class="hero-logo">
           <span class="countdown"><b data-count="${days}">${days}</b><small>${days === 1 ? 'dia' : 'dias'} até a prova</small></span></div>
+        <span class="briefing">${icon('target', 14)} BRIEFING · ${h(stats.dayKey().split('-').reverse().join('/'))}</span>
         <h1>Olá, ${h(firstName(ctx.user))}</h1>
+        <p class="order">${h(ORDERS[Math.floor(Date.now() / DAY) % ORDERS.length])}</p>
         <a class="rank-chip" href="/app/conquistas">
           <span class="rank-badge">${sum.rank.level}</span>
           <span class="rank-text"><strong>${h(sum.rank.name)}</strong><span><b data-count="${sum.xp}">${sum.xp}</b> XP${sum.rank.next ? ` · ${sum.rank.toNext} para ${h(sum.rank.next.name)}` : ''}</span>

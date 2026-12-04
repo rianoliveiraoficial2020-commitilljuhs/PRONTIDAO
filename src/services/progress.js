@@ -90,7 +90,7 @@ async function summary(userId) {
 // Calcula as conquistas, grava as novas e devolve a lista completa + as recém-desbloqueadas.
 async function badges(userId, s) {
   s = s || (await summary(userId));
-  const owned = await db.all('SELECT badge, seen, created_at FROM user_badges WHERE user_id = ?', [userId]);
+  const owned = await db.all("SELECT badge, seen, created_at FROM user_badges WHERE user_id = ? AND badge NOT LIKE 'rank-%'", [userId]);
   const map = new Map(owned.map((r) => [r.badge, r]));
   const fresh = [];
   for (const [id, title, desc, icon, test] of BADGES) {
@@ -108,7 +108,7 @@ async function badges(userId, s) {
 }
 
 async function markSeen(userId) {
-  await db.run('UPDATE user_badges SET seen = 1 WHERE user_id = ? AND seen = 0', [userId]);
+  await db.run("UPDATE user_badges SET seen = 1 WHERE user_id = ? AND seen = 0 AND badge NOT LIKE 'rank-%'", [userId]);
 }
 
 module.exports = { bestCombo, XP, RANKS, BADGES, rankFor, summary, badges, markSeen };

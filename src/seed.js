@@ -249,7 +249,29 @@ async function seedMaterials() {
   }
 }
 
+async function seedExtra() {
+  const { QUESTIONS2, FLASHCARDS2, MATERIALS2 } = require('./content/extra');
+  const now = Date.now();
+  let i = 0;
+  for (const [id, subject, topic, statement, options, correct, explanation] of QUESTIONS2) {
+    await db.insertIgnore('questions', { id, subject_id: subject, topic, statement, options: JSON.stringify(options), correct, explanation, source: SOURCE, board: 'Formato Cebraspe PPPE', year: null, difficulty: 2, status: 'published', created_at: now + i, updated_at: now + i++ });
+  }
+  for (const [id, subject, front, back] of FLASHCARDS2) {
+    await db.insertIgnore('flashcards', { id, owner_id: null, subject_id: subject, front, back, created_at: now + i++ });
+  }
+  let k = 100;
+  for (const m of MATERIALS2) {
+    await db.insertIgnore('materials', { id: m.id, subject_id: m.subject, title: m.title, body: m.body, minutes: m.minutes, sort: m.subject === 'estrategia' ? -10 + k++ - 100 : k++, status: 'published', updated_at: now });
+  }
+}
+
 async function seed() {
+  const n = await seedBase();
+  await seedExtra(); // depois da base: a base só entra em banco vazio
+  return n;
+}
+
+async function seedBase() {
   await seedMaterials();
   // produto de 30 dias criado na Greenn: preenche se o campo foi salvo vazio
   await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_ids_mensal' AND (v IS NULL OR v = '')", ['ymvygec, 502314, tYgFTV']);

@@ -56,14 +56,33 @@ async function subjectsAll() {
 }
 
 
-// Avisos de conquistas recém-desbloqueadas (aparecem uma vez e somem).
+// Avisos de conquistas recém-desbloqueadas e de promoção de patente (aparecem uma vez).
 async function celebrate(ctx, summary) {
-  const { fresh } = await progress.badges(ctx.user.id, summary);
-  if (!fresh.length) return '';
-  await progress.markSeen(ctx.user.id);
-  return `<div class="toasts" data-confetti="1">${fresh
-    .map((b) => `<div class="toast" role="status"><span class="toast-ic">${icon(b.icon, 22)}</span><span><small>Conquista desbloqueada</small><strong>${h(b.title)}</strong></span></div>`)
-    .join('')}</div>`;
+  const s = summary || (await progress.summary(ctx.user.id));
+  const { fresh } = await progress.badges(ctx.user.id, s);
+  let promo = '';
+  if (s.rank.level >= 2) {
+    const key = `rank-${s.rank.level}`;
+    const had = await db.get('SELECT seen FROM user_badges WHERE user_id = ? AND badge = ?', [ctx.user.id, key]);
+    if (!had) {
+      await db.insertIgnore('user_badges', { user_id: ctx.user.id, badge: key, seen: 1, created_at: Date.now() });
+      promo = `<div class="promo" role="dialog" aria-label="Promoção de patente" data-confetti="1" data-buzz="1">
+        <div class="promo-card">
+          <small>PROMOÇÃO</small>
+          <div class="promo-badge"><span>${s.rank.level}</span></div>
+          <h2>Você agora é ${h(s.rank.name)}!</h2>
+          <p>${s.rank.next ? `Próxima patente: <b>${h(s.rank.next.name)}</b>, faltam ${s.rank.toNext.toLocaleString('pt-BR')} XP.` : 'Patente máxima. Lenda da Operação!'}</p>
+          <button type="button" class="btn btn-gold block" data-close-promo>Continuar a missão</button>
+        </div></div>`;
+    }
+  }
+  if (fresh.length) await progress.markSeen(ctx.user.id);
+  const toasts = fresh.length
+    ? `<div class="toasts" data-confetti="1">${fresh
+        .map((b) => `<div class="toast" role="status"><span class="toast-ic">${icon(b.icon, 22)}</span><span><small>Conquista desbloqueada</small><strong>${h(b.title)}</strong></span></div>`)
+        .join('')}</div>`
+    : '';
+  return promo + toasts;
 }
 
 module.exports = { guard, page, recordAnswer, subjectsAll, celebrate };

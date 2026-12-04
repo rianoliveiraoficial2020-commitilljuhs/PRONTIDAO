@@ -20,7 +20,13 @@ const COLORS = {
   leg_especial: '#7A8B2C',
   execucao_penal: '#E8B530',
   direitos_humanos: '#3FA866',
+  estrategia: '#F2C94C',
 };
+const STRATEGY = { id: 'estrategia', name: 'Estratégia de prova' };
+async function subjectInfo(id) {
+  if (id === 'estrategia') return STRATEGY;
+  return db.get('SELECT * FROM subjects WHERE id = ?', [id]);
+}
 const color = (id) => COLORS[id] || '#E8B530';
 
 async function readsOf(userId) {
@@ -35,7 +41,7 @@ function bar(pct, c) {
 module.exports = (route) => {
   route('GET', '/app/materiais', async (ctx) => {
     if (!(await guard(ctx))) return;
-    const subjects = await subjectsAll();
+    const subjects = [STRATEGY, ...(await subjectsAll())];
     const mats = await db.all("SELECT id, subject_id, title, minutes FROM materials WHERE status = 'published' ORDER BY sort", []);
     const read = await readsOf(ctx.user.id);
     const done = mats.filter((m) => read.has(m.id)).length;
@@ -80,7 +86,7 @@ module.exports = (route) => {
 
   route('GET', '/app/materiais/d/:subject', async (ctx) => {
     if (!(await guard(ctx))) return;
-    const s = await db.get('SELECT * FROM subjects WHERE id = ?', [ctx.params.subject]);
+    const s = await subjectInfo(ctx.params.subject);
     if (!s) return redirect(ctx.res, '/app/materiais');
     const mats = await db.all("SELECT id, title, minutes FROM materials WHERE status = 'published' AND subject_id = ? ORDER BY sort", [s.id]);
     const read = await readsOf(ctx.user.id);
@@ -103,7 +109,7 @@ module.exports = (route) => {
           <div><strong>${r} de ${mats.length} estudados</strong>${bar(mats.length ? Math.round((r / mats.length) * 100) : 0, color(s.id))}</div>
         </section>
         <div class="topics">${items || '<div class="card empty">Ainda não há resumos nesta disciplina.</div>'}</div>
-        <a class="btn btn-primary block" href="/app/questoes?disciplina=${h(s.id)}">${icon('target', 18)} Treinar questões de ${h(s.name)}</a>`,
+        ${s.id === 'estrategia' ? '' : `<a class="btn btn-primary block" href="/app/questoes?disciplina=${h(s.id)}">${icon('target', 18)} Treinar questões de ${h(s.name)}</a>`}`,
     });
   });
 
@@ -111,7 +117,7 @@ module.exports = (route) => {
     if (!(await guard(ctx))) return;
     const m = await db.get("SELECT * FROM materials WHERE id = ? AND status = 'published'", [ctx.params.id]);
     if (!m) return redirect(ctx.res, '/app/materiais');
-    const s = await db.get('SELECT * FROM subjects WHERE id = ?', [m.subject_id]);
+    const s = await subjectInfo(m.subject_id);
     const sib = await db.all("SELECT id, title FROM materials WHERE status = 'published' AND subject_id = ? ORDER BY sort", [m.subject_id]);
     const idx = sib.findIndex((x) => x.id === m.id);
     const next = sib[idx + 1];
@@ -134,7 +140,7 @@ module.exports = (route) => {
         <form method="post" action="/app/materiais/lido">${csrfField(ctx.csrf)}<input type="hidden" name="id" value="${h(m.id)}">
           <button class="btn ${isRead ? 'btn-ghost' : 'btn-primary'} block" type="submit">${icon('check', 18)} ${isRead ? 'Estudado · desmarcar' : `Marcar como estudado · +${progress.XP.material} XP`}</button>
         </form>
-        <a class="btn btn-dark block" href="/app/questoes?disciplina=${h(m.subject_id)}">${icon('target', 18)} Treinar questões deste assunto</a>
+        ${m.subject_id === 'estrategia' ? '' : `<a class="btn btn-dark block" href="/app/questoes?disciplina=${h(m.subject_id)}">${icon('target', 18)} Treinar questões deste assunto</a>`}
         <div class="reader-nav">
           ${prev ? `<a href="/app/materiais/ler/${h(prev.id)}" class="btn btn-ghost btn-sm">${icon('back', 16)} Anterior</a>` : '<span></span>'}
           ${next ? `<a href="/app/materiais/ler/${h(next.id)}" class="btn btn-ghost btn-sm">Próximo ${icon('arrow', 16)}</a>` : `<a href="/app/materiais" class="btn btn-ghost btn-sm">Outras disciplinas ${icon('arrow', 16)}</a>`}

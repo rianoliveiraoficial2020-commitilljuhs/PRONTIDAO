@@ -142,6 +142,7 @@ function landingPage({ csrf, daysToExam, checkout = {} }) {
   <div class="lp-wrap">
     <span class="lp-kicker dark">FEITO PARA A SUA REALIDADE</span>
     <h2 class="lp-center">O que trava a sua aprovação, <span class="lp-mark">resolvido</span></h2>
+    <p class="lp-swipe">Arraste para o lado ${ic('arrow', 16)}</p>
     <div class="lp-fixes">
       ${fixes.map(([i, t, d]) => `<div class="lp-fix"><span class="lp-fix-ic">${ic(i, 22)}</span><div><h3>${h(t)}</h3><p>${h(d)}</p></div></div>`).join('')}
     </div>
@@ -174,8 +175,9 @@ function landingPage({ csrf, daysToExam, checkout = {} }) {
         <div class="lp-plan best">
           <span class="lp-best">${ic('star', 16)} MELHOR CUSTO-BENEFÍCIO</span>
           <h3>Acesso vitalício</h3>
-          <p class="lp-price"><small>R$</small>${money(v.price)}</p>
-          <p class="lp-once">à vista no Pix ou em até 12x no cartão</p>
+          <p class="lp-inst">12x de</p>
+          <p class="lp-price"><small>R$</small>9,74</p>
+          <p class="lp-once">ou <b>R$ ${money(v.price)} à vista</b> no Pix<br><span class="lp-tiny">Parcelado no cartão, com juros da operadora. Valor final no checkout.</span></p>
           ${perDay && perDay < 5 ? `<p class="lp-perday">Dá <b>R$ ${money(perDay)} por dia</b> até a prova</p>` : ''}
           <ul><li>${ic('check', 18)}Sem prazo de expiração</li><li>${ic('check', 18)}Vale para esta prova e para as próximas</li><li>${ic('check', 18)}Todas as atualizações incluídas</li></ul>
           ${buy(v, 'Quero o acesso vitalício', '')}
@@ -194,7 +196,7 @@ function landingPage({ csrf, daysToExam, checkout = {} }) {
     </div>
     <div class="lp-trust">
       <div>${ic('shield', 26)}<span><strong>Compra segura</strong>checkout Greenn</span></div>
-      <div>${ic('card', 26)}<span><strong>Pix ou cartão</strong>até 12x no vitalício</span></div>
+      <div>${ic('card', 26)}<span><strong>Pix ou cartão</strong>12x de R$ 9,74 no vitalício</span></div>
       <div>${ic('bolt', 26)}<span><strong>Acesso imediato</strong>no e-mail da compra</span></div>
       <div>${ic('lock', 26)}<span><strong>Garantia de 7 dias</strong>100% de volta</span></div>
     </div>
@@ -219,7 +221,7 @@ function landingPage({ csrf, daysToExam, checkout = {} }) {
   </div>
 </section>
 
-<div class="lp-sticky"><a href="#planos">${ic('rocket', 20)} Quero começar agora</a></div>
+<div class="lp-sticky" id="lp-sticky"><a href="#planos">${ic('rocket', 20)} Quero começar agora · 12x R$ 9,74</a></div>
 
 <footer class="lp-footer"><div class="lp-wrap">
   <span>OPERAÇÃO APROVAÇÃO · Preparação para a ${h(config.examName)}. Não temos vínculo com a banca organizadora nem com o governo do estado. A aprovação depende do desempenho de cada candidato.</span>
@@ -233,6 +235,9 @@ function landingPage({ csrf, daysToExam, checkout = {} }) {
     var tick=function(){var s=Math.floor(Math.max(0,t-Date.now())/1000);var v={d:Math.floor(s/86400),h:p(Math.floor(s%86400/3600)),m:p(Math.floor(s%3600/60)),s:p(s%60)};
       el.forEach(function(c){c.querySelectorAll('[data-cd]').forEach(function(b){b.textContent=v[b.getAttribute('data-cd')]})})};
     tick();setInterval(tick,1000);}
+  // esconde a barra fixa quando a oferta está na tela
+  var st=document.getElementById('lp-sticky'),of=document.getElementById('planos');
+  if(st&&of&&'IntersectionObserver' in window){new IntersectionObserver(function(e){st.classList.toggle('hide',e[0].isIntersecting)},{threshold:.15}).observe(of)}
   // repassa as UTMs do anúncio para o checkout da Greenn
   var q=new URLSearchParams(location.search),keep=new URLSearchParams();
   q.forEach(function(val,k){if(/^(utm_|src$|sck$|fbclid$|gclid$)/.test(k))keep.set(k,val)});
