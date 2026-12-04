@@ -7,7 +7,7 @@ const db = require('../db');
 const DEFAULTS = {
   // Produto "Operação aprovação Vit" na Greenn: id público, id da oferta e hash da oferta.
   greenn_ids_vitalicio: 'a65amjd, 502313, 5V5gFg',
-  greenn_ids_mensal: '',
+  greenn_ids_mensal: 'ymvygec, 502314, tYgFTV',
   greenn_checkout_vitalicio: '',
   greenn_checkout_mensal: '',
 };

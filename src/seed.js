@@ -251,6 +251,8 @@ async function seedMaterials() {
 
 async function seed() {
   await seedMaterials();
+  // produto de 30 dias criado na Greenn: preenche se o campo foi salvo vazio
+  await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_ids_mensal' AND (v IS NULL OR v = '')", ['ymvygec, 502314, tYgFTV']);
   // nome da marca mudou: atualiza a origem das questões já gravadas
   await db.run("UPDATE questions SET source = REPLACE(source, 'Prontidão', 'Operação Aprovação') WHERE source LIKE ?", ['%Prontid%']);
   await seedCards();
