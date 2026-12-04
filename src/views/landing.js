@@ -87,7 +87,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     ['Serve para quem está começando do zero?', 'Sim. O diagnóstico mede seu nível em cada disciplina e o plano começa pela base. Quem já estuda usa o diagnóstico para focar só no que ainda erra.'],
     ['Trabalho o dia todo. Consigo usar?', 'Sim. Você informa quantas horas e quantos dias por semana tem, e o plano se ajusta. Tudo funciona no celular, então dá para estudar no intervalo, no ônibus ou à noite.'],
     ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), o acesso é liberado no e-mail da compra. Você cria sua senha e entra.'],
-    ['Qual plano escolher?', `O de 30 dias é para experimentar. O vitalício vale até a prova de ${examBr} e para os próximos concursos, sem mensalidade, e sai mais barato se você vai estudar por mais de 3 meses.`],
+    ['Qual plano escolher?', `O mensal é para experimentar: é uma assinatura que renova a cada 30 dias e você cancela quando quiser. O vitalício é pagamento único, vale até a prova de ${examBr} e para os próximos concursos, sem mensalidade, e sai mais barato se você vai estudar por mais de 3 meses.`],
     ['E se eu não gostar?', 'Você tem 7 dias de garantia. Peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
     ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e acompanhamento diário para você estudar melhor do que a concorrência.'],
   ];
@@ -109,7 +109,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
         <p class="lp-lead">Estude pelo celular, no tempo que você tem, com <strong>missão diária, questões comentadas e resumos das 11 disciplinas</strong>. O app diz o que fazer hoje. Você só executa.</p>
         ${cd}
         ${cta('Quero começar agora', 'lp-btn-xl')}
-        <p class="lp-micro">${ic('shield', 16)} A partir de R$ ${money(m.price)} · Pagamento único · Garantia de 7 dias</p>
+        <p class="lp-micro">${ic('shield', 16)} A partir de R$ ${money(m.price)}/mês · Garantia de 7 dias</p>
       </div>
       <div class="lp-preview" aria-hidden="true">
         <div class="lp-phone">
@@ -183,9 +183,9 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
           ${buy(v, 'Quero o acesso vitalício', '')}
         </div>
         <div class="lp-plan">
-          <h3>Acesso por 30 dias</h3>
-          <p class="lp-price"><small>R$</small>${money(m.price)}</p>
-          <p class="lp-once">pagamento único · sem renovação automática</p>
+          <h3>Assinatura mensal</h3>
+          <p class="lp-price"><small>R$</small>${money(m.price)}<small>/mês</small></p>
+          <p class="lp-once">renova a cada 30 dias · cancele quando quiser</p>
           ${buy(m, 'Quero 30 dias', 'lp-btn-outline')}
         </div>
       </div>
@@ -216,7 +216,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     <p>O tempo vai passar de qualquer jeito. A diferença é começar hoje, com um plano.</p>
     ${cd}
     ${cta('Garantir meu acesso agora', 'lp-btn-xl')}
-    <p class="lp-small light">Pagamento único · Acesso imediato · Garantia de 7 dias</p>
+    <p class="lp-small light">Acesso imediato · Garantia de 7 dias</p>
     <p class="lp-motto"><img src="/static/logo.png" alt="Operação Aprovação" width="300" height="113" loading="lazy"><br>Sua missão é estudar. Sua meta é conquistar a vaga.</p>
   </div>
 </section>
