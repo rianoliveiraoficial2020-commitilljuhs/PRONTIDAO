@@ -4,7 +4,8 @@ const crypto = require('node:crypto');
 const db = require('../db');
 const auth = require('../auth');
 const { html, redirect } = require('../http');
-const { appPage } = require('../views/layout');
+const { appPage, h, icon } = require('../views/layout');
+const progress = require('../services/progress');
 
 async function guard(ctx, { allowNoOnboarding = false } = {}) {
   if (!ctx.user) {
@@ -55,4 +56,14 @@ async function subjectsAll() {
 }
 
 
-module.exports = { guard, page, recordAnswer, subjectsAll };
+// Avisos de conquistas recém-desbloqueadas (aparecem uma vez e somem).
+async function celebrate(ctx, summary) {
+  const { fresh } = await progress.badges(ctx.user.id, summary);
+  if (!fresh.length) return '';
+  await progress.markSeen(ctx.user.id);
+  return `<div class="toasts" data-confetti="1">${fresh
+    .map((b) => `<div class="toast" role="status"><span class="toast-ic">${icon(b.icon, 22)}</span><span><small>Conquista desbloqueada</small><strong>${h(b.title)}</strong></span></div>`)
+    .join('')}</div>`;
+}
+
+module.exports = { guard, page, recordAnswer, subjectsAll, celebrate };

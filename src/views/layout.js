@@ -30,6 +30,13 @@ const ICONS = {
   chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
   run: '<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4h3"/>',
+  book: '<path d="M4 5a2 2 0 0 1 2-2h14v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M9 7h7M9 11h5"/>',
+  medal: '<circle cx="12" cy="15" r="6"/><path d="M8.5 10.5L5 3h4l3 6 3-6h4l-3.5 7.5M12 12.5l.9 1.8 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+  trophy: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
+  play: '<path d="M7 4l13 8-13 8z"/>',
 };
 
 function icon(name, size = 22) {
@@ -52,8 +59,8 @@ function head(title, csrf) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css?v=8">
-<script src="/static/app.js?v=4" defer></script>
+<link rel="stylesheet" href="/static/app.css?v=9">
+<script src="/static/app.js?v=5" defer></script>
 </head>`;
 }
 
@@ -78,16 +85,18 @@ ${body}
 
 const NAV = [
   ['inicio', '/app', 'home', 'Início'],
+  ['materiais', '/app/materiais', 'book', 'Estudar'],
   ['questoes', '/app/questoes', 'questions', 'Questões'],
   ['simulados', '/app/simulados', 'timer', 'Simulados'],
-  ['revisar', '/app/revisar', 'review', 'Revisar'],
   ['mais', '/app/mais', 'more', 'Mais'],
 ];
 const SIDE = [
   ['inicio', '/app', 'home', 'Início'],
+  ['materiais', '/app/materiais', 'book', 'Materiais'],
   ['questoes', '/app/questoes', 'questions', 'Questões'],
   ['simulados', '/app/simulados', 'timer', 'Simulados'],
   ['revisar', '/app/revisar', 'review', 'Revisar'],
+  ['conquistas', '/app/conquistas', 'trophy', 'Conquistas'],
   ['plano', '/app/plano', 'plan', 'Meu plano'],
   ['caderno', '/app/caderno', 'errors', 'Caderno de erros'],
   ['desempenho', '/app/desempenho', 'chart', 'Desempenho'],

@@ -240,7 +240,17 @@ async function seedCards() {
   return i;
 }
 
+async function seedMaterials() {
+  const { MATERIALS } = require('./content/materials');
+  const now = Date.now();
+  let i = 0;
+  for (const m of MATERIALS) {
+    await db.insertIgnore('materials', { id: m.id, subject_id: m.subject, title: m.title, body: m.body, minutes: m.minutes, sort: i++, status: 'published', updated_at: now });
+  }
+}
+
 async function seed() {
+  await seedMaterials();
   // nome da marca mudou: atualiza a origem das questões já gravadas
   await db.run("UPDATE questions SET source = REPLACE(source, 'Prontidão', 'Operação Aprovação') WHERE source LIKE ?", ['%Prontid%']);
   await seedCards();

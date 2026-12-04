@@ -9,7 +9,8 @@ const { appPage, topbar, h, icon, flash, csrfField, brDate } = require('../views
 const { buildPlan, parseDay } = require('../services/plan');
 const stats = require('../services/stats');
 const ai = require('../services/ai');
-const { guard, page, recordAnswer, subjectsAll } = require('./common');
+const { guard, page, recordAnswer, subjectsAll, celebrate } = require('./common');
+const progress = require('../services/progress');
 
 const { LETTERS } = ai;
 const DAY = stats.DAY;
@@ -45,10 +46,17 @@ async function missionFor(user) {
   const cards = await dueCards(user.id);
   const nCards = cards.due.length + cards.fresh.length;
   if (nCards > 0) items.push({ key: 'revisar', title: `Revisar ${nCards} cartões de lei seca`, sub: `${cards.due.length} agendados + ${cards.fresh.length} novos`, href: '/app/revisar', done: done.has('revisar') });
+  const nextMat = await db.get(
+    "SELECT m.id, m.title FROM materials m LEFT JOIN material_reads r ON r.material_id = m.id AND r.user_id = ? WHERE m.status = 'published' AND r.material_id IS NULL ORDER BY m.sort LIMIT 1",
+    [user.id]
+  );
+  const readToday = await db.get('SELECT COUNT(*) AS n FROM material_reads WHERE user_id = ? AND created_at >= ?', [user.id, stats.startOfDay()]);
+  if (nextMat || Number(readToday.n) > 0)
+    items.push({ key: 'material', title: 'Estudar 1 resumo', sub: Number(readToday.n) > 0 ? 'Feito hoje' : nextMat.title, href: nextMat ? `/app/materiais/ler/${encodeURIComponent(nextMat.id)}` : '/app/materiais', done: Number(readToday.n) > 0, auto: true });
   today.blocks.forEach((b, i) =>
     items.push({ key: `bloco${i}`, title: `${b.title} · ${b.minutes} min`, sub: b.sub, href: b.subject ? `/app/questoes?disciplina=${b.subject}` : '/app/questoes', done: done.has(`bloco${i}`) })
   );
-  return { items, today, ov, plan };
+  return { items, today, ov, plan, nCards, nextMat };
 }
 
 // ---------- Questões ----------
@@ -96,8 +104,10 @@ function questionView(ctx, q, subject, opts = {}) {
     .join('');
   const feedback = !answered
     ? ''
-    : `<section class="card feedback ${right ? 'ok' : 'bad'} reveal">
-        <h2>${right ? 'Isso aí, você acertou!' : 'Não foi dessa vez'}</h2>
+    : `${opts.toasts || ''}<section class="card feedback ${right ? 'ok' : 'bad shake'} reveal"${right && opts.combo >= 3 ? ' data-confetti="1"' : ''}>
+        <div class="fb-top"><h2>${right ? 'Isso aí, você acertou!' : 'Não foi dessa vez'}</h2>
+          <span class="xp-chip">+${right ? progress.XP.hit : progress.XP.miss} XP</span></div>
+        ${right && opts.combo >= 2 ? `<p class="combo">${icon('flame', 18)} <b>${opts.combo}</b> acertos seguidos${opts.combo >= 5 ? ' · você está on fire!' : ''}</p>` : ''}
         <p>${h(q.explanation)}</p>
         ${
           right
@@ -195,9 +205,14 @@ module.exports = function (route) {
   // ---------- Início ----------
   route('GET', '/app', async (ctx) => {
     if (!(await guard(ctx))) return;
-    const { items, ov, today } = await missionFor(ctx.user);
+    const { items, ov, today, nCards, nextMat } = await missionFor(ctx.user);
     const diag = await db.get("SELECT id FROM diagnostics WHERE user_id = ? AND status = 'done' LIMIT 1", [ctx.user.id]);
+    const sum = await progress.summary(ctx.user.id);
+    const toasts = await celebrate(ctx, sum);
+    const { list: badgeList } = await progress.badges(ctx.user.id, sum);
+    const recent = badgeList.filter((b) => b.owned).sort((x, y) => y.at - x.at).slice(0, 4);
     const doneCount = items.filter((i) => i.done).length;
+    const allDone = doneCount === items.length && items.length > 0;
     const c = 188.5;
     const dash = items.length ? ((c * doneCount) / items.length).toFixed(1) : 0;
     const days = daysToExam(ctx.user);
@@ -205,7 +220,7 @@ module.exports = function (route) {
     const expiring = ent && ent.ends_at && Number(ent.ends_at) - Date.now() < 5 * DAY;
     const list = items
       .map(
-        (it) => `<li class="task${it.done ? ' done' : ''}">
+        (it, i) => `<li class="task${it.done ? ' done' : ''} rise" style="animation-delay:${0.1 + i * 0.05}s">
           ${
             it.auto
               ? `<span class="tick" aria-hidden="true">${it.done ? icon('check', 16) : ''}</span>`
@@ -215,33 +230,54 @@ module.exports = function (route) {
         </li>`
       )
       .join('');
+    const quick = [
+      [nextMat ? `/app/materiais/ler/${encodeURIComponent(nextMat.id)}` : '/app/materiais', 'book', 'Estudar', nextMat ? 'Próximo resumo' : 'Materiais', 'q-blue'],
+      ['/app/questoes', 'target', 'Questões', `${ov.todayTotal} hoje`, 'q-gold'],
+      ['/app/revisar', 'review', 'Revisar', nCards ? `${nCards} cartões` : 'Em dia', 'q-green'],
+      ['/app/simulados', 'timer', 'Simulado', 'Treine o tempo', 'q-red'],
+    ];
     page(ctx, {
       title: 'Início',
       active: 'inicio',
-      header: `<header class="hero-app">
-        <div class="hero-row"><img src="/static/logo.png" alt="Operação Aprovação" width="120" height="45" class="hero-logo">${ov.streak ? `<span class="streak">${icon('flame', 16)} ${ov.streak} ${ov.streak === 1 ? 'dia' : 'dias'}</span>` : ''}</div>
+      header: `<header class="hero-app hero-home">
+        <div class="hero-row"><img src="/static/logo.png" alt="Operação Aprovação" width="120" height="45" class="hero-logo">
+          <span class="countdown"><b data-count="${days}">${days}</b><small>${days === 1 ? 'dia' : 'dias'} até a prova</small></span></div>
         <h1>Olá, ${h(firstName(ctx.user))}</h1>
-        <span class="pill">${h(config.examName)} · <strong>${days === 0 ? 'prova hoje' : `prova em ${days} dias`}</strong></span>
+        <a class="rank-chip" href="/app/conquistas">
+          <span class="rank-badge">${sum.rank.level}</span>
+          <span class="rank-text"><strong>${h(sum.rank.name)}</strong><span><b data-count="${sum.xp}">${sum.xp}</b> XP${sum.rank.next ? ` · ${sum.rank.toNext} para ${h(sum.rank.next.name)}` : ''}</span>
+            <span class="xpbar"><i data-pct="${sum.rank.pct}"></i></span></span>
+          ${ov.streak ? `<span class="streak">${icon('flame', 16)} ${ov.streak}</span>` : ''}
+        </a>
       </header>`,
-      body: `
+      body: `${toasts}
       ${expiring ? flash(`Seu acesso termina em ${brDate(stats.dayKey(Number(ent.ends_at)))}. Renove em Planos para não perder o ritmo.`, 'info') : ''}
-      ${!diag ? `<a class="card cta-card" href="/app/diagnostico"><strong>Faça seu diagnóstico</strong><span>30 questões para a IA descobrir seus pontos fracos e ajustar o plano.</span>${icon('arrow')}</a>` : ''}
+      ${!diag ? `<a class="card cta-card rise" href="/app/diagnostico"><strong>Faça seu diagnóstico</strong><span>30 questões para descobrir seus pontos fracos e ajustar o plano.</span>${icon('arrow')}</a>` : ''}
+      <div class="quick">${quick.map(([href, ic, t, sub, cls], i) => `<a class="quick-tile ${cls} rise" style="animation-delay:${i * 0.05}s" href="${href}"><span class="qi">${icon(ic, 24)}</span><strong>${t}</strong><span>${h(sub)}</span></a>`).join('')}</div>
       <section class="card stats-card rise">
         <svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label="${doneCount} de ${items.length} missões concluídas">
           <circle cx="38" cy="38" r="30" fill="none" stroke="#E6EAF2" stroke-width="9"/>
-          <circle class="ring" cx="38" cy="38" r="30" fill="none" stroke="${doneCount === items.length ? '#E8C766' : '#1E8E5A'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${dash} ${c}" transform="rotate(-90 38 38)"/>
+          <circle class="ring" cx="38" cy="38" r="30" fill="none" stroke="${allDone ? '#E8C766' : '#1E8E5A'}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${dash} ${c}" transform="rotate(-90 38 38)"/>
           <text x="38" y="44" text-anchor="middle" class="ring-text">${doneCount}/${items.length}</text>
         </svg>
         <div class="kpis">
-          <div><strong>${ov.todayTotal}</strong><span>questões hoje</span></div>
-          <div><strong>${ov.acc === null ? '–' : ov.acc + '%'}</strong><span>acerto geral</span></div>
-          <div><strong>${ov.total}</strong><span>respondidas</span></div>
+          <div><strong data-count="${ov.todayTotal}">${ov.todayTotal}</strong><span>questões hoje</span></div>
+          <div><strong${ov.acc === null ? '' : ` data-count="${ov.acc}" data-suffix="%"`}>${ov.acc === null ? '–' : ov.acc + '%'}</strong><span>acerto geral</span></div>
+          <div><strong data-count="${sum.bestCombo}">${sum.bestCombo}</strong><span>melhor sequência</span></div>
         </div>
       </section>
       <section class="card rise" style="animation-delay:.06s">
         <div class="card-head"><h2>Minha missão de hoje</h2><span class="muted tiny">${today.rest ? 'dia de descanso no plano' : today.phase ? `fase ${h(today.phase.name)}` : ''}</span></div>
         <ul class="tasks">${list}</ul>
-        ${doneCount === items.length && items.length ? `<div class="success-banner pop">${icon('check', 18)} Missão cumprida! Amanhã tem mais.</div>` : ''}
+        ${allDone ? `<div class="success-banner pop" data-confetti="1">${icon('trophy', 18)} Missão cumprida! Amanhã tem mais.</div>` : ''}
+      </section>
+      <section class="card rise" style="animation-delay:.1s">
+        <div class="card-head"><h2>Medalhas</h2><a class="tiny" href="/app/conquistas">Ver todas</a></div>
+        ${
+          recent.length
+            ? `<div class="badge-strip">${recent.map((b) => `<span class="mini-badge" title="${h(b.desc)}">${icon(b.icon, 20)}<small>${h(b.title)}</small></span>`).join('')}</div>`
+            : `<p class="muted">Responda sua primeira questão para ganhar a primeira medalha.</p>`
+        }
       </section>`,
     });
   });
@@ -292,10 +328,12 @@ module.exports = function (route) {
     const chosen = Number(ctx.body.chosen);
     if (!q || !(chosen >= 0 && chosen <= 4)) return redirect(ctx.res, '/app/questoes');
     await recordAnswer(ctx.user, q, chosen, 'practice');
+    const combo = (await progress.bestCombo(ctx.user.id)).current;
+    const toasts = await celebrate(ctx);
     const subject = await db.get('SELECT * FROM subjects WHERE id = ?', [q.subject_id]);
     const fav = await db.get('SELECT 1 AS x FROM favorites WHERE user_id = ? AND question_id = ?', [ctx.user.id, q.id]);
     const subjects = await subjectsAll();
-    page(ctx, { title: 'Questões', active: 'questoes', header: topbar('Questões'), body: filterBar(ctx, subjects) + questionView(ctx, q, subject, { chosen, fav: Boolean(fav) }) });
+    page(ctx, { title: 'Questões', active: 'questoes', header: topbar('Questões'), body: filterBar(ctx, subjects) + questionView(ctx, q, subject, { chosen, fav: Boolean(fav), combo, toasts }) });
   });
 
   route('POST', '/app/favoritar', async (ctx) => {

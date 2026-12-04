@@ -242,6 +242,30 @@ const TABLES = [
     indexes: [['idx_tutor_user', 'user_id']],
   },
   {
+    name: 'materials',
+    cols: [
+      'id VARCHAR(60) PRIMARY KEY',
+      'subject_id VARCHAR(40) NOT NULL',
+      'title VARCHAR(200) NOT NULL',
+      'body MEDIUMTEXT NOT NULL',
+      'minutes INT NOT NULL DEFAULT 5',
+      'sort INT NOT NULL DEFAULT 0',
+      "status VARCHAR(20) NOT NULL DEFAULT 'published'",
+      'updated_at BIGINT NOT NULL',
+    ],
+    indexes: [['idx_materials_subject', 'subject_id']],
+  },
+  {
+    name: 'material_reads',
+    cols: ['user_id VARCHAR(36) NOT NULL', 'material_id VARCHAR(60) NOT NULL', 'created_at BIGINT NOT NULL', 'PRIMARY KEY (user_id, material_id)'],
+    indexes: [],
+  },
+  {
+    name: 'user_badges',
+    cols: ['user_id VARCHAR(36) NOT NULL', 'badge VARCHAR(40) NOT NULL', 'seen INT NOT NULL DEFAULT 0', 'created_at BIGINT NOT NULL', 'PRIMARY KEY (user_id, badge)'],
+    indexes: [],
+  },
+  {
     name: 'mission_done',
     cols: ['user_id VARCHAR(36) NOT NULL', 'day VARCHAR(10) NOT NULL', 'item_key VARCHAR(60) NOT NULL', 'PRIMARY KEY (user_id, day, item_key)'],
     indexes: [],

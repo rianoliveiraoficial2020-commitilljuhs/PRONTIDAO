@@ -24,7 +24,7 @@ function guard(ctx) {
 }
 
 function page(ctx, title, body) {
-  const nav = `<nav class="admin-nav"><a href="/admin">Painel</a><a href="/admin/questoes">Questões</a><a href="/admin/questoes/nova">Nova</a><a href="/admin/importar">Importar CSV</a><a href="/admin/gerar">Gerar com IA</a><a href="/admin/usuarios">Alunos</a><a href="/admin/pedidos">Pedidos</a><a href="/app">Ver app</a></nav>`;
+  const nav = `<nav class="admin-nav"><a href="/admin">Painel</a><a href="/admin/questoes">Questões</a><a href="/admin/questoes/nova">Nova</a><a href="/admin/importar">Importar CSV</a><a href="/admin/gerar">Gerar com IA</a><a href="/admin/materiais">Materiais</a><a href="/admin/usuarios">Alunos</a><a href="/admin/pedidos">Pedidos</a><a href="/app">Ver app</a></nav>`;
   html(ctx.res, appPage({ title, csrf: ctx.csrf, user: ctx.user, active: '', header: topbar(title), body: nav + body }));
 }
 
@@ -297,6 +297,73 @@ module.exports = function (route) {
     await db.insert('orders', order);
     await grantAccess(order, `Liberado manualmente por ${ctx.user.email}`);
     redirect(ctx.res, '/admin/usuarios?ok=1');
+  });
+
+  // ---------- Materiais ----------
+  function materialForm(ctx, m, subjects, action, err) {
+    return `${err ? flash(err, 'error') : ''}<form method="post" action="${action}" class="card form">${csrfField(ctx.csrf)}
+      <label>Disciplina<select name="subject_id">${subjects.map((x) => `<option value="${h(x.id)}"${x.id === m.subject_id ? ' selected' : ''}>${h(x.name)}</option>`).join('')}</select></label>
+      <label>Título<input name="title" maxlength="200" required value="${h(m.title || '')}"></label>
+      <label>Tempo de leitura (min)<input name="minutes" type="number" min="1" max="120" value="${h(m.minutes || 5)}"></label>
+      <label>Ordem<input name="sort" type="number" value="${h(m.sort || 0)}"></label>
+      <label>Texto<textarea name="body" rows="22" required>${h(m.body || '')}</textarea></label>
+      <p class="tiny muted">Formato: <b>## Subtítulo</b> · <b>- item de lista</b> · <b>! destaque "cai muito"</b> · <b>? dica</b> · <b>**negrito**</b>. Linha em branco separa parágrafos.</p>
+      <label>Situação<select name="status"><option value="published"${m.status !== 'draft' ? ' selected' : ''}>Publicado</option><option value="draft"${m.status === 'draft' ? ' selected' : ''}>Rascunho</option></select></label>
+      <button class="btn btn-primary" type="submit">Salvar</button></form>`;
+  }
+  function readMaterial(b) {
+    const d = {
+      subject_id: String(b.subject_id || ''),
+      title: String(b.title || '').trim().slice(0, 200),
+      body: String(b.body || '').slice(0, 60000),
+      minutes: Math.max(1, Math.min(120, Number(b.minutes) || 5)),
+      sort: Number(b.sort) || 0,
+      status: b.status === 'draft' ? 'draft' : 'published',
+    };
+    return { d, ok: d.subject_id && d.title && d.body.trim() };
+  }
+
+  route('GET', '/admin/materiais', async (ctx) => {
+    if (!guard(ctx)) return;
+    const rows = await db.all('SELECT m.id, m.title, m.status, m.sort, s.name AS subject FROM materials m LEFT JOIN subjects s ON s.id = m.subject_id ORDER BY s.sort, m.sort');
+    const reads = await db.all('SELECT material_id, COUNT(*) AS n FROM material_reads GROUP BY material_id');
+    const rm = new Map(reads.map((r) => [r.material_id, Number(r.n)]));
+    page(ctx, 'Materiais', `<p><a class="btn btn-primary" href="/admin/materiais/novo">Novo material</a></p>
+      <div class="card"><table class="table"><thead><tr><th>Disciplina</th><th>Título</th><th>Situação</th><th>Leituras</th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td>${h(r.subject || '')}</td><td><a href="/admin/materiais/${h(r.id)}">${h(r.title)}</a></td><td>${r.status === 'draft' ? 'Rascunho' : 'Publicado'}</td><td>${rm.get(r.id) || 0}</td></tr>`).join('')}
+      </tbody></table></div>`);
+  });
+
+  route('GET', '/admin/materiais/novo', async (ctx) => {
+    if (!guard(ctx)) return;
+    const subjects = await db.all('SELECT * FROM subjects ORDER BY sort');
+    page(ctx, 'Novo material', materialForm(ctx, { sort: 100 }, subjects, '/admin/materiais/novo'));
+  });
+
+  route('POST', '/admin/materiais/novo', async (ctx) => {
+    if (!guard(ctx)) return;
+    const subjects = await db.all('SELECT * FROM subjects ORDER BY sort');
+    const { d, ok } = readMaterial(ctx.body);
+    if (!ok) return page(ctx, 'Novo material', materialForm(ctx, d, subjects, '/admin/materiais/novo', 'Preencha disciplina, título e texto.'));
+    await db.insert('materials', { id: 'm-' + crypto.randomUUID().slice(0, 18), ...d, updated_at: Date.now() });
+    redirect(ctx.res, '/admin/materiais');
+  });
+
+  route('GET', '/admin/materiais/:id', async (ctx) => {
+    if (!guard(ctx)) return;
+    const m = await db.get('SELECT * FROM materials WHERE id = ?', [ctx.params.id]);
+    if (!m) return redirect(ctx.res, '/admin/materiais');
+    const subjects = await db.all('SELECT * FROM subjects ORDER BY sort');
+    page(ctx, 'Editar material', materialForm(ctx, m, subjects, `/admin/materiais/${encodeURIComponent(m.id)}`) + `<p><a href="/app/materiais/ler/${h(m.id)}">Ver como aluno</a></p>`);
+  });
+
+  route('POST', '/admin/materiais/:id', async (ctx) => {
+    if (!guard(ctx)) return;
+    const subjects = await db.all('SELECT * FROM subjects ORDER BY sort');
+    const { d, ok } = readMaterial(ctx.body);
+    if (!ok) return page(ctx, 'Editar material', materialForm(ctx, { id: ctx.params.id, ...d }, subjects, `/admin/materiais/${encodeURIComponent(ctx.params.id)}`, 'Preencha disciplina, título e texto.'));
+    await db.run('UPDATE materials SET subject_id = ?, title = ?, body = ?, minutes = ?, sort = ?, status = ?, updated_at = ? WHERE id = ?', [d.subject_id, d.title, d.body, d.minutes, d.sort, d.status, Date.now(), ctx.params.id]);
+    redirect(ctx.res, '/admin/materiais');
   });
 
   route('GET', '/admin/pedidos', async (ctx) => {

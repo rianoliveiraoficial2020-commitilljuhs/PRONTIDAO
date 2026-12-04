@@ -33,6 +33,9 @@ module.exports = function (route) {
   route('GET', '/app/mais', async (ctx) => {
     if (!(await guard(ctx))) return;
     const items = [
+      ['/app/materiais', 'book', 'Materiais', 'Resumos de todas as disciplinas'],
+      ['/app/revisar', 'review', 'Revisar', 'Flashcards de lei seca'],
+      ['/app/conquistas', 'trophy', 'Conquistas', 'Patente, XP e medalhas'],
       ['/app/plano', 'plan', 'Meu plano', 'Fases e blocos de estudo até a prova'],
       ['/app/desempenho', 'chart', 'Meu desempenho', 'Acerto por disciplina e evolução'],
       ['/app/caderno', 'errors', 'Caderno de erros', 'Tudo o que você errou, para refazer'],
@@ -47,7 +50,7 @@ module.exports = function (route) {
       title: 'Mais',
       active: 'mais',
       header: topbar('Mais'),
-      body: `<div class="menu-grid">${items.map(([href, ic, t, s]) => `<a class="menu-tile rise" href="${href}">${icon(ic, 24)}<strong>${t}</strong><span>${s}</span></a>`).join('')}</div>
+      body: `<div class="menu-grid">${items.map(([href, ic, t, s], i) => `<a class="menu-tile rise" style="animation-delay:${i * 0.03}s" href="${href}">${icon(ic, 24)}<strong>${t}</strong><span>${s}</span></a>`).join('')}</div>
         <form method="post" action="/sair" class="center">${csrfField(ctx.csrf)}<button class="btn btn-ghost" type="submit">Sair da conta</button></form>`,
     });
   });

@@ -74,4 +74,4 @@ async function weekly(userId, weeks = 8) {
   return buckets.map((b) => ({ label: dayKey(b.start).slice(5).split('-').reverse().join('/'), total: b.total, acc: b.total ? Math.round((b.hits / b.total) * 100) : null }));
 }
 
-module.exports = { subjectStats, overview, weekly, dayKey, startOfDay, DAY };
+module.exports = { subjectStats, overview, weekly, streak, dayKey, startOfDay, DAY };
