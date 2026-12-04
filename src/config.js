@@ -1,0 +1,53 @@
+'use strict';
+
+// Configuração lida das variáveis de ambiente (definidas na Hostinger).
+const env = process.env;
+
+const config = {
+  port: Number(env.PORT || 3000),
+  baseUrl: (env.BASE_URL || 'http://localhost:3000').replace(/\/$/, ''),
+  isProd: env.NODE_ENV === 'production',
+  sessionSecret: env.SESSION_SECRET || 'dev-secret-troque-em-producao',
+  adminEmails: (env.ADMIN_EMAILS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean),
+
+  examName: env.EXAM_NAME || 'Polícia Penal PE',
+  examDate: env.EXAM_DATE || '2027-03-21',
+
+  // Banco: com DB_HOST definido usa MySQL; sem ele, SQLite local (só para desenvolvimento).
+  db: {
+    host: env.DB_HOST || '',
+    port: Number(env.DB_PORT || 3306),
+    name: env.DB_NAME || '',
+    user: env.DB_USER || '',
+    password: env.DB_PASSWORD || '',
+    url: env.DATABASE_URL || '',
+    sqliteFile: env.SQLITE_FILE || 'data/dev.db',
+  },
+
+  mp: {
+    accessToken: env.MP_ACCESS_TOKEN || '',
+    webhookSecret: env.MP_WEBHOOK_SECRET || '',
+  },
+  allowFakePayments: env.ALLOW_FAKE_PAYMENTS === '1' && env.NODE_ENV !== 'production',
+
+  ai: {
+    apiKey: env.ANTHROPIC_API_KEY || '',
+    model: env.AI_MODEL || 'claude-haiku-5-5',
+    dailyLimit: Number(env.AI_DAILY_LIMIT || 20),
+  },
+
+  smtp: {
+    host: env.SMTP_HOST || '',
+    port: Number(env.SMTP_PORT || 465),
+    user: env.SMTP_USER || '',
+    password: env.SMTP_PASSWORD || '',
+    from: env.MAIL_FROM || env.SMTP_USER || 'nao-responda@localhost',
+  },
+};
+
+const plans = {
+  mensal: { id: 'mensal', name: 'Acesso 30 dias', price: 29.9, days: 30, installments: 1 },
+  vitalicio: { id: 'vitalicio', name: 'Acesso vitalício', price: 97.0, days: null, installments: 12 },
+};
+
+module.exports = { config, plans };

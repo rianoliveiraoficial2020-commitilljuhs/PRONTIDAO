@@ -1,0 +1,459 @@
+'use strict';
+
+const crypto = require('node:crypto');
+const db = require('../db');
+const auth = require('../auth');
+const { config, plans } = require('../config');
+const { html, json, redirect } = require('../http');
+const { publicPage, h, icon, flash, csrfField } = require('../views/layout');
+const payments = require('../services/payments');
+const { sendMail } = require('../services/mail');
+const { parseDay } = require('../services/plan');
+const { LETTERS } = require('../services/ai');
+
+function daysToExam() {
+  return Math.max(0, Math.ceil((parseDay(config.examDate) - Date.now()) / 86400000));
+}
+
+function money(v) {
+  return v.toFixed(2).replace('.', ',');
+}
+
+function plansHtml(csrf, loggedIn) {
+  const card = (p, featured) => `
+    <div class="plan-card${featured ? ' featured' : ''}">
+      ${featured ? '<span class="tag gold">Mais escolhido</span>' : ''}
+      <h3>${h(p.name)}</h3>
+      <p class="price"><span>R$</span>${money(p.price)}</p>
+      <p class="muted">${p.days ? 'Pagamento único. Acesso completo por 30 dias, sem renovação automática.' : 'Pagamento único, à vista ou parcelado. Acesso sem prazo para acabar.'}</p>
+      <ul class="checks">
+        <li>${icon('check', 18)}Diagnóstico e plano até a prova</li>
+        <li>${icon('check', 18)}Questões comentadas no formato da prova</li>
+        <li>${icon('check', 18)}Caderno de erros e desempenho</li>
+        <li>${icon('check', 18)}Explicação dos erros com IA</li>
+      </ul>
+      <form method="post" action="/checkout">
+        ${csrfField(csrf)}<input type="hidden" name="plan" value="${p.id}">
+        <button class="btn ${featured ? 'btn-gold' : 'btn-primary'} block" type="submit">${loggedIn ? 'Assinar agora' : 'Quero esse plano'}</button>
+      </form>
+    </div>`;
+  return `<div class="plans">${card(plans.mensal, false)}${card(plans.vitalicio, true)}</div>`;
+}
+
+function landing(ctx) {
+  const days = daysToExam();
+  const body = `
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <nav class="hero-nav"><span class="brand">PRONTIDÃO</span><a href="/entrar" class="link-light">Entrar</a></nav>
+      <span class="pill">Polícia Penal PE · edital publicado · prova em ${days} dias</span>
+      <h1>Estude como quem já está de serviço.</h1>
+      <p class="lead">Diagnóstico do seu nível, plano até o dia 21 de março e uma IA que acompanha seus erros todos os dias. Tudo focado no concurso da Polícia Penal de Pernambuco.</p>
+      <div class="hero-cta">
+        <a class="btn btn-gold" href="/teste-gratis">Fazer 10 questões grátis</a>
+        <a class="btn btn-ghost-light" href="#planos">Ver planos</a>
+      </div>
+      <p class="hero-note">Sem cadastro para testar. Edital: banca Cebraspe, 700 vagas.</p>
+    </div>
+    <div class="hero-card" aria-hidden="true">
+      <div class="mini-ring"><strong>${days}</strong><span>dias</span></div>
+      <p class="mini-title">Sua missão de hoje</p>
+      <div class="mini-item done">${icon('check', 16)} 20 questões de Execução Penal</div>
+      <div class="mini-item done">${icon('check', 16)} Revisar 12 cartões de lei seca</div>
+      <div class="mini-item">Refazer 5 erros de Constitucional</div>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="wrap section">
+    <h2 class="section-title">Como funciona</h2>
+    <ol class="steps">
+      <li><strong>Diagnóstico</strong><span>30 questões mostram onde você está forte e onde precisa de atenção. Você diz se chutou, e a IA separa sorte de domínio.</span></li>
+      <li><strong>Plano até a prova</strong><span>Um cronograma em 3 fases, feito para as suas horas livres, com prioridade para os seus pontos fracos.</span></li>
+      <li><strong>Rotina diária</strong><span>Missão do dia, questões no formato da prova e caderno de erros automático.</span></li>
+      <li><strong>IA que acompanha</strong><span>Explica cada erro, citando a lei, e reorganiza o plano conforme o seu desempenho.</span></li>
+    </ol>
+  </section>
+  <section class="band">
+    <div class="wrap section">
+      <h2 class="section-title">Feito para o edital da Polícia Penal PE</h2>
+      <div class="grid3">
+        <div class="feature"><h3>Específicos com peso certo</h3><p>Execução Penal, Penal, Processo Penal, Constitucional, Administrativo, Legislação Especial e Direitos Humanos.</p></div>
+        <div class="feature"><h3>Formato da prova</h3><p>Questões de múltipla escolha com 5 alternativas, como prevê o edital da banca Cebraspe.</p></div>
+        <div class="feature"><h3>Funciona no celular</h3><p>Instale na tela inicial e estude no ônibus, no intervalo ou no plantão.</p></div>
+      </div>
+    </div>
+  </section>
+  <section class="wrap section" id="planos">
+    <h2 class="section-title">Planos</h2>
+    <p class="muted center">Pagamento por Pix ou cartão pelo Mercado Pago. O acesso é liberado assim que o pagamento é confirmado.</p>
+    ${plansHtml(ctx.csrf, Boolean(ctx.user))}
+  </section>
+  <section class="wrap section narrow">
+    <h2 class="section-title">Perguntas frequentes</h2>
+    <details class="faq"><summary>Como recebo meu acesso?</summary><p>Você cria sua conta com e-mail e senha antes de pagar. Quando o Mercado Pago confirma o pagamento, o acesso é liberado na hora e você recebe um e-mail de confirmação.</p></details>
+    <details class="faq"><summary>O plano de 30 dias renova sozinho?</summary><p>Não. É pagamento único. Ao fim dos 30 dias o acesso pausa, e você decide se quer renovar.</p></details>
+    <details class="faq"><summary>As questões são da banca?</summary><p>São questões inéditas no formato da prova, escritas a partir do texto da lei e revisadas antes de publicar. Cada questão mostra a origem.</p></details>
+    <details class="faq"><summary>A IA tem limite?</summary><p>Sim. Há um número diário de explicações por aluno, para manter o serviço rápido e com preço baixo.</p></details>
+  </section>
+</main>`;
+  return publicPage({ title: 'Preparação para a Polícia Penal PE', body, csrf: ctx.csrf });
+}
+
+// Teste grátis: até 10 questões, uma por disciplina em rodízio.
+async function demoQuestions() {
+  const rows = await db.all("SELECT q.*, s.name AS subject_name, s.sort AS s_sort FROM questions q JOIN subjects s ON s.id = q.subject_id WHERE q.status = 'published' ORDER BY s.sort, q.created_at");
+  const by = {};
+  for (const r of rows) (by[r.subject_id] = by[r.subject_id] || []).push(r);
+  const lists = Object.values(by);
+  const out = [];
+  for (let i = 0; out.length < 10 && lists.some((l) => l[i]); i++) for (const l of lists) if (l[i] && out.length < 10) out.push(l[i]);
+  return out;
+}
+
+function authForm({ title, action, csrf, fields, submit, footer, message, kind }) {
+  return publicPage({
+    title,
+    csrf,
+    body: `<main class="auth-page">
+      <a href="/" class="brand dark">PRONTIDÃO</a>
+      <div class="auth-card">
+        <h1>${h(title)}</h1>
+        ${flash(message, kind)}
+        <form method="post" action="${action}" class="form">
+          ${csrfField(csrf)}
+          ${fields}
+          <button class="btn btn-primary block" type="submit">${h(submit)}</button>
+        </form>
+        ${footer || ''}
+      </div>
+    </main>`,
+  });
+}
+
+function field(name, label, type = 'text', value = '', extra = '') {
+  return `<label class="field"><span>${h(label)}</span><input name="${name}" type="${type}" value="${h(value)}" ${extra}></label>`;
+}
+
+module.exports = function (route) {
+  route('GET', '/', async (ctx) => html(ctx.res, landing(ctx)));
+
+  route('GET', '/teste-gratis', async (ctx) => {
+    const qs = await demoQuestions();
+    const cards = qs
+      .map(
+        (q, i) => `
+      <article class="q-card demo-q" data-id="${h(q.id)}" ${i ? 'hidden' : ''}>
+        <div class="q-meta"><span class="tag">${h(q.subject_name)}</span><span class="muted">Questão ${i + 1} de ${qs.length}</span></div>
+        <p class="q-statement">${h(q.statement)}</p>
+        <div class="options">
+          ${JSON.parse(q.options).map((o, j) => `<button type="button" class="option" data-i="${j}"><span class="letter">${LETTERS[j]}</span><span>${h(o)}</span></button>`).join('')}
+        </div>
+        <div class="q-feedback" hidden></div>
+        <button type="button" class="btn btn-primary block demo-next" hidden>${i + 1 < qs.length ? 'Próxima questão' : 'Ver meu resultado'}</button>
+      </article>`
+      )
+      .join('');
+    const body = `<header class="topbar public-top"><a href="/" class="brand dark">PRONTIDÃO</a><a href="/cadastro" class="btn btn-sm btn-primary">Criar conta</a></header>
+      <main class="wrap narrow demo" data-demo>
+        <h1 class="page-title">Teste grátis · ${qs.length} questões</h1>
+        <p class="muted">Responda e veja na hora o gabarito comentado. Ninguém vai ver seu resultado.</p>
+        ${cards}
+        <section class="demo-result card" hidden>
+          <h2>Você acertou <span data-score>0</span> de ${qs.length}</h2>
+          <p>Na plataforma, o diagnóstico completo mostra onde estão suas dificuldades e monta um plano até o dia da prova.</p>
+          <a class="btn btn-gold block" href="/cadastro">Criar minha conta</a>
+        </section>
+      </main>`;
+    html(ctx.res, publicPage({ title: 'Teste grátis', body, csrf: ctx.csrf }));
+  });
+
+  route('POST', '/api/demo/answer', async (ctx) => {
+    const q = await db.get("SELECT * FROM questions WHERE id = ? AND status = 'published'", [ctx.body.id]);
+    const chosen = Number(ctx.body.chosen);
+    if (!q || !(chosen >= 0 && chosen <= 4)) return json(ctx.res, { error: 'Questão inválida' }, 400);
+    json(ctx.res, { correct: q.correct, right: chosen === q.correct, explanation: q.explanation });
+  });
+
+  route('GET', '/cadastro', async (ctx) => {
+    if (ctx.user) return redirect(ctx.res, '/app');
+    html(
+      ctx.res,
+      authForm({
+        title: 'Criar sua conta',
+        action: `/cadastro${ctx.query.plano ? `?plano=${encodeURIComponent(ctx.query.plano)}` : ''}`,
+        csrf: ctx.csrf,
+        fields:
+          field('name', 'Seu nome', 'text', '', 'required maxlength="120" autocomplete="name"') +
+          field('email', 'E-mail', 'email', '', 'required autocomplete="email"') +
+          field('password', 'Crie uma senha (mínimo 8 caracteres)', 'password', '', 'required minlength="8" autocomplete="new-password"') +
+          `<label class="check"><input type="checkbox" name="terms" value="1" required><span>Li e aceito os <a href="/termos" target="_blank">termos de uso</a> e a <a href="/privacidade" target="_blank">política de privacidade</a>.</span></label>`,
+        submit: 'Criar conta',
+        footer: '<p class="muted center">Já tem conta? <a href="/entrar">Entrar</a></p>',
+      })
+    );
+  });
+
+  route('POST', '/cadastro', async (ctx) => {
+    const name = String(ctx.body.name || '').trim().slice(0, 120);
+    const email = String(ctx.body.email || '').trim().toLowerCase();
+    const password = String(ctx.body.password || '');
+    const err = (msg) =>
+      html(
+        ctx.res,
+        authForm({
+          title: 'Criar sua conta',
+          action: '/cadastro',
+          csrf: ctx.csrf,
+          message: msg,
+          kind: 'error',
+          fields:
+            field('name', 'Seu nome', 'text', name, 'required maxlength="120"') +
+            field('email', 'E-mail', 'email', email, 'required') +
+            field('password', 'Crie uma senha (mínimo 8 caracteres)', 'password', '', 'required minlength="8"') +
+            `<label class="check"><input type="checkbox" name="terms" value="1" required><span>Li e aceito os <a href="/termos" target="_blank">termos de uso</a> e a <a href="/privacidade" target="_blank">política de privacidade</a>.</span></label>`,
+          submit: 'Criar conta',
+        }),
+        400
+      );
+    if (auth.tooManyAttempts(`signup:${ctx.ip}`, 20)) return err('Muitas tentativas. Aguarde alguns minutos.');
+    if (!name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Confira seu nome e e-mail.');
+    if (password.length < 8) return err('A senha precisa ter pelo menos 8 caracteres.');
+    if (!ctx.body.terms) return err('É preciso aceitar os termos de uso.');
+    const exists = await db.get('SELECT id FROM users WHERE email = ?', [email]);
+    if (exists) return err('Já existe uma conta com esse e-mail. Use "Entrar" ou "Esqueci minha senha".');
+    const id = crypto.randomUUID();
+    await db.insert('users', {
+      id,
+      email,
+      name,
+      password_hash: auth.hashPassword(password),
+      is_admin: config.adminEmails.includes(email) ? 1 : 0,
+      exam_date: config.examDate,
+      onboarded: 0,
+      created_at: Date.now(),
+    });
+    auth.createSession(ctx.res, id);
+    const plano = plans[ctx.query.plano] ? `?plano=${ctx.query.plano}` : '';
+    redirect(ctx.res, `/planos${plano}`);
+  });
+
+  route('GET', '/entrar', async (ctx) => {
+    if (ctx.user) return redirect(ctx.res, '/app');
+    html(
+      ctx.res,
+      authForm({
+        title: 'Entrar',
+        action: '/entrar',
+        csrf: ctx.csrf,
+        message: ctx.query.ok ? 'Senha alterada. Entre com a nova senha.' : '',
+        kind: 'success',
+        fields: field('email', 'E-mail', 'email', '', 'required autocomplete="email"') + field('password', 'Senha', 'password', '', 'required autocomplete="current-password"'),
+        submit: 'Entrar',
+        footer: '<p class="muted center"><a href="/esqueci">Esqueci minha senha</a> · <a href="/cadastro">Criar conta</a></p>',
+      })
+    );
+  });
+
+  route('POST', '/entrar', async (ctx) => {
+    const email = String(ctx.body.email || '').trim().toLowerCase();
+    const fail = (msg) =>
+      html(
+        ctx.res,
+        authForm({
+          title: 'Entrar',
+          action: '/entrar',
+          csrf: ctx.csrf,
+          message: msg,
+          kind: 'error',
+          fields: field('email', 'E-mail', 'email', email, 'required') + field('password', 'Senha', 'password', '', 'required'),
+          submit: 'Entrar',
+          footer: '<p class="muted center"><a href="/esqueci">Esqueci minha senha</a></p>',
+        }),
+        401
+      );
+    if (auth.tooManyAttempts(`login:${ctx.ip}`)) return fail('Muitas tentativas. Aguarde 15 minutos.');
+    const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
+    if (!user || !auth.verifyPassword(String(ctx.body.password || ''), user.password_hash)) return fail('E-mail ou senha incorretos.');
+    auth.createSession(ctx.res, user.id);
+    redirect(ctx.res, '/app');
+  });
+
+  route('POST', '/sair', async (ctx) => {
+    auth.clearSession(ctx.res);
+    redirect(ctx.res, '/');
+  });
+
+  route('GET', '/esqueci', async (ctx) =>
+    html(
+      ctx.res,
+      authForm({
+        title: 'Recuperar senha',
+        action: '/esqueci',
+        csrf: ctx.csrf,
+        fields: field('email', 'Seu e-mail', 'email', '', 'required'),
+        submit: 'Enviar link',
+        footer: '<p class="muted center"><a href="/entrar">Voltar</a></p>',
+      })
+    )
+  );
+
+  route('POST', '/esqueci', async (ctx) => {
+    const email = String(ctx.body.email || '').trim().toLowerCase();
+    if (!auth.tooManyAttempts(`reset:${ctx.ip}`, 5)) {
+      const user = await db.get('SELECT id, name FROM users WHERE email = ?', [email]);
+      if (user) {
+        const { token, hash } = auth.newToken();
+        await db.run('UPDATE users SET reset_token_hash = ?, reset_expires = ? WHERE id = ?', [hash, Date.now() + 3 * 3600000, user.id]);
+        await sendMail(
+          email,
+          'Crie uma nova senha no Prontidão',
+          `Olá, ${user.name}.\n\nPara criar uma nova senha, abra o link abaixo (vale por 3 horas):\n${config.baseUrl}/redefinir?token=${token}\n\nSe não foi você, ignore este e-mail.`
+        );
+      }
+    }
+    html(
+      ctx.res,
+      publicPage({
+        title: 'Verifique seu e-mail',
+        body: '<main class="auth-page"><a href="/" class="brand dark">PRONTIDÃO</a><div class="auth-card"><h1>Verifique seu e-mail</h1><p>Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Ele vale por 3 horas.</p><a class="btn btn-primary block" href="/entrar">Voltar para entrar</a></div></main>',
+      })
+    );
+  });
+
+  route('GET', '/redefinir', async (ctx) =>
+    html(
+      ctx.res,
+      authForm({
+        title: 'Criar nova senha',
+        action: `/redefinir?token=${encodeURIComponent(ctx.query.token || '')}`,
+        csrf: ctx.csrf,
+        fields: field('password', 'Nova senha (mínimo 8 caracteres)', 'password', '', 'required minlength="8" autocomplete="new-password"'),
+        submit: 'Salvar senha',
+      })
+    )
+  );
+
+  route('POST', '/redefinir', async (ctx) => {
+    const password = String(ctx.body.password || '');
+    const user = await db.get('SELECT id FROM users WHERE reset_token_hash = ? AND reset_expires > ?', [auth.hashToken(ctx.query.token || ''), Date.now()]);
+    if (!user || password.length < 8) {
+      return html(
+        ctx.res,
+        authForm({
+          title: 'Criar nova senha',
+          action: `/redefinir?token=${encodeURIComponent(ctx.query.token || '')}`,
+          csrf: ctx.csrf,
+          message: user ? 'A senha precisa ter pelo menos 8 caracteres.' : 'Link inválido ou vencido. Peça um novo em "Esqueci minha senha".',
+          kind: 'error',
+          fields: field('password', 'Nova senha', 'password', '', 'required minlength="8"'),
+          submit: 'Salvar senha',
+        }),
+        400
+      );
+    }
+    await db.run('UPDATE users SET password_hash = ?, reset_token_hash = NULL, reset_expires = NULL WHERE id = ?', [auth.hashPassword(password), user.id]);
+    redirect(ctx.res, '/entrar?ok=1');
+  });
+
+  route('GET', '/planos', async (ctx) => {
+    if (ctx.user && (await auth.activeEntitlement(ctx.user.id))) return redirect(ctx.res, '/app');
+    const msg = ctx.query.expirou ? 'Seu acesso terminou. Escolha um plano para continuar estudando.' : ctx.user ? 'Conta criada. Agora escolha seu plano para liberar o acesso.' : '';
+    html(
+      ctx.res,
+      publicPage({
+        title: 'Planos',
+        csrf: ctx.csrf,
+        body: `<header class="topbar public-top"><a href="/" class="brand dark">PRONTIDÃO</a>${ctx.user ? '' : '<a href="/entrar" class="link">Entrar</a>'}</header>
+        <main class="wrap section">${flash(msg, ctx.query.expirou ? 'error' : 'success')}<h1 class="section-title">Escolha seu plano</h1>
+        <p class="muted center">Pix ou cartão pelo Mercado Pago. Acesso liberado assim que o pagamento é confirmado.</p>${plansHtml(ctx.csrf, Boolean(ctx.user))}</main>`,
+      })
+    );
+  });
+
+  route('POST', '/checkout', async (ctx) => {
+    const planId = plans[ctx.body.plan] ? ctx.body.plan : null;
+    if (!planId) return redirect(ctx.res, '/planos');
+    if (!ctx.user) return redirect(ctx.res, `/cadastro?plano=${planId}`);
+    const { order, plan } = await payments.createOrder(ctx.user, planId);
+    if (payments.mpEnabled()) {
+      try {
+        return redirect(ctx.res, await payments.checkoutUrl(ctx.user, order, plan));
+      } catch (e) {
+        console.error(e.message);
+        return html(ctx.res, publicPage({ title: 'Pagamento', body: `<main class="wrap narrow center-page"><h1>Não conseguimos abrir o pagamento</h1><p>O Mercado Pago não respondeu agora. Tente de novo em alguns minutos.</p><a class="btn btn-primary" href="/planos">Voltar</a></main>` }), 502);
+      }
+    }
+    if (config.allowFakePayments) return redirect(ctx.res, `/pagamento/simular?pedido=${order.id}`);
+    html(ctx.res, publicPage({ title: 'Pagamento', body: `<main class="wrap narrow center-page"><h1>Pagamento em configuração</h1><p>Os pagamentos online estão sendo ativados. Seu pedido foi registrado; tente novamente em breve.</p><a class="btn btn-primary" href="/">Voltar ao início</a></main>` }), 503);
+  });
+
+  route('GET', '/pagamento/retorno', async (ctx) => {
+    const order = ctx.user ? await db.get('SELECT * FROM orders WHERE id = ? AND user_id = ?', [ctx.query.pedido, ctx.user.id]) : null;
+    const ent = ctx.user ? await auth.activeEntitlement(ctx.user.id) : null;
+    const ok = ent && order && order.status === 'approved';
+    const body = ok
+      ? `<h1>Pagamento confirmado</h1><p>Seu acesso está liberado. Vamos começar pelo diagnóstico para montar o seu plano.</p><a class="btn btn-gold block" href="/app">Entrar no app</a>`
+      : `<meta http-equiv="refresh" content="6"><h1>Aguardando confirmação</h1><p>Assim que o Mercado Pago confirmar o pagamento, seu acesso é liberado automaticamente. No Pix isso costuma levar poucos segundos. Esta página se atualiza sozinha.</p><a class="btn btn-ghost block" href="/planos">Voltar aos planos</a>`;
+    html(ctx.res, publicPage({ title: 'Pagamento', body: `<main class="auth-page"><a href="/" class="brand dark">PRONTIDÃO</a><div class="auth-card center">${body}</div></main>` }));
+  });
+
+  // Simulação de pagamento: só funciona fora de produção com ALLOW_FAKE_PAYMENTS=1.
+  route('GET', '/pagamento/simular', async (ctx) => {
+    if (!config.allowFakePayments || !ctx.user) return redirect(ctx.res, '/planos');
+    html(ctx.res, publicPage({ title: 'Simular pagamento', csrf: ctx.csrf, body: `<main class="auth-page"><div class="auth-card"><h1>Simular pagamento (teste)</h1><form method="post" action="/pagamento/simular?pedido=${h(ctx.query.pedido)}">${csrfField(ctx.csrf)}<button class="btn btn-primary block">Aprovar pagamento de teste</button></form></div></main>` }));
+  });
+
+  route('POST', '/pagamento/simular', async (ctx) => {
+    if (!config.allowFakePayments || !ctx.user) return redirect(ctx.res, '/planos');
+    const order = await db.get('SELECT * FROM orders WHERE id = ? AND user_id = ?', [ctx.query.pedido, ctx.user.id]);
+    if (order) await payments.applyPaymentStatus(order, 'approved', 'teste-' + Date.now());
+    redirect(ctx.res, `/pagamento/retorno?pedido=${ctx.query.pedido}`);
+  });
+
+  route(
+    'POST',
+    '/webhooks/mercadopago',
+    async (ctx) => {
+      try {
+        const r = await payments.handleWebhook(ctx.req.headers, ctx.query, ctx.body || {});
+        json(ctx.res, r, r.status || 200);
+      } catch (e) {
+        console.error('Webhook:', e.message);
+        json(ctx.res, { error: 'falha temporária' }, 500); // o Mercado Pago tenta de novo
+      }
+    },
+    { noCsrf: true }
+  );
+
+  route('GET', '/termos', async (ctx) =>
+    html(
+      ctx.res,
+      publicPage({
+        title: 'Termos de uso',
+        body: `<main class="wrap narrow prose"><a href="/" class="brand dark">PRONTIDÃO</a><h1>Termos de uso</h1>
+        <p><strong>Versão inicial, a ser revisada antes do lançamento.</strong></p>
+        <p>O Prontidão é uma ferramenta de estudo para concursos públicos e não tem vínculo com a banca organizadora nem com o governo do estado.</p>
+        <p><strong>Planos.</strong> O plano de 30 dias dá acesso completo por 30 dias a partir da confirmação do pagamento, sem renovação automática. O plano vitalício dá acesso enquanto a plataforma estiver em operação.</p>
+        <p><strong>Inteligência artificial.</strong> As funções com IA têm limite diário de uso por aluno. Explicações e notas geradas por IA podem conter erros e não substituem o texto da lei nem a correção oficial da banca.</p>
+        <p><strong>Conta.</strong> O acesso é pessoal. O compartilhamento de conta pode levar ao bloqueio do acesso.</p>
+        <p><strong>Reembolso.</strong> Segue o Código de Defesa do Consumidor, incluindo o direito de arrependimento em até 7 dias após a compra.</p></main>`,
+      })
+    )
+  );
+
+  route('GET', '/privacidade', async (ctx) =>
+    html(
+      ctx.res,
+      publicPage({
+        title: 'Privacidade',
+        body: `<main class="wrap narrow prose"><a href="/" class="brand dark">PRONTIDÃO</a><h1>Política de privacidade</h1>
+        <p><strong>Versão inicial, a ser revisada antes do lançamento.</strong></p>
+        <p>Coletamos nome, e-mail e seus dados de estudo (respostas, horários e preferências) para montar seu plano e mostrar seu desempenho. Dados de cartão são tratados apenas pelo Mercado Pago e nunca passam pelos nossos servidores.</p>
+        <p>Trechos das suas respostas podem ser enviados a um provedor de IA apenas para gerar explicações, sem seu nome ou e-mail.</p>
+        <p>Você pode pedir a exclusão da sua conta e dos seus dados a qualquer momento pelo e-mail de contato.</p></main>`,
+      })
+    )
+  );
+};
