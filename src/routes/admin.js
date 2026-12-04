@@ -8,6 +8,8 @@ const { appPage, topbar, h, flash, csrfField, brDate } = require('../views/layou
 const { grantAccess } = require('../services/payments');
 const ai = require('../services/ai');
 const { dayKey } = require('../services/stats');
+const settings = require('../services/settings');
+const { config } = require('../config');
 
 const { LETTERS } = ai;
 
@@ -24,7 +26,7 @@ function guard(ctx) {
 }
 
 function page(ctx, title, body) {
-  const nav = `<nav class="admin-nav"><a href="/admin">Painel</a><a href="/admin/questoes">Questões</a><a href="/admin/questoes/nova">Nova</a><a href="/admin/importar">Importar CSV</a><a href="/admin/gerar">Gerar com IA</a><a href="/admin/materiais">Materiais</a><a href="/admin/usuarios">Alunos</a><a href="/admin/pedidos">Pedidos</a><a href="/app">Ver app</a></nav>`;
+  const nav = `<nav class="admin-nav"><a href="/admin">Painel</a><a href="/admin/questoes">Questões</a><a href="/admin/questoes/nova">Nova</a><a href="/admin/importar">Importar CSV</a><a href="/admin/gerar">Gerar com IA</a><a href="/admin/materiais">Materiais</a><a href="/admin/greenn">Greenn</a><a href="/admin/usuarios">Alunos</a><a href="/admin/pedidos">Pedidos</a><a href="/app">Ver app</a></nav>`;
   html(ctx.res, appPage({ title, csrf: ctx.csrf, user: ctx.user, active: '', header: topbar(title), body: nav + body }));
 }
 
@@ -364,6 +366,65 @@ module.exports = function (route) {
     if (!ok) return page(ctx, 'Editar material', materialForm(ctx, { id: ctx.params.id, ...d }, subjects, `/admin/materiais/${encodeURIComponent(ctx.params.id)}`, 'Preencha disciplina, título e texto.'));
     await db.run('UPDATE materials SET subject_id = ?, title = ?, body = ?, minutes = ?, sort = ?, status = ?, updated_at = ? WHERE id = ?', [d.subject_id, d.title, d.body, d.minutes, d.sort, d.status, Date.now(), ctx.params.id]);
     redirect(ctx.res, '/admin/materiais');
+  });
+
+  // ---------- Greenn ----------
+  route('GET', '/admin/greenn', async (ctx) => {
+    if (!guard(ctx)) return;
+    const token = await settings.greennToken();
+    const url = `${config.baseUrl}/webhooks/greenn/${token}`;
+    const v = {};
+    for (const k of ['greenn_ids_vitalicio', 'greenn_ids_mensal', 'greenn_checkout_vitalicio', 'greenn_checkout_mensal']) v[k] = await settings.get(k);
+    const events = await db.all("SELECT id, payload, created_at FROM webhook_events WHERE provider = 'greenn' ORDER BY created_at DESC LIMIT 30");
+    const rows = events
+      .map((e) => {
+        let p = {};
+        try { p = JSON.parse(e.payload); } catch (_) {}
+        const d = new Date(Number(e.created_at) - 3 * 3600000).toISOString().replace('T', ' ').slice(0, 16);
+        return `<tr><td>${h(d)}</td><td>${h(p.status || '')}</td><td>${h(p.email || '')}</td><td>${h(p.sale || '')}</td><td>${h(p.plan || '')}</td><td>${h(p.result || '')}</td></tr>`;
+      })
+      .join('');
+    page(ctx, 'Integração Greenn', `${ctx.query.ok ? flash('Configurações salvas.', 'success') : ''}
+      <section class="card"><h2>1. URL do webhook</h2>
+        <p>Na Greenn, abra o produto, vá em <b>Integrações &gt; Webhook</b>, cole esta URL e marque os eventos de <b>venda</b> (paga, reembolsada e chargeback).</p>
+        <input readonly value="${h(url)}" onclick="this.select()">
+        <p class="tiny muted">Essa URL é secreta: quem tiver ela consegue liberar acessos. Se vazar, gere outra.</p>
+        <form method="post" action="/admin/greenn/novo-token">${csrfField(ctx.csrf)}<button class="btn btn-ghost btn-sm" type="submit">Gerar nova URL</button></form>
+      </section>
+      <section class="card"><h2>2. Página de obrigado</h2>
+        <p>No produto da Greenn, use como página de obrigado:</p>
+        <input readonly value="${h(config.baseUrl)}/acesso-liberado" onclick="this.select()">
+      </section>
+      <form method="post" action="/admin/greenn" class="card form">${csrfField(ctx.csrf)}
+        <h2>3. Produtos e checkout</h2>
+        <p class="tiny muted">Identificadores do produto ou da oferta na Greenn (id, id público ou hash da oferta), separados por vírgula.</p>
+        <label>Vitalício: identificadores<input name="greenn_ids_vitalicio" value="${h(v.greenn_ids_vitalicio)}"></label>
+        <label>Vitalício: link do checkout Greenn<input name="greenn_checkout_vitalicio" placeholder="https://..." value="${h(v.greenn_checkout_vitalicio)}"></label>
+        <label>30 dias: identificadores<input name="greenn_ids_mensal" value="${h(v.greenn_ids_mensal)}"></label>
+        <label>30 dias: link do checkout Greenn<input name="greenn_checkout_mensal" placeholder="https://..." value="${h(v.greenn_checkout_mensal)}"></label>
+        <p class="tiny muted">Com o link preenchido, os botões de compra do site levam direto ao checkout da Greenn. Vazio, continua no Mercado Pago.</p>
+        <button class="btn btn-primary" type="submit">Salvar</button>
+      </form>
+      <section class="card"><h2>Últimos avisos recebidos</h2>
+        ${rows ? `<div class="table-wrap"><table class="table"><thead><tr><th>Quando</th><th>Status</th><th>E-mail</th><th>Pedido</th><th>Plano</th><th>Resultado</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">Nenhum aviso ainda. Use o botão de teste do webhook na Greenn para conferir.</p>'}
+      </section>`);
+  });
+
+  route('POST', '/admin/greenn', async (ctx) => {
+    if (!guard(ctx)) return;
+    for (const k of ['greenn_ids_vitalicio', 'greenn_ids_mensal']) await settings.set(k, String(ctx.body[k] || '').slice(0, 500));
+    for (const k of ['greenn_checkout_vitalicio', 'greenn_checkout_mensal']) {
+      const u = String(ctx.body[k] || '').trim().slice(0, 500);
+      await settings.set(k, /^https:\/\//.test(u) ? u : '');
+    }
+    redirect(ctx.res, '/admin/greenn?ok=1');
+  });
+
+  route('POST', '/admin/greenn/novo-token', async (ctx) => {
+    if (!guard(ctx)) return;
+    await settings.set('greenn_token', '');
+    await settings.greennToken();
+    redirect(ctx.res, '/admin/greenn');
   });
 
   route('GET', '/admin/pedidos', async (ctx) => {

@@ -51,7 +51,7 @@ function landingPage({ csrf, loggedIn, daysToExam }) {
     ['Funciona no celular? Preciso instalar algo?', 'Funciona no navegador do celular, tablet ou computador, com internet. Não precisa instalar nada, mas você pode adicionar o app à tela inicial do celular.'],
     ['Preciso pagar para testar?', 'Não. Você responde às primeiras 10 questões de graça, sem cadastro e sem cartão.'],
     ['Qual a diferença entre os planos?', 'O plano de 30 dias dá acesso por um mês, sem renovação automática. O vitalício dá acesso sem prazo de expiração, conforme os termos de uso da plataforma.'],
-    ['Como recebo meu acesso?', 'Você cria sua conta com e-mail e senha e escolhe o plano. Assim que o Mercado Pago confirma o pagamento, o acesso é liberado e você recebe a confirmação por e-mail.'],
+    ['Como recebo meu acesso?', 'Assim que o pagamento é confirmado, o acesso é liberado para o e-mail usado na compra. Você cria sua senha e já pode entrar. No Pix, a confirmação costuma levar poucos segundos.'],
     ['As questões possuem comentários?', 'Sim. As questões do banco trazem comentário explicando o gabarito, e a IA pode explicar por que a sua alternativa estava errada.'],
     ['A plataforma garante minha aprovação?', 'Não. A aprovação depende de dedicação, desempenho individual e das condições do concurso. A plataforma oferece ferramentas para você se preparar melhor.'],
     ['Posso cancelar ou pedir reembolso?', 'Sim. Em compras pela internet, você pode desistir em até 7 dias após a compra, como prevê o Código de Defesa do Consumidor.'],
@@ -206,7 +206,7 @@ function landingPage({ csrf, loggedIn, daysToExam }) {
       </div>
     </div>
     <div class="lp-trust">
-      <div>${ic('shield', 26)}<span><strong>Pagamento seguro</strong>pelo Mercado Pago</span></div>
+      <div>${ic('shield', 26)}<span><strong>Pagamento seguro</strong>em checkout protegido</span></div>
       <div>${ic('card', 26)}<span><strong>Pix ou cartão</strong>conforme opções do checkout</span></div>
       <div>${ic('bolt', 26)}<span><strong>Acesso imediato</strong>após a confirmação</span></div>
       <div>${ic('lock', 26)}<span><strong>7 dias para desistir</strong>direito garantido pelo CDC</span></div>

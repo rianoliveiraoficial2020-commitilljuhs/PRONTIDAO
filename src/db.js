@@ -242,6 +242,11 @@ const TABLES = [
     indexes: [['idx_tutor_user', 'user_id']],
   },
   {
+    name: 'settings',
+    cols: ['k VARCHAR(60) PRIMARY KEY', 'v TEXT'],
+    indexes: [],
+  },
+  {
     name: 'materials',
     cols: [
       'id VARCHAR(60) PRIMARY KEY',

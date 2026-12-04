@@ -1,0 +1,136 @@
+'use strict';
+
+// Integração com a Greenn: cada venda paga libera o acesso ao app automaticamente.
+// A Greenn envia um JSON (event "saleUpdated", currentStatus paid/refunded/chargedback...)
+// para a URL secreta configurada no produto. O token na URL é o que autentica o aviso.
+const crypto = require('node:crypto');
+const db = require('../db');
+const auth = require('../auth');
+const { config, plans } = require('../config');
+const settings = require('./settings');
+const { grantAccess } = require('./payments');
+const { sendMail } = require('./mail');
+
+const NO_PASSWORD = '!greenn'; // conta criada pela venda, aluno ainda não definiu senha
+
+function ids(str) {
+  return String(str || '')
+    .split(/[\s,;]+/)
+    .map((x) => x.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+function candidates(body) {
+  const p = body.product || {};
+  const s = body.sale || {};
+  const o = body.offer || s.offer || {};
+  return [p.id, p.nano_id, p.hash, p.code, s.offer_id, s.product_id, o.id, o.hash, o.code, body.offer_id, body.product_id]
+    .filter((x) => x !== undefined && x !== null && x !== '')
+    .map((x) => String(x).toLowerCase());
+}
+
+async function planFor(body) {
+  const c = candidates(body);
+  for (const plan of ['vitalicio', 'mensal']) {
+    const list = ids(await settings.get(`greenn_ids_${plan}`));
+    if (c.some((x) => list.includes(x))) return { plan, how: 'id' };
+  }
+  // Sem id configurado: produto com o nome da marca, decide pelo valor pago.
+  const name = String((body.product && body.product.name) || '');
+  if (/opera[cç][aã]o\s*aprova/i.test(name)) {
+    const amount = Number((body.sale && (body.sale.total || body.sale.amount)) || 0);
+    return { plan: amount >= 60 ? 'vitalicio' : 'mensal', how: 'nome+valor' };
+  }
+  return null;
+}
+
+async function log(id, payload) {
+  await db.insertIgnore('webhook_events', { id: id.slice(0, 160), provider: 'greenn', payload: JSON.stringify(payload).slice(0, 4000), created_at: Date.now() });
+}
+
+async function findOrCreateUser(client) {
+  const email = String(client.email || '').trim().toLowerCase();
+  if (!email || !email.includes('@')) return null;
+  let user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
+  if (user) return { user, created: false };
+  const name = String(client.name || email.split('@')[0]).trim().slice(0, 120) || 'Aluno';
+  user = { id: crypto.randomUUID(), email, name, password_hash: NO_PASSWORD, is_admin: 0, onboarded: 0, created_at: Date.now() };
+  await db.insert('users', user);
+  return { user, created: true };
+}
+
+async function handle(body) {
+  const type = body.type || '';
+  const status = String(body.currentStatus || (body.sale && body.sale.status) || '').toLowerCase();
+  const sale = body.sale || {};
+  const saleId = String(sale.id || body.sale_id || '').trim();
+  const summary = { event: body.event, type, status, sale: saleId, email: body.client && body.client.email, product: body.product && (body.product.name || body.product.id) };
+
+  if (type && type !== 'sale') {
+    await log(`greenn:${type}:${Date.now()}`, { ...summary, result: 'ignorado (não é venda)' });
+    return { ignored: true };
+  }
+  if (!saleId) {
+    await log(`greenn:sem-id:${Date.now()}`, { ...summary, result: 'ignorado (sem id da venda)' });
+    return { ignored: true };
+  }
+  const orderId = `greenn-${saleId}`.slice(0, 36);
+  const eventId = `greenn:${saleId}:${status}`;
+  if (await db.get('SELECT id FROM webhook_events WHERE id = ?', [eventId])) return { duplicate: true };
+
+  if (status === 'paid') {
+    const p = await planFor(body);
+    if (!p) {
+      await log(`greenn:produto:${saleId}:${Date.now()}`, { ...summary, result: 'produto não reconhecido: configure os ids em Admin > Greenn' });
+      return { ignored: true, reason: 'produto não reconhecido' };
+    }
+    const r = await findOrCreateUser(body.client || {});
+    if (!r) {
+      await log(`greenn:email:${saleId}:${Date.now()}`, { ...summary, result: 'venda sem e-mail do cliente' });
+      return { ignored: true, reason: 'sem e-mail' };
+    }
+    const now = Date.now();
+    const amount = Math.round(Number(sale.total || sale.amount || plans[p.plan].price) * 100);
+    const existing = await db.get('SELECT id FROM orders WHERE id = ?', [orderId]);
+    if (existing) await db.run("UPDATE orders SET status = 'approved', updated_at = ? WHERE id = ?", [now, orderId]);
+    else await db.insert('orders', { id: orderId, user_id: r.user.id, plan: p.plan, amount_cents: amount, status: 'approved', mp_preference_id: null, mp_payment_id: `greenn:${saleId}`, created_at: now, updated_at: now });
+    await db.run("UPDATE entitlements SET status = 'active', note = 'Greenn' WHERE order_id = ? AND status = 'revoked'", [orderId]);
+    const granted = await grantAccess({ id: orderId, user_id: r.user.id, plan: p.plan }, 'Greenn');
+    if (granted) await welcome(r.user, r.created || r.user.password_hash === NO_PASSWORD, p.plan, saleId);
+    await log(eventId, { ...summary, plan: p.plan, by: p.how, result: granted ? (r.created ? 'conta criada e acesso liberado' : 'acesso liberado') : 'acesso já existia' });
+    return { ok: true };
+  }
+
+  if (['refunded', 'chargedback', 'charged_back', 'canceled', 'cancelled'].includes(status)) {
+    await db.run('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?', [status, Date.now(), orderId]);
+    const r = await db.run("UPDATE entitlements SET status = 'revoked', note = ? WHERE order_id = ?", [`Greenn: ${status}`, orderId]);
+    await log(eventId, { ...summary, result: r.changes ? 'acesso removido' : 'nenhum acesso para remover' });
+    return { ok: true };
+  }
+
+  await log(eventId, { ...summary, result: 'status registrado, nada a fazer' });
+  return { ok: true };
+}
+
+async function welcome(user, needsPassword, plan, saleId) {
+  const planName = plans[plan].name;
+  if (needsPassword) {
+    const { token, hash } = auth.newToken();
+    await db.run('UPDATE users SET reset_token_hash = ?, reset_expires = ? WHERE id = ?', [hash, Date.now() + 7 * 86400000, user.id]);
+    await sendMail(
+      user.email,
+      'Seu acesso à Operação Aprovação está liberado',
+      `Olá, ${user.name}!\n\nSua compra (${planName}) foi confirmada e seu acesso está liberado.\n\n` +
+        `Crie sua senha neste link (vale por 7 dias):\n${config.baseUrl}/redefinir?token=${token}\n\n` +
+        `Se o link vencer, acesse ${config.baseUrl}/primeiro-acesso e use o número do pedido da Greenn (${saleId}).\n\nBons estudos!\nEquipe Operação Aprovação`
+    );
+  } else {
+    await sendMail(
+      user.email,
+      'Seu acesso à Operação Aprovação está liberado',
+      `Olá, ${user.name}!\n\nSua compra (${planName}) foi confirmada e o acesso já está na sua conta.\n\nEntre com seu e-mail e senha em: ${config.baseUrl}/entrar\n\nBons estudos!\nEquipe Operação Aprovação`
+    );
+  }
+}
+
+module.exports = { handle, NO_PASSWORD };

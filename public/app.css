@@ -535,3 +535,4 @@ html{scroll-behavior:smooth}[id]{scroll-margin-top:16px}
   .xp-rules{grid-template-columns:1fr 1fr}
   .reader{padding:32px 40px}
 }
+.steps-list{padding-left:20px;margin:0 0 18px;display:flex;flex-direction:column;gap:8px}

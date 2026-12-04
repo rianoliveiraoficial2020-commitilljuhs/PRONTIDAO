@@ -8,6 +8,8 @@ const { html, json, redirect } = require('../http');
 const { head, publicPage, h, icon, flash, csrfField } = require('../views/layout');
 const { landingPage } = require('../views/landing');
 const payments = require('../services/payments');
+const greenn = require('../services/greenn');
+const settings = require('../services/settings');
 const { sendMail } = require('../services/mail');
 const { parseDay } = require('../services/plan');
 const { LETTERS } = require('../services/ai');
@@ -312,7 +314,7 @@ module.exports = function (route) {
         csrf: ctx.csrf,
         body: `<header class="topbar public-top"><a href="/" class="brand-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="180" height="68"></a>${ctx.user ? '' : '<a href="/entrar" class="link">Entrar</a>'}</header>
         <main class="wrap section">${flash(msg, ctx.query.expirou ? 'error' : 'success')}<h1 class="section-title">Escolha seu plano</h1>
-        <p class="muted center">Pix ou cartão pelo Mercado Pago. Acesso liberado assim que o pagamento é confirmado.</p>${plansHtml(ctx.csrf, Boolean(ctx.user))}</main>`,
+        <p class="muted center">Pix ou cartão em checkout seguro. Acesso liberado assim que o pagamento é confirmado.</p>${plansHtml(ctx.csrf, Boolean(ctx.user))}</main>`,
       })
     );
   });
@@ -320,6 +322,8 @@ module.exports = function (route) {
   route('POST', '/checkout', async (ctx) => {
     const planId = plans[ctx.body.plan] ? ctx.body.plan : null;
     if (!planId) return redirect(ctx.res, '/planos');
+    const gUrl = await settings.get(`greenn_checkout_${planId}`);
+    if (/^https:\/\//.test(gUrl)) return redirect(ctx.res, gUrl); // venda pelo checkout da Greenn
     if (!ctx.user) return redirect(ctx.res, `/cadastro?plano=${planId}`);
     const { order, plan } = await payments.createOrder(ctx.user, planId);
     if (payments.mpEnabled()) {
@@ -372,6 +376,79 @@ module.exports = function (route) {
     { noCsrf: true }
   );
 
+  // ---------- Greenn ----------
+  route(
+    'POST',
+    '/webhooks/greenn/:token',
+    async (ctx) => {
+      const token = await settings.greennToken();
+      const given = String(ctx.params.token || '');
+      if (given.length !== token.length || !crypto.timingSafeEqual(Buffer.from(given), Buffer.from(token))) return json(ctx.res, { error: 'não encontrado' }, 404);
+      try {
+        const r = await greenn.handle(ctx.body || {});
+        json(ctx.res, r, 200);
+      } catch (e) {
+        console.error('Webhook Greenn:', e.message);
+        json(ctx.res, { error: 'falha temporária' }, 500);
+      }
+    },
+    { noCsrf: true }
+  );
+
+  route('GET', '/acesso-liberado', async (ctx) =>
+    html(
+      ctx.res,
+      publicPage({
+        title: 'Compra confirmada',
+        body: `<main class="auth-page"><a href="/" class="brand-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="180" height="68"></a>
+        <div class="auth-card">
+          <h1>Compra recebida!</h1>
+          <p>Assim que a Greenn confirmar o pagamento (no Pix leva poucos segundos), sua conta na Operação Aprovação é criada com o <strong>mesmo e-mail da compra</strong>.</p>
+          <ol class="steps-list">
+            <li>Abra o e-mail de confirmação da Greenn e anote o <strong>número do pedido</strong>.</li>
+            <li>Clique no botão abaixo e crie sua senha.</li>
+            <li>Pronto: é só entrar e começar pelo diagnóstico.</li>
+          </ol>
+          <a class="btn btn-gold block" href="/primeiro-acesso">Criar minha senha</a>
+          <p class="muted center tiny" style="margin-top:12px">Já tem senha? <a href="/entrar">Entrar</a></p>
+        </div></main>`,
+      })
+    )
+  );
+
+  const firstForm = (ctx, msg, kind, v = {}) =>
+    authForm({
+      title: 'Primeiro acesso',
+      action: '/primeiro-acesso',
+      csrf: ctx.csrf,
+      message: msg,
+      kind,
+      fields:
+        `<p class="muted">Use o e-mail da compra e o número do pedido que a Greenn enviou por e-mail.</p>` +
+        field('email', 'E-mail usado na compra', 'email', v.email || ctx.query.email || '', 'required autocomplete="email"') +
+        field('pedido', 'Número do pedido na Greenn', 'text', v.pedido || '', 'required inputmode="numeric" autocomplete="off"') +
+        field('password', 'Crie sua senha (mínimo 8 caracteres)', 'password', '', 'required minlength="8" autocomplete="new-password"'),
+      submit: 'Criar senha e entrar',
+      footer: '<p class="muted center"><a href="/entrar">Já tenho senha</a> · <a href="/esqueci">Esqueci minha senha</a></p>',
+    });
+
+  route('GET', '/primeiro-acesso', async (ctx) => html(ctx.res, firstForm(ctx)));
+
+  route('POST', '/primeiro-acesso', async (ctx) => {
+    const email = String(ctx.body.email || '').trim().toLowerCase();
+    const pedido = String(ctx.body.pedido || '').replace(/[^0-9a-zA-Z-]/g, '').slice(0, 28);
+    const password = String(ctx.body.password || '');
+    if (auth.tooManyAttempts(`first:${ctx.ip}`, 8)) return html(ctx.res, firstForm(ctx, 'Muitas tentativas. Aguarde alguns minutos e tente de novo.', 'error', { email, pedido }), 429);
+    if (password.length < 8) return html(ctx.res, firstForm(ctx, 'A senha precisa ter pelo menos 8 caracteres.', 'error', { email, pedido }), 400);
+    const user = await db.get('SELECT id, password_hash FROM users WHERE email = ?', [email]);
+    const order = user && pedido ? await db.get("SELECT id FROM orders WHERE id = ? AND user_id = ? AND status = 'approved'", [`greenn-${pedido}`, user.id]) : null;
+    if (!order) return html(ctx.res, firstForm(ctx, 'Não encontramos uma compra aprovada com esse e-mail e esse número de pedido. Se você acabou de pagar, aguarde um minuto e tente de novo.', 'error', { email, pedido }), 400);
+    if (user.password_hash !== greenn.NO_PASSWORD) return html(ctx.res, firstForm(ctx, 'Essa conta já tem senha. Entre normalmente ou use "Esqueci minha senha".', 'info', { email }), 400);
+    await db.run('UPDATE users SET password_hash = ?, reset_token_hash = NULL, reset_expires = NULL WHERE id = ?', [auth.hashPassword(password), user.id]);
+    auth.createSession(ctx.res, user.id);
+    redirect(ctx.res, '/app');
+  });
+
   route('GET', '/termos', async (ctx) =>
     html(
       ctx.res,
@@ -395,7 +472,7 @@ module.exports = function (route) {
         title: 'Privacidade',
         body: `<main class="wrap narrow prose"><a href="/" class="brand-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="180" height="68"></a><h1>Política de privacidade</h1>
         <p><strong>Versão inicial, a ser revisada antes do lançamento.</strong></p>
-        <p>Coletamos nome, e-mail e seus dados de estudo (respostas, horários e preferências) para montar seu plano e mostrar seu desempenho. Dados de cartão são tratados apenas pelo Mercado Pago e nunca passam pelos nossos servidores.</p>
+        <p>Coletamos nome, e-mail e seus dados de estudo (respostas, horários e preferências) para montar seu plano e mostrar seu desempenho. Dados de cartão são tratados apenas pela plataforma de pagamento (Greenn ou Mercado Pago) e nunca passam pelos nossos servidores.</p>
         <p>Trechos das suas respostas podem ser enviados a um provedor de IA apenas para gerar explicações, sem seu nome ou e-mail.</p>
         <p>Você pode pedir a exclusão da sua conta e dos seus dados a qualquer momento pelo e-mail de contato.</p></main>`,
       })
