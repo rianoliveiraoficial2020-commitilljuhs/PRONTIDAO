@@ -86,7 +86,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   const faq = [
     ['Serve para quem está começando do zero?', 'Sim. O diagnóstico mede seu nível em cada disciplina e o plano começa pela base. Quem já estuda usa o diagnóstico para focar só no que ainda erra.'],
     ['Trabalho o dia todo. Consigo usar?', 'Sim. Você informa quantas horas e quantos dias por semana tem, e o plano se ajusta. Tudo funciona no celular, então dá para estudar no intervalo, no ônibus ou à noite.'],
-    ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), o acesso é liberado no e-mail da compra. Você cria sua senha e entra.'],
+    ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), você é levado à página de acesso: informa o e-mail e o CPF da compra, cria sua senha e já entra no app.'],
     ['Qual plano escolher?', `O mensal é uma assinatura de R$ ${money(m.price)} por mês, que você cancela quando quiser. O vitalício é pagamento único: vale até a prova de ${examBr} e para os próximos concursos, e sai mais barato se você vai estudar por mais de 3 meses.`],
     ['E se eu não gostar?', 'Você tem 7 dias de garantia. Peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
     ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e acompanhamento diário para você estudar melhor do que a concorrência.'],
@@ -95,7 +95,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       <div><b data-cd="d">${daysToExam}</b><span>dias</span></div><div><b data-cd="h">--</b><span>horas</span></div><div><b data-cd="m">--</b><span>min</span></div><div><b data-cd="s">--</b><span>seg</span></div>
     </div>`;
   return `
-<div class="lp-topbar">${ic('timer', 16)} Prova da Polícia Penal PE em <b>${examBr}</b> · faltam <b>${daysToExam} dias</b></div>
+<div class="lp-topbar">${ic('timer', 16)} ${Date.now() < Date.parse('2027-01-05T03:00:00Z') ? 'Inscrições até <b>04/01</b> · ' : ''}Prova em <b>${ed}/${em}</b> · faltam <b>${daysToExam} dias</b></div>
 <header class="lp-hero">
   <div class="lp-wrap">
     <nav class="lp-nav">
@@ -109,7 +109,8 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
         <p class="lp-lead">Estude pelo celular, no tempo que você tem, com <strong>missão diária, questões comentadas e resumos das 11 disciplinas</strong>. O app diz o que fazer hoje. Você só executa.</p>
         ${cd}
         ${cta('Quero começar agora', 'lp-btn-xl')}
-        <p class="lp-micro">${ic('shield', 16)} A partir de R$ ${money(m.price)}/mês · Cancele quando quiser · Garantia de 7 dias</p>
+        <p class="lp-micro">${ic('shield', 16)} Vitalício em 12x de R$ 9,97 · menos de R$ 1 por dia · Garantia de 7 dias</p>
+        <a class="lp-trial" href="/teste-gratis">ou faça um teste grátis agora, sem cadastro ${ic('arrow', 16)}</a>
       </div>
       <div class="lp-preview" aria-hidden="true">
         <div class="lp-phone">
@@ -152,7 +153,6 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   <div class="lp-wrap">
     <span class="lp-kicker dark">FEITO PARA A SUA REALIDADE</span>
     <h2 class="lp-center">O que trava a sua aprovação, <span class="lp-mark">resolvido</span></h2>
-    <p class="lp-swipe">Arraste para o lado ${ic('arrow', 16)}</p>
     <div class="lp-fixes">
       ${fixes.map(([i, t, d]) => `<div class="lp-fix"><span class="lp-fix-ic">${ic(i, 22)}</span><div><h3>${h(t)}</h3><p>${h(d)}</p></div></div>`).join('')}
     </div>
@@ -188,6 +188,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
           <p class="lp-inst">12x de</p>
           <p class="lp-price"><small>R$</small>9,97</p>
           <p class="lp-once">ou <b>R$ ${money(v.price)} à vista</b> no Pix<br><span class="lp-tiny">Parcelado no cartão, com juros da operadora. Valor final no checkout.</span></p>
+          <p class="lp-compare">Custa menos que 4 meses do plano mensal</p>
           ${perDay && perDay < 5 ? `<p class="lp-perday">Dá <b>R$ ${money(perDay)} por dia</b> até a prova</p>` : ''}
           <ul><li>${ic('check', 18)}Sem prazo de expiração</li><li>${ic('check', 18)}Vale para esta prova e para as próximas</li><li>${ic('check', 18)}Todas as atualizações incluídas</li></ul>
           ${buy(v, 'Quero o acesso vitalício', '')}
