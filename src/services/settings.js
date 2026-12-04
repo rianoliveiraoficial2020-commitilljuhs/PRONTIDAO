@@ -11,15 +11,17 @@ const DEFAULTS = {
   // Vitalício: "Operação aprovação Vit". 30 dias: "Operação aprovação 30D" (assinatura mensal).
   greenn_ids_vitalicio: 'a65amjd, 502313, 5V5gFg',
   greenn_ids_mensal: 'z4at92r, 502316, G4IMP4',
-  greenn_checkout_vitalicio: 'https://payfast.greenn.com.br/a65amjd',
-  greenn_checkout_mensal: 'https://payfast.greenn.com.br/z4at92r',
+  // Links com os order bumps (Simulado 300 questões e Mapas Mentais) já incluídos.
+  greenn_checkout_vitalicio: 'https://payfast.greenn.com.br/210137/offer/5V5gFg?b_id_1=hvz92c5&b_offer_1=yeOVIB&b_id_2=5uagts6&b_offer_2=WN4161',
+  greenn_checkout_mensal: 'https://payfast.greenn.com.br/210140/offer/G4IMP4?b_id_1=hvz92c5&b_offer_1=yeOVIB&b_id_2=5uagts6&b_offer_2=WN4161',
 };
 
 // Valores antigos que apontavam para o produto de 30 dias desativado (ymvygec):
 // se ainda estiverem salvos no banco, passam a valer os atuais.
 const LEGACY = {
   greenn_ids_mensal: ['ymvygec, 502314, tYgFTV'],
-  greenn_checkout_mensal: ['https://payfast.greenn.com.br/ymvygec'],
+  greenn_checkout_mensal: ['https://payfast.greenn.com.br/ymvygec', 'https://payfast.greenn.com.br/z4at92r'],
+  greenn_checkout_vitalicio: ['https://payfast.greenn.com.br/a65amjd'],
 };
 
 const cache = new Map();

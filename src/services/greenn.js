@@ -31,8 +31,8 @@ function candidates(body) {
 
 // Identificadores conhecidos dos produtos na Greenn (id público, id da oferta e hash da oferta).
 const KNOWN = {
-  vitalicio: ['a65amjd', '502313', '5v5gfg'],
-  mensal: ['z4at92r', '502316', 'g4imp4', 'ymvygec', '502314', 'tygftv'],
+  vitalicio: ['a65amjd', '210137', '502313', '5v5gfg'],
+  mensal: ['z4at92r', '210140', '502316', 'g4imp4', 'ymvygec', '502314', 'tygftv'],
 };
 
 async function planFor(body) {
