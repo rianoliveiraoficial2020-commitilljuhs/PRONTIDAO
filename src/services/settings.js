@@ -28,13 +28,12 @@ async function set(k, v) {
   cache.set(k, String(v));
 }
 
+// Token da URL do webhook: derivado do segredo do servidor (assim pode ser configurado
+// na Greenn de fora do painel). "Gerar nova URL" troca o contador e invalida a anterior.
 async function greennToken() {
-  let t = await get('greenn_token');
-  if (!t) {
-    t = crypto.randomBytes(18).toString('base64url');
-    await set('greenn_token', t);
-  }
-  return t;
+  const { config } = require('../config');
+  const rot = (await get('greenn_token_rot')) || '0';
+  return crypto.createHmac('sha256', config.sessionSecret).update(`greenn-webhook:${rot}`).digest('base64url').slice(0, 32);
 }
 
 module.exports = { get, set, greennToken };

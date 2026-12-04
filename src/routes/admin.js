@@ -422,8 +422,7 @@ module.exports = function (route) {
 
   route('POST', '/admin/greenn/novo-token', async (ctx) => {
     if (!guard(ctx)) return;
-    await settings.set('greenn_token', '');
-    await settings.greennToken();
+    await settings.set('greenn_token_rot', String(Number((await settings.get('greenn_token_rot')) || 0) + 1));
     redirect(ctx.res, '/admin/greenn');
   });
 
