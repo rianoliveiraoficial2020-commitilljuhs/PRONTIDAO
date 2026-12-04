@@ -197,7 +197,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     <div class="lp-trust">
       <div>${ic('shield', 26)}<span><strong>Compra segura</strong>checkout Greenn</span></div>
       <div>${ic('card', 26)}<span><strong>Pix ou cartão</strong>12x de R$ 9,97 no vitalício</span></div>
-      <div>${ic('bolt', 26)}<span><strong>Acesso imediato</strong>no e-mail da compra</span></div>
+      <div>${ic('bolt', 26)}<span><strong>Acesso imediato</strong>logo após o pagamento</span></div>
       <div>${ic('lock', 26)}<span><strong>Garantia de 7 dias</strong>100% de volta</span></div>
     </div>
   </div>

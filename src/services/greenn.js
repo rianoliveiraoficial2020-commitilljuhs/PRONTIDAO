@@ -55,6 +55,44 @@ async function log(id, payload) {
   await db.insertIgnore('webhook_events', { id: id.slice(0, 160), provider: 'greenn', payload: JSON.stringify(payload).slice(0, 4000), created_at: Date.now() });
 }
 
+// CPF e celular do comprador viram chaves de primeiro acesso (só o hash é guardado).
+function digits(v) {
+  return String(v || '').replace(/\D/g, '');
+}
+function keyHash(kind, value) {
+  return crypto.createHmac('sha256', config.sessionSecret).update(`${kind}:${value}`).digest('hex');
+}
+function phoneKey(v) {
+  const d = digits(v);
+  return d.length >= 10 ? d.slice(-11).replace(/^0/, '') : '';
+}
+function docKey(v) {
+  const d = digits(v);
+  return d.length === 11 || d.length === 14 ? d : '';
+}
+async function saveBuyerKeys(userId, client) {
+  const doc = docKey(client.document || client.cpf || client.cpf_cnpj || client.doc || client.document_number);
+  const phone = phoneKey(client.cellphone || client.phone || client.cell_phone || client.telephone || client.mobile);
+  if (!doc && !phone) return;
+  const row = { user_id: userId, doc_hash: doc ? keyHash('doc', doc) : null, phone_hash: phone ? keyHash('phone', phone) : null, created_at: Date.now() };
+  const cur = await db.get('SELECT user_id FROM buyer_keys WHERE user_id = ?', [userId]);
+  if (cur) await db.run('UPDATE buyer_keys SET doc_hash = COALESCE(?, doc_hash), phone_hash = COALESCE(?, phone_hash) WHERE user_id = ?', [row.doc_hash, row.phone_hash, userId]);
+  else await db.insert('buyer_keys', row);
+}
+
+// Confere a chave digitada no primeiro acesso: CPF, celular ou número do pedido.
+async function matchesKey(userId, typed) {
+  const d = digits(typed);
+  if (!d) return false;
+  const order = await db.get("SELECT id FROM orders WHERE id = ? AND user_id = ? AND status = 'approved'", [`greenn-${String(typed).replace(/[^0-9a-zA-Z-]/g, '')}`.slice(0, 36), userId]);
+  if (order) return true;
+  const keys = await db.get('SELECT doc_hash, phone_hash FROM buyer_keys WHERE user_id = ?', [userId]);
+  if (!keys) return false;
+  const doc = docKey(d);
+  const phone = phoneKey(d);
+  return Boolean((doc && keys.doc_hash === keyHash('doc', doc)) || (phone && keys.phone_hash === keyHash('phone', phone)));
+}
+
 async function findOrCreateUser(client) {
   const email = String(client.email || '').trim().toLowerCase();
   if (!email || !email.includes('@')) return null;
@@ -96,6 +134,7 @@ async function handle(body) {
       await log(`greenn:email:${saleId}:${Date.now()}`, { ...summary, result: 'venda sem e-mail do cliente' });
       return { ignored: true, reason: 'sem e-mail' };
     }
+    await saveBuyerKeys(r.user.id, body.client || {}).catch((e) => console.error('Chaves do comprador:', e.message));
     const now = Date.now();
     const amount = Math.round(Number(sale.total || sale.amount || plans[p.plan].price) * 100);
     const existing = await db.get('SELECT id FROM orders WHERE id = ?', [orderId]);
@@ -140,4 +179,4 @@ async function welcome(user, needsPassword, plan, saleId) {
   }
 }
 
-module.exports = { handle, NO_PASSWORD };
+module.exports = { handle, matchesKey, NO_PASSWORD };

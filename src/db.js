@@ -271,6 +271,12 @@ const TABLES = [
     indexes: [],
   },
   {
+    // Chaves de primeiro acesso do comprador da Greenn (CPF e celular), guardadas só como hash.
+    name: 'buyer_keys',
+    cols: ['user_id VARCHAR(36) PRIMARY KEY', 'doc_hash VARCHAR(64)', 'phone_hash VARCHAR(64)', 'created_at BIGINT NOT NULL'],
+    indexes: [],
+  },
+  {
     name: 'mission_done',
     cols: ['user_id VARCHAR(36) NOT NULL', 'day VARCHAR(10) NOT NULL', 'item_key VARCHAR(60) NOT NULL', 'PRIMARY KEY (user_id, day, item_key)'],
     indexes: [],

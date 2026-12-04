@@ -27,8 +27,8 @@ function plansHtml(csrf, loggedIn) {
     <div class="plan-card${featured ? ' featured' : ''}">
       ${featured ? '<span class="tag gold">Mais escolhido</span>' : ''}
       <h3>${h(p.name)}</h3>
-      <p class="price"><span>R$</span>${money(p.price)}</p>
-      <p class="muted">${p.days ? 'Assinatura mensal: acesso completo, renovado a cada 30 dias. Cancele quando quiser.' : 'Pagamento único, à vista ou parcelado. Acesso sem prazo para acabar.'}</p>
+      ${p.days ? `<p class="price"><span>R$</span>${money(p.price)}<span>/mês</span></p>` : `<p class="muted" style="margin:0">12x de</p><p class="price"><span>R$</span>9,97</p><p class="muted tiny" style="margin-top:-4px">ou R$ ${money(p.price)} à vista no Pix</p>`}
+      <p class="muted">${p.days ? 'Assinatura mensal: acesso completo, renovado a cada 30 dias. Cancele quando quiser.' : 'Pagamento único. Acesso sem prazo para acabar.'}</p>
       <ul class="checks">
         <li>${icon('check', 18)}Diagnóstico e plano até a prova</li>
         <li>${icon('check', 18)}Questões comentadas no formato da prova</li>
@@ -406,18 +406,21 @@ module.exports = function (route) {
         body: `<main class="auth-page"><a href="/" class="brand-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="180" height="68"></a>
         <div class="auth-card">
           <h1>Compra recebida!</h1>
-          <p>Assim que a Greenn confirmar o pagamento (no Pix leva poucos segundos), sua conta na Operação Aprovação é criada com o <strong>mesmo e-mail da compra</strong>.</p>
-          <ol class="steps-list">
-            <li>Abra o e-mail de confirmação da Greenn e anote o <strong>número do pedido</strong>.</li>
-            <li>Clique no botão abaixo e crie sua senha.</li>
-            <li>Pronto: é só entrar e começar pelo diagnóstico.</li>
-          </ol>
-          <a class="btn btn-gold block" href="/primeiro-acesso">Criar minha senha</a>
-          <p class="muted center tiny" style="margin-top:12px">Já tem senha? <a href="/entrar">Entrar</a></p>
+          <p>Falta só criar sua senha. Use o <strong>mesmo e-mail</strong> e o <strong>CPF</strong> que você informou no pagamento.</p>
+          ${firstFields(ctx)}
+          <p class="muted center tiny" style="margin-top:12px">No Pix a confirmação leva poucos segundos. Já tem senha? <a href="/entrar">Entrar</a></p>
         </div></main>`,
       })
     )
   );
+
+  const firstFields = (ctx, v = {}) => `<form method="post" action="/primeiro-acesso" class="form">${csrfField(ctx.csrf)}
+          ${field('email', 'E-mail usado na compra', 'email', v.email || ctx.query.email || '', 'required autocomplete="email"')}
+          ${field('chave', 'CPF usado na compra', 'text', v.chave || '', 'required inputmode="numeric" autocomplete="off" placeholder="Só números"')}
+          <p class="tiny muted" style="margin-top:-6px">Também vale o celular informado na compra ou o número do pedido da Greenn.</p>
+          ${field('password', 'Crie sua senha (mínimo 8 caracteres)', 'password', '', 'required minlength="8" autocomplete="new-password"')}
+          <button class="btn btn-gold block" type="submit">Criar senha e entrar</button>
+        </form>`;
 
   const firstForm = (ctx, msg, kind, v = {}) =>
     authForm({
@@ -427,9 +430,10 @@ module.exports = function (route) {
       message: msg,
       kind,
       fields:
-        `<p class="muted">Use o e-mail da compra e o número do pedido que a Greenn enviou por e-mail.</p>` +
+        `<p class="muted">Use o mesmo e-mail e o CPF que você informou no pagamento.</p>` +
         field('email', 'E-mail usado na compra', 'email', v.email || ctx.query.email || '', 'required autocomplete="email"') +
-        field('pedido', 'Número do pedido na Greenn', 'text', v.pedido || '', 'required inputmode="numeric" autocomplete="off"') +
+        field('chave', 'CPF usado na compra', 'text', v.chave || '', 'required inputmode="numeric" autocomplete="off" placeholder="Só números"') +
+        `<p class="tiny muted" style="margin-top:-6px">Também vale o celular informado na compra ou o número do pedido da Greenn.</p>` +
         field('password', 'Crie sua senha (mínimo 8 caracteres)', 'password', '', 'required minlength="8" autocomplete="new-password"'),
       submit: 'Criar senha e entrar',
       footer: '<p class="muted center"><a href="/entrar">Já tenho senha</a> · <a href="/esqueci">Esqueci minha senha</a></p>',
@@ -439,14 +443,14 @@ module.exports = function (route) {
 
   route('POST', '/primeiro-acesso', async (ctx) => {
     const email = String(ctx.body.email || '').trim().toLowerCase();
-    const pedido = String(ctx.body.pedido || '').replace(/[^0-9a-zA-Z-]/g, '').slice(0, 28);
+    const chave = String(ctx.body.chave || ctx.body.pedido || '').trim().slice(0, 40);
     const password = String(ctx.body.password || '');
-    if (auth.tooManyAttempts(`first:${ctx.ip}`, 8)) return html(ctx.res, firstForm(ctx, 'Muitas tentativas. Aguarde alguns minutos e tente de novo.', 'error', { email, pedido }), 429);
-    if (password.length < 8) return html(ctx.res, firstForm(ctx, 'A senha precisa ter pelo menos 8 caracteres.', 'error', { email, pedido }), 400);
+    if (auth.tooManyAttempts(`first:${ctx.ip}`, 8)) return html(ctx.res, firstForm(ctx, 'Muitas tentativas. Aguarde alguns minutos e tente de novo.', 'error', { email, chave }), 429);
+    if (password.length < 8) return html(ctx.res, firstForm(ctx, 'A senha precisa ter pelo menos 8 caracteres.', 'error', { email, chave }), 400);
     const user = await db.get('SELECT id, password_hash FROM users WHERE email = ?', [email]);
-    const order = user && pedido ? await db.get("SELECT id FROM orders WHERE id = ? AND user_id = ? AND status = 'approved'", [`greenn-${pedido}`, user.id]) : null;
-    if (!order) return html(ctx.res, firstForm(ctx, 'Não encontramos uma compra aprovada com esse e-mail e esse número de pedido. Se você acabou de pagar, aguarde um minuto e tente de novo.', 'error', { email, pedido }), 400);
+    if (!user) return html(ctx.res, firstForm(ctx, 'Ainda não recebemos a confirmação do pagamento para esse e-mail. Confira se é o mesmo e-mail da compra. Se pagou agora, aguarde um minuto e tente de novo.', 'error', { email, chave }), 400);
     if (user.password_hash !== greenn.NO_PASSWORD) return html(ctx.res, firstForm(ctx, 'Essa conta já tem senha. Entre normalmente ou use "Esqueci minha senha".', 'info', { email }), 400);
+    if (!(await greenn.matchesKey(user.id, chave))) return html(ctx.res, firstForm(ctx, 'O CPF (ou celular/pedido) não confere com a compra desse e-mail. Use os mesmos dados que você informou no pagamento.', 'error', { email, chave }), 400);
     await db.run('UPDATE users SET password_hash = ?, reset_token_hash = NULL, reset_expires = NULL WHERE id = ?', [auth.hashPassword(password), user.id]);
     auth.createSession(ctx.res, user.id);
     redirect(ctx.res, '/app');
