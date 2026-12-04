@@ -112,7 +112,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
         <h1>O app que diz o que estudar hoje para a <em>Polícia Penal PE</em></h1>
       </div>
       <div class="lp-vsl-video">
-        <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted playsinline loop preload="none" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
+        <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted autoplay playsinline loop preload="auto" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
         <p class="lp-tiny lp-video-note">40 segundos · imagens reais do app</p>
       </div>
       <div class="lp-vsl-cta">
@@ -242,6 +242,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     if(sb)sb.addEventListener('click',function(ev){ev.stopPropagation();load();tv.muted=false;tv.loop=false;tv.currentTime=0;play();tv.parentNode.classList.add('sound-on')});
     tv.addEventListener('ended',function(){tv.muted=true;tv.loop=true;tv.parentNode.classList.remove('sound-on');play()});
     tv.parentNode.addEventListener('click',function(){if(tv.paused)play();else tv.pause()});
+    if(tv.closest('.lp-vsl'))play();
     if('IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting)play();else if(!tv.paused)tv.pause()},{threshold:.35,rootMargin:'200px 0px 0px 0px'}).observe(tv)}else{play()}}
   // esconde a barra fixa quando a oferta está na tela
   var st=document.getElementById('lp-sticky'),of=document.getElementById('planos');
