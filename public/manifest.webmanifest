@@ -1,6 +1,6 @@
 {
-  "name": "Prontidão",
-  "short_name": "Prontidão",
+  "name": "Operação Aprovação",
+  "short_name": "Op. Aprovação",
   "description": "Preparação para a Polícia Penal de Pernambuco",
   "start_url": "/app",
   "display": "standalone",

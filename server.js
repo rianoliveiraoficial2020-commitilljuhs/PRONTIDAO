@@ -94,7 +94,7 @@ async function main() {
       if (!res.headersSent) errorPage(res, e.status || 500, 'Tente novamente em instantes.');
     });
   });
-  server.listen(config.port, () => console.log(`Prontidão rodando na porta ${config.port}`));
+  server.listen(config.port, () => console.log(`Operação Aprovação rodando na porta ${config.port}`));
 }
 
 main().catch((e) => {

@@ -1,4 +1,4 @@
-# Prontidão
+# Operação Aprovação
 
 Plataforma de preparação para o concurso da Polícia Penal de Pernambuco: diagnóstico, plano até a prova, questões comentadas, caderno de erros, desempenho, explicação de erros com IA, pagamento pelo Mercado Pago e painel do administrador.
 

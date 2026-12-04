@@ -255,7 +255,7 @@ mark.err{background:#FCE3E0;color:#8E2A20;border-bottom:2px solid var(--red);bor
 }
 @media (min-width:960px){
   .sidebar{display:flex;flex-direction:column;gap:6px;width:240px;flex:none;background:var(--navy);padding:24px 14px;position:sticky;top:0;height:100vh}
-  .sidebar .brand{font-size:20px;margin:0 10px 18px}
+  .sidebar .brand{font-size:16px;margin:0 10px 18px}
   .sidebar nav{display:flex;flex-direction:column;gap:2px}
   .sidebar .nav-item{flex-direction:row;justify-content:flex-start;gap:12px;font-size:15px;color:#C9D1E2;padding:0 12px;border-radius:10px;min-height:44px}
   .sidebar .nav-item.active{background:var(--navy2);color:#fff}

@@ -68,7 +68,7 @@ function questionForm(ctx, q, subjects, action, msg) {
     ${LETTERS.map((L, i) => `<label class="field"><span>Alternativa ${L}</span><textarea name="opt${i}" rows="2" required>${h(opts[i] || '')}</textarea></label>`).join('')}
     <label class="field"><span>Alternativa correta</span><select name="correct">${LETTERS.map((L, i) => `<option value="${i}"${q && Number(q.correct) === i ? ' selected' : ''}>${L}</option>`).join('')}</select></label>
     <label class="field"><span>Comentário (explicação)</span><textarea name="explanation" rows="4" required>${h(q ? q.explanation : '')}</textarea></label>
-    <label class="field"><span>Origem (obrigatória)</span><input name="source" value="${h(q ? q.source : 'Inédita Prontidão')}" required maxlength="200"></label>
+    <label class="field"><span>Origem (obrigatória)</span><input name="source" value="${h(q ? q.source : 'Inédita Operação Aprovação')}" required maxlength="200"></label>
     <div class="grid2"><label class="field"><span>Banca</span><input name="board" value="${h(q ? q.board || '' : '')}"></label>
     <label class="field"><span>Ano</span><input name="year" type="number" value="${h(q && q.year ? q.year : '')}"></label></div>
     <label class="field"><span>Situação</span><select name="status"><option value="draft"${!q || q.status === 'draft' ? ' selected' : ''}>Rascunho (não aparece para alunos)</option><option value="published"${q && q.status === 'published' ? ' selected' : ''}>Publicada (gabarito revisado)</option></select></label>
@@ -250,7 +250,7 @@ module.exports = function (route) {
         options: JSON.stringify(d.options.map(String)),
         correct: Number(d.correct),
         explanation: String(d.explanation || ''),
-        source: 'Inédita Prontidão · gerada com IA (revisar)',
+        source: 'Inédita Operação Aprovação · gerada com IA (revisar)',
         board: 'Formato Cebraspe PPPE',
         year: null,
         difficulty: 2,

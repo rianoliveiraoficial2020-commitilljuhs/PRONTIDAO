@@ -42,7 +42,7 @@ function head(title, csrf) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>${h(title)} · Prontidão</title>
+<title>${h(title)} · Operação Aprovação</title>
 <meta name="description" content="Plataforma de preparação para o concurso da ${h(config.examName)}: diagnóstico, plano até a prova, questões comentadas e IA de acompanhamento.">
 <meta name="theme-color" content="#13213D">
 <meta name="csrf" content="${h(csrf || '')}">
@@ -52,8 +52,8 @@ function head(title, csrf) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css?v=3">
-<script src="/static/app.js?v=3" defer></script>
+<link rel="stylesheet" href="/static/app.css?v=4">
+<script src="/static/app.js?v=4" defer></script>
 </head>`;
 }
 
@@ -68,7 +68,7 @@ function publicPage({ title, body, csrf }) {
 ${body}
 <footer class="site-footer">
   <div class="wrap">
-    <span class="brand-sm">PRONTIDÃO</span>
+    <span class="brand-sm">OPERAÇÃO APROVAÇÃO</span>
     <span>Preparação para a ${h(config.examName)}. Não somos ligados à banca nem ao governo do estado.</span>
     <nav><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a> · <a href="/entrar">Entrar</a></nav>
   </div>
@@ -110,7 +110,7 @@ function appPage({ title, body, csrf, active, user, header }) {
 <body class="app">
 <div class="shell">
   <aside class="sidebar" aria-label="Menu">
-    <a href="/app" class="brand">PRONTIDÃO</a>
+    <a href="/app" class="brand">OPERAÇÃO APROVAÇÃO</a>
     <nav>${side}</nav>
     <form method="post" action="/sair" class="logout"><input type="hidden" name="_csrf" value="${h(csrf)}"><button type="submit" class="link-btn">Sair</button></form>
   </aside>

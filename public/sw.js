@@ -1,6 +1,6 @@
 // Service worker simples: guarda os arquivos visuais e mostra uma página offline.
-const CACHE = 'prontidao-v3';
-const ASSETS = ['/static/app.css?v=3', '/static/app.js?v=3', '/static/icon.svg', '/static/offline.html'];
+const CACHE = 'aprovacao-v4';
+const ASSETS = ['/static/app.css?v=4', '/static/app.js?v=4', '/static/icon.svg', '/static/offline.html'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(ASSETS)).then(() => self.skipWaiting()));

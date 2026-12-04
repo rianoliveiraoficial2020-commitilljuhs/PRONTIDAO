@@ -219,7 +219,7 @@ module.exports = function (route) {
       title: 'Início',
       active: 'inicio',
       header: `<header class="hero-app">
-        <div class="hero-row"><span class="brand light">PRONTIDÃO</span>${ov.streak ? `<span class="streak">${icon('flame', 16)} ${ov.streak} ${ov.streak === 1 ? 'dia' : 'dias'}</span>` : ''}</div>
+        <div class="hero-row"><span class="brand light">OPERAÇÃO APROVAÇÃO</span>${ov.streak ? `<span class="streak">${icon('flame', 16)} ${ov.streak} ${ov.streak === 1 ? 'dia' : 'dias'}</span>` : ''}</div>
         <h1>Olá, ${h(firstName(ctx.user))}</h1>
         <span class="pill">${h(config.examName)} · <strong>${days === 0 ? 'prova hoje' : `prova em ${days} dias`}</strong></span>
       </header>`,

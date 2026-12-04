@@ -19,7 +19,7 @@ const SUBJECTS = [
   ['direitos_humanos', 'Direitos Humanos e Participação Social', 'especificos', 1, 11],
 ];
 
-const SOURCE = 'Inédita Prontidão · conteúdo inicial (revisar)';
+const SOURCE = 'Inédita Operação Aprovação · conteúdo inicial (revisar)';
 
 // [subject, topic, statement, [A..E], correctIndex, explanation]
 const QUESTIONS = [
@@ -241,6 +241,8 @@ async function seedCards() {
 }
 
 async function seed() {
+  // nome da marca mudou: atualiza a origem das questões já gravadas
+  await db.run("UPDATE questions SET source = REPLACE(source, 'Prontidão', 'Operação Aprovação') WHERE source LIKE ?", ['%Prontid%']);
   await seedCards();
   const now = Date.now();
   for (const [id, name, area, weight, sort] of SUBJECTS) {

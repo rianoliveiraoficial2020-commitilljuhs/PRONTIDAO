@@ -96,7 +96,7 @@ async function tutorReply(userId, contextText, history) {
     return { error: `Você usou as ${config.ai.dailyLimit} interações com a IA de hoje. Amanhã tem mais.` };
   }
   const system =
-    'Você é o tutor do Prontidão, plataforma de preparação para o concurso da Polícia Penal de Pernambuco (banca Cebraspe). ' +
+    'Você é o tutor da Operação Aprovação, plataforma de preparação para o concurso da Polícia Penal de Pernambuco (banca Cebraspe). ' +
     'Fale em português do Brasil, de forma direta, acolhedora e curta (no máximo 150 palavras). ' +
     'Explique matérias do edital (Execução Penal, Direito Penal, Processo Penal, Constitucional, Administrativo, Legislação Especial, Direitos Humanos, Português) ' +
     'e ajude o aluno a organizar o estudo usando os dados abaixo. Cite artigos de lei só quando tiver certeza; se não souber, diga que não tem certeza. ' +

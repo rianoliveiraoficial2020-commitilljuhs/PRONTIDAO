@@ -64,7 +64,7 @@ module.exports = function (route) {
     page(ctx, {
       title: 'Tutor IA',
       active: 'mais',
-      header: `<header class="topbar tutor-top"><a href="/app/mais" class="icon-btn" aria-label="Voltar">${icon('back')}</a><span class="tutor-avatar">${icon('star', 20)}</span><span class="tutor-title"><h1>Tutor Prontidão</h1><span class="tiny muted">${days} dias até a prova</span></span></header>`,
+      header: `<header class="topbar tutor-top"><a href="/app/mais" class="icon-btn" aria-label="Voltar">${icon('back')}</a><span class="tutor-avatar">${icon('star', 20)}</span><span class="tutor-title"><h1>Tutor da Operação</h1><span class="tiny muted">${days} dias até a prova</span></span></header>`,
       body: `${ai.enabled() ? '' : flash('O tutor com IA será ativado em breve. Você já pode usar todo o resto do app.', 'info')}${ctx.query.erro ? flash(ctx.query.erro, 'error') : ''}
         <div class="chat" id="chat">
           <div class="bubble ai">${welcome}</div>

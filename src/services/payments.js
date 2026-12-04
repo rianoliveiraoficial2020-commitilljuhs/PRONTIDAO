@@ -52,14 +52,14 @@ async function createOrder(user, planId) {
 async function checkoutUrl(user, order, plan) {
   const back = `${config.baseUrl}/pagamento/retorno?pedido=${order.id}`;
   const pref = await mp('POST', '/checkout/preferences', {
-    items: [{ id: plan.id, title: `Prontidão · ${plan.name}`, quantity: 1, unit_price: plan.price, currency_id: 'BRL' }],
+    items: [{ id: plan.id, title: `Operação Aprovação · ${plan.name}`, quantity: 1, unit_price: plan.price, currency_id: 'BRL' }],
     payer: { email: user.email, name: user.name },
     external_reference: order.id,
     back_urls: { success: back, pending: back, failure: back },
     auto_return: 'approved',
     notification_url: `${config.baseUrl}/webhooks/mercadopago?source_news=webhooks`,
     payment_methods: { installments: plan.installments },
-    statement_descriptor: 'PRONTIDAO',
+    statement_descriptor: 'OPAPROVACAO',
   });
   await db.run('UPDATE orders SET mp_preference_id = ?, updated_at = ? WHERE id = ?', [pref.id, Date.now(), order.id]);
   return pref.init_point;
@@ -117,9 +117,9 @@ async function applyPaymentStatus(order, status, paymentId) {
       if (user) {
         await sendMail(
           user.email,
-          'Seu acesso ao Prontidão está liberado',
+          'Seu acesso à Operação Aprovação está liberado',
           `Olá, ${user.name}!\n\nSeu pagamento foi confirmado e o acesso (${plans[order.plan].name}) já está liberado.\n\n` +
-            `Entre com seu e-mail e senha em: ${config.baseUrl}/entrar\n\nBons estudos!\nEquipe Prontidão`
+            `Entre com seu e-mail e senha em: ${config.baseUrl}/entrar\n\nBons estudos!\nEquipe Operação Aprovação`
         );
       }
     }

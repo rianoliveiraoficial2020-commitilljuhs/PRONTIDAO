@@ -2,7 +2,7 @@
   "name": "prontidao",
   "version": "0.1.0",
   "private": true,
-  "description": "Prontidão — plataforma de preparação para a Polícia Penal de Pernambuco",
+  "description": "Operação Aprovação — plataforma de preparação para a Polícia Penal de Pernambuco",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

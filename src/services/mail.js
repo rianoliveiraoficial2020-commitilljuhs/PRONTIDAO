@@ -26,7 +26,7 @@ async function sendMail(to, subject, text) {
     return false;
   }
   try {
-    await t.sendMail({ from: `Prontidão <${config.smtp.from}>`, to, subject, text });
+    await t.sendMail({ from: `Operação Aprovação <${config.smtp.from}>`, to, subject, text });
     return true;
   } catch (e) {
     console.error('Falha ao enviar e-mail:', e.message);

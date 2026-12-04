@@ -46,7 +46,7 @@ function landing(ctx) {
 <header class="hero">
   <div class="wrap hero-grid">
     <div>
-      <nav class="hero-nav"><span class="brand">PRONTIDÃO</span><a href="/entrar" class="link-light">Entrar</a></nav>
+      <nav class="hero-nav"><span class="brand">OPERAÇÃO APROVAÇÃO</span><a href="/entrar" class="link-light">Entrar</a></nav>
       <span class="pill">Polícia Penal PE · edital publicado · prova em ${days} dias</span>
       <h1>Estude como quem já está de serviço.</h1>
       <p class="lead">Diagnóstico do seu nível, plano até o dia 21 de março e uma IA que acompanha seus erros todos os dias. Tudo focado no concurso da Polícia Penal de Pernambuco.</p>
@@ -117,7 +117,7 @@ function authForm({ title, action, csrf, fields, submit, footer, message, kind }
     title,
     csrf,
     body: `<main class="auth-page">
-      <a href="/" class="brand dark">PRONTIDÃO</a>
+      <a href="/" class="brand dark">OPERAÇÃO APROVAÇÃO</a>
       <div class="auth-card">
         <h1>${h(title)}</h1>
         ${flash(message, kind)}
@@ -155,7 +155,7 @@ module.exports = function (route) {
       </article>`
       )
       .join('');
-    const body = `<header class="topbar public-top"><a href="/" class="brand dark">PRONTIDÃO</a><a href="/cadastro" class="btn btn-sm btn-primary">Criar conta</a></header>
+    const body = `<header class="topbar public-top"><a href="/" class="brand dark">OPERAÇÃO APROVAÇÃO</a><a href="/cadastro" class="btn btn-sm btn-primary">Criar conta</a></header>
       <main class="wrap narrow demo" data-demo>
         <h1 class="page-title">Teste grátis · ${qs.length} questões</h1>
         <p class="muted">Responda e veja na hora o gabarito comentado. Ninguém vai ver seu resultado.</p>
@@ -308,7 +308,7 @@ module.exports = function (route) {
         await db.run('UPDATE users SET reset_token_hash = ?, reset_expires = ? WHERE id = ?', [hash, Date.now() + 3 * 3600000, user.id]);
         await sendMail(
           email,
-          'Crie uma nova senha no Prontidão',
+          'Crie uma nova senha na Operação Aprovação',
           `Olá, ${user.name}.\n\nPara criar uma nova senha, abra o link abaixo (vale por 3 horas):\n${config.baseUrl}/redefinir?token=${token}\n\nSe não foi você, ignore este e-mail.`
         );
       }
@@ -317,7 +317,7 @@ module.exports = function (route) {
       ctx.res,
       publicPage({
         title: 'Verifique seu e-mail',
-        body: '<main class="auth-page"><a href="/" class="brand dark">PRONTIDÃO</a><div class="auth-card"><h1>Verifique seu e-mail</h1><p>Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Ele vale por 3 horas.</p><a class="btn btn-primary block" href="/entrar">Voltar para entrar</a></div></main>',
+        body: '<main class="auth-page"><a href="/" class="brand dark">OPERAÇÃO APROVAÇÃO</a><div class="auth-card"><h1>Verifique seu e-mail</h1><p>Se existir uma conta com esse e-mail, enviamos um link para criar uma nova senha. Ele vale por 3 horas.</p><a class="btn btn-primary block" href="/entrar">Voltar para entrar</a></div></main>',
       })
     );
   });
@@ -365,7 +365,7 @@ module.exports = function (route) {
       publicPage({
         title: 'Planos',
         csrf: ctx.csrf,
-        body: `<header class="topbar public-top"><a href="/" class="brand dark">PRONTIDÃO</a>${ctx.user ? '' : '<a href="/entrar" class="link">Entrar</a>'}</header>
+        body: `<header class="topbar public-top"><a href="/" class="brand dark">OPERAÇÃO APROVAÇÃO</a>${ctx.user ? '' : '<a href="/entrar" class="link">Entrar</a>'}</header>
         <main class="wrap section">${flash(msg, ctx.query.expirou ? 'error' : 'success')}<h1 class="section-title">Escolha seu plano</h1>
         <p class="muted center">Pix ou cartão pelo Mercado Pago. Acesso liberado assim que o pagamento é confirmado.</p>${plansHtml(ctx.csrf, Boolean(ctx.user))}</main>`,
       })
@@ -396,7 +396,7 @@ module.exports = function (route) {
     const body = ok
       ? `<h1>Pagamento confirmado</h1><p>Seu acesso está liberado. Vamos começar pelo diagnóstico para montar o seu plano.</p><a class="btn btn-gold block" href="/app">Entrar no app</a>`
       : `<meta http-equiv="refresh" content="6"><h1>Aguardando confirmação</h1><p>Assim que o Mercado Pago confirmar o pagamento, seu acesso é liberado automaticamente. No Pix isso costuma levar poucos segundos. Esta página se atualiza sozinha.</p><a class="btn btn-ghost block" href="/planos">Voltar aos planos</a>`;
-    html(ctx.res, publicPage({ title: 'Pagamento', body: `<main class="auth-page"><a href="/" class="brand dark">PRONTIDÃO</a><div class="auth-card center">${body}</div></main>` }));
+    html(ctx.res, publicPage({ title: 'Pagamento', body: `<main class="auth-page"><a href="/" class="brand dark">OPERAÇÃO APROVAÇÃO</a><div class="auth-card center">${body}</div></main>` }));
   });
 
   // Simulação de pagamento: só funciona fora de produção com ALLOW_FAKE_PAYMENTS=1.
@@ -432,9 +432,9 @@ module.exports = function (route) {
       ctx.res,
       publicPage({
         title: 'Termos de uso',
-        body: `<main class="wrap narrow prose"><a href="/" class="brand dark">PRONTIDÃO</a><h1>Termos de uso</h1>
+        body: `<main class="wrap narrow prose"><a href="/" class="brand dark">OPERAÇÃO APROVAÇÃO</a><h1>Termos de uso</h1>
         <p><strong>Versão inicial, a ser revisada antes do lançamento.</strong></p>
-        <p>O Prontidão é uma ferramenta de estudo para concursos públicos e não tem vínculo com a banca organizadora nem com o governo do estado.</p>
+        <p>A Operação Aprovação é uma ferramenta de estudo para concursos públicos e não tem vínculo com a banca organizadora nem com o governo do estado.</p>
         <p><strong>Planos.</strong> O plano de 30 dias dá acesso completo por 30 dias a partir da confirmação do pagamento, sem renovação automática. O plano vitalício dá acesso enquanto a plataforma estiver em operação.</p>
         <p><strong>Inteligência artificial.</strong> As funções com IA têm limite diário de uso por aluno. Explicações e notas geradas por IA podem conter erros e não substituem o texto da lei nem a correção oficial da banca.</p>
         <p><strong>Conta.</strong> O acesso é pessoal. O compartilhamento de conta pode levar ao bloqueio do acesso.</p>
@@ -448,7 +448,7 @@ module.exports = function (route) {
       ctx.res,
       publicPage({
         title: 'Privacidade',
-        body: `<main class="wrap narrow prose"><a href="/" class="brand dark">PRONTIDÃO</a><h1>Política de privacidade</h1>
+        body: `<main class="wrap narrow prose"><a href="/" class="brand dark">OPERAÇÃO APROVAÇÃO</a><h1>Política de privacidade</h1>
         <p><strong>Versão inicial, a ser revisada antes do lançamento.</strong></p>
         <p>Coletamos nome, e-mail e seus dados de estudo (respostas, horários e preferências) para montar seu plano e mostrar seu desempenho. Dados de cartão são tratados apenas pelo Mercado Pago e nunca passam pelos nossos servidores.</p>
         <p>Trechos das suas respostas podem ser enviados a um provedor de IA apenas para gerar explicações, sem seu nome ou e-mail.</p>
