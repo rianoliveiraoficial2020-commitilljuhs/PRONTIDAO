@@ -195,7 +195,53 @@ const QUESTIONS = [
     'O art. 5º da DUDH proíbe a tortura e o tratamento ou castigo cruel, desumano ou degradante.'],
 ];
 
+// Flashcards de lei seca: [disciplina, frente, verso]
+const FLASHCARDS = [
+  ['constitucional', 'CF, art. 5º, XI: em que casos se pode entrar na casa sem consentimento do morador?', 'Flagrante delito, desastre ou para prestar socorro (a qualquer hora); por determinação judicial, somente durante o dia.'],
+  ['constitucional', 'CF, art. 5º, XLVII: quais penas são proibidas?', 'De morte (salvo guerra declarada), de caráter perpétuo, de trabalhos forçados, de banimento e cruéis.'],
+  ['constitucional', 'CF, art. 5º, XLVIII: a pena é cumprida em estabelecimentos distintos de acordo com o quê?', 'Natureza do delito, idade e sexo do apenado.'],
+  ['constitucional', 'CF, art. 5º, XLIX: o que é assegurado aos presos?', 'O respeito à integridade física e moral.'],
+  ['constitucional', 'CF, art. 5º, LXI: quando alguém pode ser preso?', 'Em flagrante delito ou por ordem escrita e fundamentada de autoridade judiciária competente (salvo transgressão militar ou crime propriamente militar).'],
+  ['constitucional', 'CF, art. 5º, LXII: a prisão deve ser comunicada a quem?', 'Imediatamente ao juiz competente e à família do preso ou à pessoa por ele indicada.'],
+  ['constitucional', 'CF, art. 5º, LXIII: quais direitos o preso deve conhecer?', 'Entre outros, o de permanecer calado, com assistência da família e de advogado.'],
+  ['constitucional', 'CF, art. 5º, LXIV: o preso tem direito a saber o quê?', 'A identificação dos responsáveis por sua prisão ou por seu interrogatório policial.'],
+  ['constitucional', 'CF, art. 5º, LVII: até quando ninguém será considerado culpado?', 'Até o trânsito em julgado de sentença penal condenatória.'],
+  ['constitucional', 'CF, art. 5º, XLIII: quais crimes são inafiançáveis e insuscetíveis de graça ou anistia?', 'Tortura, tráfico ilícito de entorpecentes e drogas afins, terrorismo e crimes hediondos.'],
+  ['constitucional', 'CF, art. 5º, XLII: como a Constituição trata o racismo?', 'Crime inafiançável e imprescritível, sujeito à pena de reclusão.'],
+  ['penal', 'CP, art. 1º: qual princípio está no art. 1º?', 'Legalidade e anterioridade: não há crime sem lei anterior que o defina, nem pena sem prévia cominação legal.'],
+  ['penal', 'CP, art. 4º: qual teoria define o tempo do crime?', 'Teoria da atividade: momento da ação ou omissão, ainda que outro seja o momento do resultado.'],
+  ['penal', 'CP, art. 23: quais são as excludentes de ilicitude?', 'Estado de necessidade, legítima defesa, estrito cumprimento de dever legal e exercício regular de direito.'],
+  ['penal', 'CP, art. 27: menores de 18 anos são o quê?', 'Penalmente inimputáveis, sujeitos às normas da legislação especial.'],
+  ['penal', 'CP, art. 14, II: o que é crime tentado?', 'Iniciada a execução, não se consuma por circunstâncias alheias à vontade do agente.'],
+  ['penal', 'CP, art. 33, § 1º: onde se cumpre cada regime?', 'Fechado: segurança máxima ou média. Semiaberto: colônia agrícola, industrial ou similar. Aberto: casa de albergado ou estabelecimento adequado.'],
+  ['execucao_penal', 'LEP, art. 1º: qual é o objetivo da execução penal?', 'Efetivar as disposições da sentença ou decisão criminal e proporcionar condições para a harmônica integração social do condenado e do internado.'],
+  ['execucao_penal', 'LEP, art. 11: quais são as formas de assistência ao preso?', 'Material, à saúde, jurídica, educacional, social e religiosa.'],
+  ['execucao_penal', 'LEP, art. 29: qual a remuneração mínima do trabalho do preso?', 'Não inferior a 3/4 do salário mínimo.'],
+  ['execucao_penal', 'LEP, art. 126: como funciona a remição?', '1 dia de pena a cada 3 dias de trabalho; e 1 dia a cada 12 horas de frequência escolar, divididas em no mínimo 3 dias.'],
+  ['execucao_penal', 'LEP, art. 49: como se classificam as faltas disciplinares?', 'Leves, médias e graves.'],
+  ['execucao_penal', 'LEP, art. 87: a penitenciária se destina a quem?', 'Ao condenado à pena de reclusão, em regime fechado.'],
+  ['execucao_penal', 'LEP, art. 91: a colônia agrícola, industrial ou similar se destina a quê?', 'Ao cumprimento da pena em regime semiaberto.'],
+  ['execucao_penal', 'LEP, art. 93: a casa do albergado se destina a quê?', 'Ao cumprimento de pena privativa de liberdade em regime aberto e da pena de limitação de fim de semana.'],
+  ['execucao_penal', 'LEP, art. 102: a cadeia pública se destina a quem?', 'Ao recolhimento de presos provisórios.'],
+  ['processo_penal', 'CPP, art. 301: quem pode e quem deve prender em flagrante?', 'Qualquer do povo poderá; as autoridades policiais e seus agentes deverão.'],
+  ['processo_penal', 'CPP, art. 10: prazos para concluir o inquérito policial?', '10 dias se o indiciado estiver preso; 30 dias se estiver solto.'],
+  ['administrativo', 'CF, art. 37, caput: princípios expressos da Administração Pública?', 'Legalidade, impessoalidade, moralidade, publicidade e eficiência (LIMPE).'],
+  ['direitos_humanos', 'DUDH, art. 5º: o que é proibido?', 'Submeter alguém a tortura ou a tratamento ou castigo cruel, desumano ou degradante.'],
+];
+
+async function seedCards() {
+  const row = await db.get('SELECT COUNT(*) AS n FROM flashcards WHERE owner_id IS NULL');
+  if (Number(row.n) > 0) return 0;
+  const now = Date.now();
+  let i = 0;
+  for (const [subject, front, back] of FLASHCARDS) {
+    await db.insert('flashcards', { id: crypto.randomUUID(), owner_id: null, subject_id: subject, front, back, created_at: now + i++ });
+  }
+  return i;
+}
+
 async function seed() {
+  await seedCards();
   const now = Date.now();
   for (const [id, name, area, weight, sort] of SUBJECTS) {
     await db.insertIgnore('subjects', { id, name, area, weight, sort });

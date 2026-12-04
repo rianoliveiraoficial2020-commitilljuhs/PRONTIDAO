@@ -89,4 +89,59 @@ async function draftQuestion(subjectName, topic, baseText) {
   return data;
 }
 
-module.exports = { enabled, explainError, draftQuestion, usageToday, LETTERS };
+// Tutor: conversa curta com contexto do desempenho do aluno.
+async function tutorReply(userId, contextText, history) {
+  if (!enabled()) return { error: 'O tutor com IA ainda não foi ativado pela administração.' };
+  if ((await usageToday(userId)) >= config.ai.dailyLimit) {
+    return { error: `Você usou as ${config.ai.dailyLimit} interações com a IA de hoje. Amanhã tem mais.` };
+  }
+  const system =
+    'Você é o tutor do Prontidão, plataforma de preparação para o concurso da Polícia Penal de Pernambuco (banca Cebraspe). ' +
+    'Fale em português do Brasil, de forma direta, acolhedora e curta (no máximo 150 palavras). ' +
+    'Explique matérias do edital (Execução Penal, Direito Penal, Processo Penal, Constitucional, Administrativo, Legislação Especial, Direitos Humanos, Português) ' +
+    'e ajude o aluno a organizar o estudo usando os dados abaixo. Cite artigos de lei só quando tiver certeza; se não souber, diga que não tem certeza. ' +
+    'Não invente datas, notas de corte ou regras do edital. Se o aluno demonstrar sofrimento emocional sério, acolha e sugira procurar alguém de confiança ou o CVV (188). Sem markdown.\n\n' +
+    'Dados do aluno:\n' + contextText;
+  const messages = history.map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-api-key': config.ai.apiKey, 'anthropic-version': '2023-06-01' },
+      body: JSON.stringify({ model: config.ai.model, max_tokens: 500, system, messages }),
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!res.ok) throw new Error(`IA respondeu ${res.status}`);
+    const data = await res.json();
+    const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
+    await bumpUsage(userId);
+    return { text };
+  } catch (e) {
+    console.error('Tutor falhou:', e.message);
+    return { error: 'O tutor não respondeu agora. Tente de novo em instantes.' };
+  }
+}
+
+// Correção de redação: devolve notas por critério, erros e sugestões.
+async function correctEssay(theme, text) {
+  if (!enabled()) throw new Error('IA desativada');
+  const system =
+    'Você corrige redações dissertativo-argumentativas de concurso público (Polícia Penal PE, banca Cebraspe, até 30 linhas). ' +
+    'Avalie com rigor e justiça, em português do Brasil. Responda SOMENTE com JSON válido no formato: ' +
+    '{"conteudo": número de 0 a 4, "estrutura": número de 0 a 3, "lingua": número de 0 a 3, "resumo": string curta, ' +
+    '"erros": [{"trecho": string copiada do texto, "correcao": string, "tipo": "Gramática"|"Ortografia"|"Concordância"|"Regência"|"Pontuação"|"Coesão", "explicacao": string}], ' +
+    '"melhorias": [3 strings com ajustes concretos para a próxima redação]}. ' +
+    'Liste até 8 erros reais; não invente erros. Use meio ponto quando fizer sentido.';
+  const out = await callModel(system, `Tema: ${theme}\n\nTexto do aluno:\n${text}`, 1800);
+  const data = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
+  const clamp = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
+  return {
+    conteudo: clamp(data.conteudo, 4),
+    estrutura: clamp(data.estrutura, 3),
+    lingua: clamp(data.lingua, 3),
+    resumo: String(data.resumo || ''),
+    erros: Array.isArray(data.erros) ? data.erros.slice(0, 8).map((e) => ({ trecho: String(e.trecho || ''), correcao: String(e.correcao || ''), tipo: String(e.tipo || ''), explicacao: String(e.explicacao || '') })) : [],
+    melhorias: Array.isArray(data.melhorias) ? data.melhorias.slice(0, 3).map(String) : [],
+  };
+}
+
+module.exports = { enabled, explainError, draftQuestion, usageToday, tutorReply, correctEssay, LETTERS };

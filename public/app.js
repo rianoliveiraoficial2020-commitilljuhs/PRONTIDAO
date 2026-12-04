@@ -104,6 +104,108 @@
     });
   }
 
+
+  // Simulado: cronômetro, salvamento automático e mapa
+  var bar = document.querySelector('[data-mock]');
+  if (bar) {
+    var mockId = bar.getAttribute('data-mock');
+    var ends = Number(bar.getAttribute('data-ends'));
+    var timer = bar.querySelector('[data-timer]');
+    var form = document.querySelector('[data-mock-form]');
+    var progress = bar.querySelector('[data-progress]');
+    var total = document.querySelectorAll('.mock-q').length;
+    var tick = function () {
+      var left = Math.max(0, ends - Date.now());
+      var m = Math.floor(left / 60000), sec = Math.floor((left % 60000) / 1000);
+      timer.textContent = (m >= 60 ? Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0');
+      timer.classList.toggle('low', left < 5 * 60000);
+      if (left <= 0) { form.submit(); return; }
+      setTimeout(tick, 1000);
+    };
+    tick();
+    var answered = function () { return document.querySelectorAll('.mock-q input[type=radio]:checked').length; };
+    document.querySelectorAll('.mock-q').forEach(function (card) {
+      var qid = card.getAttribute('data-qid');
+      var nav = document.querySelector('[data-nav="' + qid + '"]');
+      card.querySelectorAll('input[type=radio]').forEach(function (r) {
+        r.addEventListener('change', function () {
+          post('/api/simulados/' + mockId + '/salvar', { qid: qid, chosen: Number(r.value) });
+          if (nav) nav.classList.add('done');
+          progress.textContent = answered() + ' de ' + total + ' respondidas';
+        });
+      });
+      var flag = card.querySelector('[data-flag]');
+      flag.addEventListener('change', function () {
+        post('/api/simulados/' + mockId + '/salvar', { qid: qid, flag: flag.checked });
+        if (nav) nav.classList.toggle('flagged', flag.checked);
+      });
+    });
+  }
+  document.querySelectorAll('[data-confirm]').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      if (!window.confirm(b.getAttribute('data-confirm'))) e.preventDefault();
+    });
+  });
+
+  // Flashcard: virar e mostrar as notas
+  var fc = document.querySelector('[data-flip]');
+  if (fc) {
+    var grade = document.querySelector('[data-grade]');
+    var flip = function () {
+      fc.classList.toggle('flipped');
+      if (fc.classList.contains('flipped')) grade.hidden = false;
+    };
+    fc.setAttribute('tabindex', '0');
+    fc.setAttribute('role', 'button');
+    fc.setAttribute('aria-label', 'Virar cartão');
+    fc.addEventListener('click', flip);
+    fc.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  }
+
+  // Redação: contador aproximado de linhas (cerca de 70 caracteres por linha manuscrita)
+  var ta = document.querySelector('[data-lines]');
+  if (ta) {
+    var out = document.querySelector('[data-line-count]');
+    var count = function () {
+      var lines = ta.value.split('\n').reduce(function (n, p) { return n + Math.max(1, Math.ceil(p.length / 70)); }, 0);
+      if (!ta.value.trim()) lines = 0;
+      out.textContent = 'Cerca de ' + lines + ' de 30 linhas';
+      out.style.color = lines > 30 ? '#A93226' : '';
+    };
+    ta.addEventListener('input', count);
+    count();
+  }
+  document.querySelectorAll('mark.err').forEach(function (m) {
+    var go = function () {
+      var it = document.querySelector('[data-err-item="' + m.getAttribute('data-err') + '"]');
+      if (!it) return;
+      document.querySelectorAll('.err-item.on').forEach(function (x) { x.classList.remove('on'); });
+      it.classList.add('on');
+      it.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    m.addEventListener('click', go);
+    m.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+  });
+
+  // Tutor: rolar até o fim e mostrar "digitando"
+  var chat = document.getElementById('chat');
+  if (chat) {
+    chat.lastElementChild && chat.lastElementChild.scrollIntoView({ block: 'end' });
+    var cf = document.querySelector('[data-chat]');
+    cf.addEventListener('submit', function (e) {
+      var clicked = e.submitter;
+      var text = clicked && clicked.name === 'msg' ? clicked.value : cf.querySelector('#msg').value;
+      if (!text || !text.trim()) { e.preventDefault(); return; }
+      var me = el('div', 'bubble me', text);
+      chat.appendChild(me);
+      var wait = el('div', 'bubble ai');
+      wait.innerHTML = '<span class="dots"><i></i><i></i><i></i></span>';
+      chat.appendChild(wait);
+      wait.scrollIntoView({ block: 'end' });
+      cf.classList.add('busy');
+    });
+  }
+
   // PWA
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', function () {

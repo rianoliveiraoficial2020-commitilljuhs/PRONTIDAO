@@ -24,6 +24,12 @@ const ICONS = {
   bookmark: '<path d="M6 3h12v18l-6-4-6 4z"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  timer: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>',
+  review: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+  more: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  pen: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+  run: '<circle cx="14" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4h3"/>',
 };
 
 function icon(name, size = 22) {
@@ -46,8 +52,8 @@ function head(title, csrf) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css?v=2">
-<script src="/static/app.js?v=2" defer></script>
+<link rel="stylesheet" href="/static/app.css?v=3">
+<script src="/static/app.js?v=3" defer></script>
 </head>`;
 }
 
@@ -73,9 +79,23 @@ ${body}
 const NAV = [
   ['inicio', '/app', 'home', 'Início'],
   ['questoes', '/app/questoes', 'questions', 'Questões'],
-  ['plano', '/app/plano', 'plan', 'Plano'],
-  ['caderno', '/app/caderno', 'errors', 'Erros'],
+  ['simulados', '/app/simulados', 'timer', 'Simulados'],
+  ['revisar', '/app/revisar', 'review', 'Revisar'],
+  ['mais', '/app/mais', 'more', 'Mais'],
+];
+const SIDE = [
+  ['inicio', '/app', 'home', 'Início'],
+  ['questoes', '/app/questoes', 'questions', 'Questões'],
+  ['simulados', '/app/simulados', 'timer', 'Simulados'],
+  ['revisar', '/app/revisar', 'review', 'Revisar'],
+  ['plano', '/app/plano', 'plan', 'Meu plano'],
+  ['caderno', '/app/caderno', 'errors', 'Caderno de erros'],
   ['desempenho', '/app/desempenho', 'chart', 'Desempenho'],
+  ['diagnostico', '/app/diagnostico', 'star', 'Diagnóstico'],
+  ['tutor', '/app/tutor', 'chat', 'Tutor IA'],
+  ['redacao', '/app/redacao', 'pen', 'Redação'],
+  ['taf', '/app/taf', 'run', 'Preparação TAF'],
+  ['perfil', '/app/perfil', 'user', 'Meu perfil'],
 ];
 
 function appPage({ title, body, csrf, active, user, header }) {
@@ -83,10 +103,9 @@ function appPage({ title, body, csrf, active, user, header }) {
     ([key, href, ic, label]) =>
       `<a href="${href}" class="nav-item${key === active ? ' active' : ''}"${key === active ? ' aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`
   ).join('');
-  const side = `${nav}
-    <a href="/app/diagnostico" class="nav-item${active === 'diagnostico' ? ' active' : ''}">${icon('star')}<span>Diagnóstico</span></a>
-    <a href="/app/perfil" class="nav-item${active === 'perfil' ? ' active' : ''}">${icon('user')}<span>Meu perfil</span></a>
-    ${user && user.isAdmin ? `<a href="/admin" class="nav-item">${icon('chart')}<span>Administração</span></a>` : ''}`;
+  const side =
+    SIDE.map(([key, href, ic, label]) => `<a href="${href}" class="nav-item${key === active ? ' active' : ''}">${icon(ic)}<span>${label}</span></a>`).join('') +
+    (user && user.isAdmin ? `<a href="/admin" class="nav-item">${icon('chart')}<span>Administração</span></a>` : '');
   return `${head(title, csrf)}
 <body class="app">
 <div class="shell">

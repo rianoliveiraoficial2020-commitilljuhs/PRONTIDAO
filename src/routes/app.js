@@ -9,32 +9,10 @@ const { appPage, topbar, h, icon, flash, csrfField, brDate } = require('../views
 const { buildPlan, parseDay } = require('../services/plan');
 const stats = require('../services/stats');
 const ai = require('../services/ai');
+const { guard, page, recordAnswer, subjectsAll } = require('./common');
 
 const { LETTERS } = ai;
 const DAY = stats.DAY;
-
-async function guard(ctx, { allowNoOnboarding = false } = {}) {
-  if (!ctx.user) {
-    redirect(ctx.res, '/entrar');
-    return false;
-  }
-  const ent = await auth.activeEntitlement(ctx.user.id);
-  if (!ent && !ctx.user.isAdmin) {
-    const had = await db.get('SELECT id FROM entitlements WHERE user_id = ? LIMIT 1', [ctx.user.id]);
-    redirect(ctx.res, had ? '/planos?expirou=1' : '/planos');
-    return false;
-  }
-  ctx.entitlement = ent;
-  if (!ctx.user.onboarded && !allowNoOnboarding) {
-    redirect(ctx.res, '/app/boas-vindas');
-    return false;
-  }
-  return true;
-}
-
-function page(ctx, opts) {
-  html(ctx.res, appPage({ csrf: ctx.csrf, user: ctx.user, ...opts }));
-}
 
 function daysToExam(user) {
   return Math.max(0, Math.ceil((parseDay(user.exam_date || config.examDate) - Date.now()) / DAY));
@@ -52,10 +30,6 @@ function weakList(user) {
   }
 }
 
-async function subjectsAll() {
-  return db.all('SELECT * FROM subjects ORDER BY sort');
-}
-
 // ---------- Missão de hoje ----------
 async function missionFor(user) {
   const plan = await buildPlan(user);
@@ -67,6 +41,10 @@ async function missionFor(user) {
   const target = 10;
   items.push({ key: 'questoes', title: `Resolver ${target} questões`, sub: `${Math.min(ov.todayTotal, target)} de ${target} feitas hoje`, href: '/app/questoes', done: ov.todayTotal >= target, auto: true });
   if (Number(pending.n) > 0) items.push({ key: 'erros', title: `Refazer ${Math.min(5, Number(pending.n))} questões do caderno de erros`, sub: `${pending.n} pendentes no total`, href: '/app/questoes?filtro=erradas', done: done.has('erros') });
+  const { dueCards } = require('./study');
+  const cards = await dueCards(user.id);
+  const nCards = cards.due.length + cards.fresh.length;
+  if (nCards > 0) items.push({ key: 'revisar', title: `Revisar ${nCards} cartões de lei seca`, sub: `${cards.due.length} agendados + ${cards.fresh.length} novos`, href: '/app/revisar', done: done.has('revisar') });
   today.blocks.forEach((b, i) =>
     items.push({ key: `bloco${i}`, title: `${b.title} · ${b.minutes} min`, sub: b.sub, href: b.subject ? `/app/questoes?disciplina=${b.subject}` : '/app/questoes', done: done.has(`bloco${i}`) })
   );
@@ -147,27 +125,6 @@ function questionView(ctx, q, subject, opts = {}) {
         ${answered ? `<a class="btn btn-primary" href="/app/questoes?${qsKeep}">Próxima questão ${icon('arrow', 18)}</a>` : ''}
       </div>
     </article>`;
-}
-
-async function recordAnswer(user, q, chosen, context, confidence) {
-  const correct = chosen === q.correct ? 1 : 0;
-  await db.insert('answers', {
-    id: crypto.randomUUID(),
-    user_id: user.id,
-    question_id: q.id,
-    chosen,
-    correct,
-    confidence: confidence === undefined ? null : confidence,
-    context,
-    created_at: Date.now(),
-  });
-  if (!correct) {
-    const r = await db.run('UPDATE error_notebook SET resolved = 0, updated_at = ? WHERE user_id = ? AND question_id = ?', [Date.now(), user.id, q.id]);
-    if (!r.changes) await db.insertIgnore('error_notebook', { user_id: user.id, question_id: q.id, note: null, resolved: 0, updated_at: Date.now() });
-  } else {
-    await db.run('UPDATE error_notebook SET resolved = 1, updated_at = ? WHERE user_id = ? AND question_id = ?', [Date.now(), user.id, q.id]);
-  }
-  return correct;
 }
 
 function filterBar(ctx, subjects) {
