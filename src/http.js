@@ -97,7 +97,35 @@ const MIME = {
   '.webmanifest': 'application/manifest+json',
   '.ico': 'image/x-icon',
   '.txt': 'text/plain; charset=utf-8',
+  '.mp4': 'video/mp4',
+  '.mp3': 'audio/mpeg',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
 };
+
+// Envia um arquivo respeitando o cabeçalho Range (o Safari do iPhone exige isso para vídeo e áudio).
+function sendFile(req, res, file, stat, headers) {
+  headers['Accept-Ranges'] = 'bytes';
+  const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range || '').trim());
+  if (range && (range[1] || range[2])) {
+    let start = range[1] ? parseInt(range[1], 10) : stat.size - parseInt(range[2], 10);
+    let end = range[1] && range[2] ? parseInt(range[2], 10) : stat.size - 1;
+    if (start < 0) start = 0;
+    if (end >= stat.size) end = stat.size - 1;
+    if (start > end || start >= stat.size) {
+      res.writeHead(416, { 'Content-Range': `bytes */${stat.size}` });
+      return res.end();
+    }
+    res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${stat.size}`, 'Content-Length': end - start + 1 });
+    if (req.method === 'HEAD') return res.end();
+    return fs.createReadStream(file, { start, end }).pipe(res);
+  }
+  res.writeHead(200, { ...headers, 'Content-Length': stat.size });
+  if (req.method === 'HEAD') return res.end();
+  fs.createReadStream(file).pipe(res);
+}
 
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
@@ -116,9 +144,8 @@ function serveStatic(req, res, pathname) {
   const ext = path.extname(file);
   const headers = { 'Content-Type': MIME[ext] || 'application/octet-stream', ...SECURITY_HEADERS };
   headers['Cache-Control'] = pathname === '/sw.js' ? 'no-cache' : 'public, max-age=3600';
-  res.writeHead(200, headers);
-  fs.createReadStream(file).pipe(res);
+  sendFile(req, res, file, stat, headers);
   return true;
 }
 
-module.exports = { parseCookies, parseBody, setCookie, html, json, redirect, serveStatic };
+module.exports = { parseCookies, parseBody, setCookie, html, json, redirect, serveStatic, sendFile, MIME, SECURITY_HEADERS };

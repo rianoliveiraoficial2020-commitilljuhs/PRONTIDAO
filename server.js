@@ -5,7 +5,10 @@ const { config } = require('./src/config');
 const db = require('./src/db');
 const { seed } = require('./src/seed');
 const auth = require('./src/auth');
-const { parseCookies, parseBody, html, json, redirect, serveStatic } = require('./src/http');
+const { parseCookies, parseBody, html, json, redirect, serveStatic, sendFile, MIME, SECURITY_HEADERS } = require('./src/http');
+const media = require('./src/services/media');
+const fs = require('node:fs');
+const path = require('node:path');
 const { publicPage, h } = require('./src/views/layout');
 
 const routes = [];
@@ -41,6 +44,11 @@ async function handle(req, res) {
 
   if (req.method === 'GET' && (pathname.startsWith('/static/') || pathname === '/sw.js')) {
     if (serveStatic(req, res, pathname)) return;
+  }
+  if (req.method === 'GET' && pathname.startsWith('/media/')) {
+    const file = media.mediaPath(pathname.slice(7));
+    if (file) return sendFile(req, res, file, fs.statSync(file), { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'public, max-age=86400', ...SECURITY_HEADERS });
+    return errorPage(res, 404, 'Arquivo não encontrado.');
   }
   if (pathname === '/healthz') return json(res, { ok: true });
 
@@ -96,6 +104,7 @@ async function main() {
     });
   });
   server.listen(config.port, () => console.log(`Operação Aprovação rodando na porta ${config.port}`));
+  media.ensureMedia();
 }
 
 main().catch((e) => {

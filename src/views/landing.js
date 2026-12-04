@@ -39,14 +39,15 @@ function money(v) {
   return v.toFixed(2).replace('.', ',');
 }
 
-// Quando o vídeo ganhar narração (trilha de áudio), troque para true: aparece o botão "Toque para ouvir".
-const TOUR_AUDIO = false;
+// O botão "Toque para ouvir" só aparece quando a narração já está no servidor (ver services/media.js).
+const media = require('../services/media');
 
 function cta(label, cls = '') {
   return `<a class="lp-btn ${cls}" href="#planos">${ic('rocket', 22)}<span>${h(label)}</span>${ic('arrow', 20)}</a>`;
 }
 
 function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId = '' }) {
+  const TOUR_AUDIO = Boolean(media.mediaPath('narracao-tour.mp3'));
   const m = plans.mensal;
   const v = plans.vitalicio;
   const examIso = config.examDate;
@@ -112,7 +113,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
         <h1>O app que diz o que estudar hoje para a <em>Polícia Penal PE</em></h1>
       </div>
       <div class="lp-vsl-video">
-        <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted autoplay playsinline loop preload="auto" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
+        <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted autoplay playsinline loop preload="auto" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? '<audio class="lp-narr" src="/media/narracao-tour.mp3" preload="none"></audio>' : ''}${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
         <p class="lp-tiny lp-video-note">40 segundos · imagens reais do app</p>
       </div>
       <div class="lp-vsl-cta">
@@ -238,12 +239,16 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     var play=function(){load();var pr=tv.play();if(pr&&pr.catch)pr.catch(function(){});};
     tv.addEventListener('playing',function(){tv.parentNode.classList.add('on')});
     tv.addEventListener('pause',function(){tv.parentNode.classList.remove('on')});
-    var sb=document.querySelector('.lp-sound-btn');
-    if(sb)sb.addEventListener('click',function(ev){ev.stopPropagation();load();tv.muted=false;tv.loop=false;tv.currentTime=0;play();tv.parentNode.classList.add('sound-on')});
-    tv.addEventListener('ended',function(){tv.muted=true;tv.loop=true;tv.parentNode.classList.remove('sound-on');play()});
-    tv.parentNode.addEventListener('click',function(){if(tv.paused)play();else tv.pause()});
+    var sb=document.querySelector('.lp-sound-btn'),na=document.querySelector('.lp-narr'),box=tv.parentNode,narr=false;
+    if(sb&&na){
+      sb.addEventListener('click',function(ev){ev.stopPropagation();load();narr=true;tv.loop=false;tv.pause();tv.currentTime=0;na.currentTime=0;
+        var pa=na.play();if(pa&&pa.catch)pa.catch(function(){});play();box.classList.add('sound-on')});
+      na.addEventListener('timeupdate',function(){if(narr&&Math.abs(tv.currentTime-na.currentTime)>0.3)tv.currentTime=na.currentTime});
+      na.addEventListener('ended',function(){narr=false;box.classList.remove('sound-on');tv.loop=true;tv.currentTime=0;play()});
+    }
+    box.addEventListener('click',function(){if(tv.paused){play();if(narr)na.play()}else{tv.pause();if(narr)na.pause()}});
     if(tv.closest('.lp-vsl'))play();
-    if('IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting)play();else if(!tv.paused)tv.pause()},{threshold:.35,rootMargin:'200px 0px 0px 0px'}).observe(tv)}else{play()}}
+    if('IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting)play();else if(!tv.paused){tv.pause();if(narr)na.pause()}},{threshold:.35,rootMargin:'200px 0px 0px 0px'}).observe(tv)}else{play()}}
   // esconde a barra fixa quando a oferta está na tela
   var st=document.getElementById('lp-sticky'),of=document.getElementById('planos');
   if(st&&of&&'IntersectionObserver' in window){new IntersectionObserver(function(e){st.classList.toggle('hide',e[0].isIntersecting)},{threshold:.15}).observe(of)}
