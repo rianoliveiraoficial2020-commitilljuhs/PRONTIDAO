@@ -5,6 +5,7 @@ const crypto = require('node:crypto');
 const db = require('../db');
 
 const DEFAULTS = {
+  meta_pixel_id: '',
   // Produto "Operação aprovação Vit" na Greenn: id público, id da oferta e hash da oferta.
   greenn_ids_vitalicio: 'a65amjd, 502313, 5V5gFg',
   greenn_ids_mensal: 'ymvygec, 502314, tYgFTV',

@@ -42,7 +42,7 @@ function cta(label, cls = '') {
   return `<a class="lp-btn ${cls}" href="#planos">${ic('rocket', 22)}<span>${h(label)}</span>${ic('arrow', 20)}</a>`;
 }
 
-function landingPage({ csrf, daysToExam, checkout = {} }) {
+function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '' }) {
   const m = plans.mensal;
   const v = plans.vitalicio;
   const examIso = config.examDate;
@@ -52,7 +52,7 @@ function landingPage({ csrf, daysToExam, checkout = {} }) {
   const buy = (p, label, cls) => {
     const url = checkout[p.id];
     return /^https:\/\//.test(url || '')
-      ? `<a class="lp-btn block ${cls}" href="${h(url)}" data-checkout>${ic('lock', 20)}<span>${h(label)}</span></a>`
+      ? `<a class="lp-btn block ${cls}" href="${h(url)}" data-checkout data-plan="${p.id}" data-value="${p.price}">${ic('lock', 20)}<span>${h(label)}</span></a>`
       : `<form method="post" action="/checkout">${csrfField(csrf)}<input type="hidden" name="plan" value="${p.id}"><button class="lp-btn block ${cls}" type="submit">${ic('lock', 20)}<span>${h(label)}</span></button></form>`;
   };
   const wins = [
@@ -243,7 +243,18 @@ function landingPage({ csrf, daysToExam, checkout = {} }) {
   q.forEach(function(val,k){if(/^(utm_|src$|sck$|fbclid$|gclid$)/.test(k))keep.set(k,val)});
   if([].concat(Array.from(keep.keys())).length){document.querySelectorAll('[data-checkout]').forEach(function(a){var u=new URL(a.href);keep.forEach(function(val,k){u.searchParams.set(k,val)});a.href=u.toString()})}
 })();
-</script>`;
+</script>
+${pixelId ? `<script>
+!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','${pixelId}');fbq('track','PageView');
+(function(){
+  var seen=false,of=document.getElementById('planos');
+  if(of&&'IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting&&!seen){seen=true;fbq('track','ViewContent',{content_name:'Oferta Operação Aprovação',currency:'BRL',value:${v.price}})}},{threshold:.3}).observe(of)}
+  document.querySelectorAll('[data-checkout]').forEach(function(a){a.addEventListener('click',function(){
+    fbq('track','InitiateCheckout',{content_name:a.getAttribute('data-plan')==='vitalicio'?'Acesso vitalício':'Acesso 30 dias',content_ids:[a.getAttribute('data-plan')],currency:'BRL',value:Number(a.getAttribute('data-value'))});
+  })});
+})();
+</script><noscript><img height="1" width="1" style="display:none" alt="" src="https://www.facebook.com/tr?id=${pixelId}&ev=PageView&noscript=1"></noscript>` : ''}`;
 }
 
 module.exports = { landingPage };

@@ -45,8 +45,9 @@ function plansHtml(csrf, loggedIn) {
 
 async function landing(ctx) {
   const checkout = { mensal: await settings.get('greenn_checkout_mensal'), vitalicio: await settings.get('greenn_checkout_vitalicio') };
+  const pixelId = String(await settings.get('meta_pixel_id')).replace(/\D/g, '');
   return `${head('Preparação para a Polícia Penal PE', ctx.csrf)}
-<body class="lp">${landingPage({ csrf: ctx.csrf, loggedIn: Boolean(ctx.user), daysToExam: daysToExam(), checkout })}</body></html>`;
+<body class="lp">${landingPage({ csrf: ctx.csrf, loggedIn: Boolean(ctx.user), daysToExam: daysToExam(), checkout, pixelId })}</body></html>`;
 }
 
 // Teste grátis: até 10 questões, uma por disciplina em rodízio.
@@ -474,6 +475,7 @@ module.exports = function (route) {
         body: `<main class="wrap narrow prose"><a href="/" class="brand-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="180" height="68"></a><h1>Política de privacidade</h1>
         <p><strong>Versão inicial, a ser revisada antes do lançamento.</strong></p>
         <p>Coletamos nome, e-mail e seus dados de estudo (respostas, horários e preferências) para montar seu plano e mostrar seu desempenho. Dados de cartão são tratados apenas pela plataforma de pagamento (Greenn ou Mercado Pago) e nunca passam pelos nossos servidores.</p>
+        <p>Nossa página de vendas usa o Pixel do Meta (Facebook e Instagram) para medir visitas e cliques nos anúncios. Ele usa cookies do seu navegador. Você pode limitar esse uso nas configurações de anúncios da sua conta Meta ou bloqueando cookies de terceiros.</p>
         <p>Trechos das suas respostas podem ser enviados a um provedor de IA apenas para gerar explicações, sem seu nome ou e-mail.</p>
         <p>Você pode pedir a exclusão da sua conta e dos seus dados a qualquer momento pelo e-mail de contato.</p></main>`,
       })

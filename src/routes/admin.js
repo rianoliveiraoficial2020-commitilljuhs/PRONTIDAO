@@ -405,6 +405,12 @@ module.exports = function (route) {
         <p class="tiny muted">Com o link preenchido, os botões de compra do site levam direto ao checkout da Greenn. Vazio, continua no Mercado Pago.</p>
         <button class="btn btn-primary" type="submit">Salvar</button>
       </form>
+      <form method="post" action="/admin/pixel" class="card form">${csrfField(ctx.csrf)}
+        <h2>4. Pixel do Meta</h2>
+        <p class="tiny muted">ID do Pixel (só números), no Gerenciador de Eventos. A página de vendas envia PageView, ViewContent (quando a oferta aparece) e InitiateCheckout (clique no botão de compra). A compra (Purchase) é registrada pela Greenn: configure o mesmo Pixel no produto, na Greenn.</p>
+        <label>ID do Pixel<input name="meta_pixel_id" inputmode="numeric" value="${h(await settings.get('meta_pixel_id'))}"></label>
+        <button class="btn btn-primary" type="submit">Salvar pixel</button>
+      </form>
       <section class="card"><h2>Últimos avisos recebidos</h2>
         ${rows ? `<div class="table-wrap"><table class="table"><thead><tr><th>Quando</th><th>Status</th><th>E-mail</th><th>Pedido</th><th>Plano</th><th>Resultado</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">Nenhum aviso ainda. Use o botão de teste do webhook na Greenn para conferir.</p>'}
       </section>`);
@@ -417,6 +423,12 @@ module.exports = function (route) {
       const u = String(ctx.body[k] || '').trim().slice(0, 500);
       await settings.set(k, /^https:\/\//.test(u) ? u : '');
     }
+    redirect(ctx.res, '/admin/greenn?ok=1');
+  });
+
+  route('POST', '/admin/pixel', async (ctx) => {
+    if (!guard(ctx)) return;
+    await settings.set('meta_pixel_id', String(ctx.body.meta_pixel_id || '').replace(/\D/g, '').slice(0, 20));
     redirect(ctx.res, '/admin/greenn?ok=1');
   });
 
