@@ -127,6 +127,16 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   </div>
 </header>
 
+<section class="lp-dark lp-tour" id="por-dentro">
+  <div class="lp-wrap">
+    <span class="lp-kicker">VEJA POR DENTRO</span>
+    <h2 class="lp-center">O app que diz <em>o que estudar hoje</em></h2>
+    <div class="lp-video"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted playsinline loop preload="none" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video><button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
+    <p class="lp-center lp-tiny lp-video-note">40 segundos · imagens reais do app</p>
+    <div class="lp-center lp-mt">${cta('Quero começar agora')}</div>
+  </div>
+</section>
+
 <section class="lp-dark lp-dark2 lp-tight">
   <div class="lp-wrap">
     <span class="lp-kicker">O QUE ESTÁ EM JOGO</span>
@@ -235,6 +245,14 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     var tick=function(){var s=Math.floor(Math.max(0,t-Date.now())/1000);var v={d:Math.floor(s/86400),h:p(Math.floor(s%86400/3600)),m:p(Math.floor(s%3600/60)),s:p(s%60)};
       el.forEach(function(c){c.querySelectorAll('[data-cd]').forEach(function(b){b.textContent=v[b.getAttribute('data-cd')]})})};
     tick();setInterval(tick,1000);}
+  // vídeo do app: só baixa quando chega perto da tela; toca sem som e pausa fora dela
+  var tv=document.querySelector('.lp-video video'),tb=document.querySelector('.lp-video-btn');
+  if(tv){var load=function(){if(!tv.src){tv.src=tv.getAttribute('data-src')}};
+    var play=function(){load();var pr=tv.play();if(pr&&pr.catch)pr.catch(function(){});};
+    tv.addEventListener('playing',function(){tv.parentNode.classList.add('on')});
+    tv.addEventListener('pause',function(){tv.parentNode.classList.remove('on')});
+    tv.parentNode.addEventListener('click',function(){if(tv.paused)play();else tv.pause()});
+    if('IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting)play();else if(!tv.paused)tv.pause()},{threshold:.35,rootMargin:'200px 0px 0px 0px'}).observe(tv)}else{play()}}
   // esconde a barra fixa quando a oferta está na tela
   var st=document.getElementById('lp-sticky'),of=document.getElementById('planos');
   if(st&&of&&'IntersectionObserver' in window){new IntersectionObserver(function(e){st.classList.toggle('hide',e[0].isIntersecting)},{threshold:.15}).observe(of)}
