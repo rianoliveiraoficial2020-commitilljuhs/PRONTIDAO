@@ -6,6 +6,7 @@ const db = require('../db');
 
 const DEFAULTS = {
   meta_pixel_id: '2163809127866001',
+  utmify_pixel_id: '6b1071cb7fb402290400d865',
   // Produto "Operação aprovação Vit" na Greenn: id público, id da oferta e hash da oferta.
   greenn_ids_vitalicio: 'a65amjd, 502313, 5V5gFg',
   greenn_ids_mensal: 'ymvygec, 502314, tYgFTV',

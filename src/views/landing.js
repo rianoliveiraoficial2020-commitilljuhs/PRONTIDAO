@@ -42,7 +42,7 @@ function cta(label, cls = '') {
   return `<a class="lp-btn ${cls}" href="#planos">${ic('rocket', 22)}<span>${h(label)}</span>${ic('arrow', 20)}</a>`;
 }
 
-function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '' }) {
+function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId = '' }) {
   const m = plans.mensal;
   const v = plans.vitalicio;
   const examIso = config.examDate;
@@ -244,7 +244,15 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '' }) {
   if([].concat(Array.from(keep.keys())).length){document.querySelectorAll('[data-checkout]').forEach(function(a){var u=new URL(a.href);keep.forEach(function(val,k){u.searchParams.set(k,val)});a.href=u.toString()})}
 })();
 </script>
-${pixelId ? `<script>
+${utmifyId ? `<script>
+  window.pixelId = "${utmifyId}";
+  var a = document.createElement("script");
+  a.setAttribute("async", "");
+  a.setAttribute("defer", "");
+  a.setAttribute("src", "https://cdn.utmify.com.br/scripts/pixel/pixel.js");
+  document.head.appendChild(a);
+</script>
+<script src="https://cdn.utmify.com.br/scripts/utms/latest.js" data-utmify-prevent-xcod-sck data-utmify-prevent-subids async defer></script>` : pixelId ? `<script>
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
 fbq('init','${pixelId}');fbq('track','PageView');
 (function(){

@@ -409,6 +409,7 @@ module.exports = function (route) {
         <h2>4. Pixel do Meta</h2>
         <p class="tiny muted">ID do Pixel (só números), no Gerenciador de Eventos. A página de vendas envia PageView, ViewContent (quando a oferta aparece) e InitiateCheckout (clique no botão de compra). A compra (Purchase) é registrada pela Greenn: configure o mesmo Pixel no produto, na Greenn.</p>
         <label>ID do Pixel<input name="meta_pixel_id" inputmode="numeric" value="${h(await settings.get('meta_pixel_id'))}"></label>
+        <label>ID do pixel na UTMify (se preenchido, a página usa o pixel da UTMify no lugar do Pixel direto)<input name="utmify_pixel_id" value="${h(await settings.get('utmify_pixel_id'))}"></label>
         <button class="btn btn-primary" type="submit">Salvar pixel</button>
       </form>
       <section class="card"><h2>Últimos avisos recebidos</h2>
@@ -429,6 +430,7 @@ module.exports = function (route) {
   route('POST', '/admin/pixel', async (ctx) => {
     if (!guard(ctx)) return;
     await settings.set('meta_pixel_id', String(ctx.body.meta_pixel_id || '').replace(/\D/g, '').slice(0, 20));
+    await settings.set('utmify_pixel_id', String(ctx.body.utmify_pixel_id || '').replace(/[^a-f0-9]/gi, '').slice(0, 40));
     redirect(ctx.res, '/admin/greenn?ok=1');
   });
 
