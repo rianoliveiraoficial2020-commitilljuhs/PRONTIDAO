@@ -62,7 +62,7 @@ function landingPage({ csrf, loggedIn, daysToExam }) {
 <header class="lp-hero">
   <div class="lp-wrap">
     <nav class="lp-nav">
-      <a href="/" class="lp-logo">${EMBLEM}<span><small>OPERAÇÃO</small><strong>APROVAÇÃO</strong></span></a>
+      <a href="/" class="lp-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="220" height="83"></a>
       <div class="lp-nav-r"><span class="lp-secure">${ic('lock', 16)} Compra 100% segura</span><a href="/entrar" class="lp-login">Entrar</a></div>
     </nav>
     <div class="lp-hero-grid">
@@ -226,7 +226,7 @@ function landingPage({ csrf, loggedIn, daysToExam }) {
     <p>A Polícia Penal de Pernambuco exige preparação, disciplina e dedicação. <strong>E você não precisa continuar fazendo tudo sozinho.</strong></p>
     ${cta('Começar meu teste gratuito', '/teste-gratis', 'lp-btn-xl')}
     <p class="lp-small light">Faça suas primeiras 10 questões e conheça a plataforma.</p>
-    <p class="lp-motto"><strong>OPERAÇÃO APROVAÇÃO</strong><br>Sua missão é estudar. Sua meta é conquistar a vaga.</p>
+    <p class="lp-motto"><img src="/static/logo.png" alt="Operação Aprovação" width="300" height="113" loading="lazy"><br>Sua missão é estudar. Sua meta é conquistar a vaga.</p>
   </div>
 </section>
 

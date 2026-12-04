@@ -47,12 +47,12 @@ function head(title, csrf) {
 <meta name="theme-color" content="#13213D">
 <meta name="csrf" content="${h(csrf || '')}">
 <link rel="manifest" href="/static/manifest.webmanifest">
-<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/static/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="/static/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css?v=5">
+<link rel="stylesheet" href="/static/app.css?v=6">
 <script src="/static/app.js?v=4" defer></script>
 </head>`;
 }
@@ -68,7 +68,7 @@ function publicPage({ title, body, csrf }) {
 ${body}
 <footer class="site-footer">
   <div class="wrap">
-    <span class="brand-sm">OPERAÇÃO APROVAÇÃO</span>
+    <img src="/static/logo.png" alt="Operação Aprovação" width="150" height="56" class="footer-logo">
     <span>Preparação para a ${h(config.examName)}. Não somos ligados à banca nem ao governo do estado.</span>
     <nav><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a> · <a href="/entrar">Entrar</a></nav>
   </div>
@@ -110,7 +110,7 @@ function appPage({ title, body, csrf, active, user, header }) {
 <body class="app">
 <div class="shell">
   <aside class="sidebar" aria-label="Menu">
-    <a href="/app" class="brand">OPERAÇÃO APROVAÇÃO</a>
+    <a href="/app" class="brand side-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="200" height="75"></a>
     <nav>${side}</nav>
     <form method="post" action="/sair" class="logout"><input type="hidden" name="_csrf" value="${h(csrf)}"><button type="submit" class="link-btn">Sair</button></form>
   </aside>
