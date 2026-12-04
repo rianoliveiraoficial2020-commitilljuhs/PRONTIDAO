@@ -15,6 +15,7 @@ const I = {
   x: '<path d="M6 6l12 12M18 6L6 18"/>',
   check: '<path d="M5 12l5 5L20 7"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  sound: '<path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/>',
   gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M5 12v9h14v-9M12 8C10 4 6 4 6 6.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   card: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>',
@@ -37,6 +38,9 @@ const EMBLEM = `<svg class="lp-emblem" viewBox="0 0 64 64" aria-hidden="true"><c
 function money(v) {
   return v.toFixed(2).replace('.', ',');
 }
+
+// Quando o vídeo ganhar narração (trilha de áudio), troque para true: aparece o botão "Toque para ouvir".
+const TOUR_AUDIO = false;
 
 function cta(label, cls = '') {
   return `<a class="lp-btn ${cls}" href="#planos">${ic('rocket', 22)}<span>${h(label)}</span>${ic('arrow', 20)}</a>`;
@@ -102,41 +106,23 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       <a href="/" class="lp-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="220" height="83"></a>
       <div class="lp-nav-r"><a href="#planos" class="lp-nav-cta">Ver planos</a><a href="/entrar" class="lp-login">Entrar</a></div>
     </nav>
-    <div class="lp-hero-grid">
-      <div>
+    <div class="lp-vsl">
+      <div class="lp-vsl-text">
         <span class="lp-seal">POLÍCIA PENAL PE · 700 VAGAS · BANCA CEBRASPE</span>
-        <h1>Seu nome na lista da <em>Polícia Penal PE</em> começa com um plano.</h1>
-        <p class="lp-lead">Estude pelo celular, no tempo que você tem, com <strong>missão diária, questões comentadas e resumos das 11 disciplinas</strong>. O app diz o que fazer hoje. Você só executa.</p>
-        ${cd}
+        <h1>O app que diz o que estudar hoje para a <em>Polícia Penal PE</em></h1>
+      </div>
+      <div class="lp-vsl-video">
+        <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted playsinline loop preload="none" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
+        <p class="lp-tiny lp-video-note">40 segundos · imagens reais do app</p>
+      </div>
+      <div class="lp-vsl-cta">
         ${cta('Quero começar agora', 'lp-btn-xl')}
         <p class="lp-micro">${ic('shield', 16)} Vitalício em 12x de R$ 9,97 · menos de R$ 1 por dia · Garantia de 7 dias</p>
         <a class="lp-trial" href="/teste-gratis">ou faça um teste grátis agora, sem cadastro ${ic('arrow', 16)}</a>
       </div>
-      <div class="lp-preview" aria-hidden="true">
-        <div class="lp-phone">
-          <div class="lp-phone-top"><span>Olá, futuro policial penal</span><b>${daysToExam} dias até a prova</b></div>
-          <div class="lp-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="32" fill="none" stroke="#E6EAF2" stroke-width="9"/><circle cx="40" cy="40" r="32" fill="none" stroke="#1E8E5A" stroke-width="9" stroke-linecap="round" stroke-dasharray="100 201" transform="rotate(-90 40 40)" class="lp-ring-anim"/></svg><span>2/4</span></div>
-          <p class="lp-ph-title">Missão de hoje</p>
-          <div class="lp-ph-item done">${ic('check', 16)} 20 questões de Execução Penal</div>
-          <div class="lp-ph-item done">${ic('check', 16)} Resumo: faltas graves e RDD</div>
-          <div class="lp-ph-item">Refazer erros de Constitucional</div>
-          <div class="lp-ph-item">Simulado rápido de Direito Penal</div>
-        </div>
-        <div class="lp-float">${ic('star', 22)}<span><b>+10 XP</b> por acerto. Sua patente sobe junto com sua nota.</span></div>
-      </div>
     </div>
   </div>
 </header>
-
-<section class="lp-dark lp-tour" id="por-dentro">
-  <div class="lp-wrap">
-    <span class="lp-kicker">VEJA POR DENTRO</span>
-    <h2 class="lp-center">O app que diz <em>o que estudar hoje</em></h2>
-    <div class="lp-video"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted playsinline loop preload="none" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video><button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
-    <p class="lp-center lp-tiny lp-video-note">40 segundos · imagens reais do app</p>
-    <div class="lp-center lp-mt">${cta('Quero começar agora')}</div>
-  </div>
-</section>
 
 <section class="lp-dark lp-dark2 lp-tight">
   <div class="lp-wrap">
@@ -252,6 +238,9 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     var play=function(){load();var pr=tv.play();if(pr&&pr.catch)pr.catch(function(){});};
     tv.addEventListener('playing',function(){tv.parentNode.classList.add('on')});
     tv.addEventListener('pause',function(){tv.parentNode.classList.remove('on')});
+    var sb=document.querySelector('.lp-sound-btn');
+    if(sb)sb.addEventListener('click',function(ev){ev.stopPropagation();load();tv.muted=false;tv.loop=false;tv.currentTime=0;play();tv.parentNode.classList.add('sound-on')});
+    tv.addEventListener('ended',function(){tv.muted=true;tv.loop=true;tv.parentNode.classList.remove('sound-on');play()});
     tv.parentNode.addEventListener('click',function(){if(tv.paused)play();else tv.pause()});
     if('IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting)play();else if(!tv.paused)tv.pause()},{threshold:.35,rootMargin:'200px 0px 0px 0px'}).observe(tv)}else{play()}}
   // esconde a barra fixa quando a oferta está na tela
