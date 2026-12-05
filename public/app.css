@@ -786,3 +786,12 @@ a.lp-btn.block{display:flex}
 .lp-motto img{width:150px}
 .lp-final{padding-bottom:40px}
 @media (min-width:760px){.lp-vsl .lp-video{width:300px}.lp-motto img{width:200px}}
+/* passo a passo compacto + autor em uma linha */
+.lp-flow{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.lp-flow li{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;background:rgba(255,255,255,.05);border:1px solid rgba(232,199,102,.2);border-radius:14px;padding:12px 6px;font-size:13px;color:#D7DEEA;line-height:1.3}
+.lp-flow b{width:30px;height:30px;border-radius:50%;background:#F2C94C;color:#0A1020;display:grid;place-items:center;font-weight:800}
+.lp-flow strong{color:#fff}
+.lp-by{display:flex;gap:12px;align-items:flex-start;margin:18px auto 0;max-width:640px;color:#AEB9CF;font-size:14px;line-height:1.5}
+.lp-by img{border-radius:12px;flex:none}.lp-by p{margin:0}.lp-by b{color:#fff}
+/* celular: botão de compra antes do vídeo, na primeira tela */
+@media (max-width:859px){.lp-vsl-cta{order:2}.lp-vsl-video{order:3}.lp-vsl-text{order:1}}

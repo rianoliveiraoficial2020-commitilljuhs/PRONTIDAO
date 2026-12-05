@@ -177,35 +177,15 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       <div><b>10</b><span>pontos de redação: tema da semana e correção com nota</span></div>
       <div><b>TAF</b><span>registro de treinos e metas para o teste físico</span></div>
     </div>
-    <p class="lp-center lp-sub">Plataforma nova, criada para o concurso de ${examBr}. Por isso a garantia é de 30 dias: você testa tudo com calma e só fica se fizer sentido.</p>
-  </div>
-</section>
-
-<section class="lp-light">
-  <div class="lp-wrap lp-about">
-    <div class="lp-about-mark"><img src="/static/icon-192.png" alt="" width="96" height="96" loading="lazy"></div>
-    <div>
-      <span class="lp-kicker dark">QUEM ESTÁ POR TRÁS</span>
-      <h2>Um projeto independente, feito para uma prova só</h2>
-      <p>A Operação Aprovação foi criada por <b>Rian Oliveira</b> para resolver o problema que mais derruba candidato: estudar muito sem saber se está estudando o que cai. Em vez de mais um curso genérico, um app que organiza a sua preparação para a Polícia Penal PE até ${examBr}.</p>
-      <ul class="lp-promise">
-        <li>${ic('book', 18)}Conteúdo escrito a partir da lei e das disciplinas do edital</li>
-        <li>${ic('bolt', 18)}Atualizações e conteúdo novo até a data da prova</li>
-        <li>${ic('chat', 18)}Contato direto pela Comunidade de alunos</li>
-      </ul>
-    </div>
-  </div>
-</section>
-
-<section class="lp-dark">
-  <div class="lp-wrap">
-    <span class="lp-kicker">COMO FUNCIONA</span>
-    <h2 class="lp-center">Em 3 passos você já está estudando</h2>
-    <ol class="lp-steps lp-steps3">
-      <li><b>01</b><h3>Faça o diagnóstico</h3><p>Questões de todas as disciplinas mostram onde você está perdendo pontos.</p></li>
-      <li><b>02</b><h3>Receba seu plano</h3><p>Montado pela sua rotina até ${examBr}, priorizando o que mais pesa.</p></li>
-      <li><b>03</b><h3>Cumpra a missão do dia</h3><p>Resumo, questões, revisão e simulado. Todo dia, sem pensar no que fazer.</p></li>
+    <ol class="lp-flow" aria-label="Como funciona">
+      <li><b>1</b><span>Faça o <strong>diagnóstico</strong></span></li>
+      <li><b>2</b><span>Receba seu <strong>plano</strong> até ${examBr}</span></li>
+      <li><b>3</b><span>Cumpra a <strong>missão do dia</strong></span></li>
     </ol>
+    <div class="lp-by">
+      <img src="/static/icon-192.png" alt="" width="48" height="48" loading="lazy">
+      <p>Projeto independente criado por <b>Rian Oliveira</b> para uma prova só, com conteúdo feito a partir da lei e do edital e atualizações até a data da prova. Plataforma nova: por isso a garantia é de 30 dias, para você testar com calma.</p>
+    </div>
     <div class="lp-center lp-mt">${cta('Ver planos e bônus')}</div>
   </div>
 </section>
