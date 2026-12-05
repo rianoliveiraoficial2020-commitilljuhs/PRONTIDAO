@@ -122,7 +122,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
         </ul>
       </div>
       <div class="lp-vsl-video">
-        <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted autoplay playsinline loop preload="auto" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? '<audio class="lp-narr" src="/media/narracao-tour.mp3" preload="none"></audio>' : ''}${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
+        <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted autoplay playsinline loop preload="auto" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? '<audio class="lp-narr" src="/media/narracao-tour.mp3" preload="auto"></audio>' : ''}${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
         <p class="lp-tiny lp-video-note">40 segundos · imagens reais do app</p>
       </div>
       <div class="lp-vsl-cta">
@@ -296,16 +296,24 @@ ${whatsapp ? `<a class="lp-wa" href="${wa}" target="_blank" rel="noopener" data-
     var play=function(){load();var pr=tv.play();if(pr&&pr.catch)pr.catch(function(){});};
     tv.addEventListener('playing',function(){tv.parentNode.classList.add('on')});
     tv.addEventListener('pause',function(){tv.parentNode.classList.remove('on')});
-    var sb=document.querySelector('.lp-sound-btn'),na=document.querySelector('.lp-narr'),box=tv.parentNode,narr=false;
+    var skipClick=false,sb=document.querySelector('.lp-sound-btn'),na=document.querySelector('.lp-narr'),box=tv.parentNode,narr=false;
     if(sb&&na){
-      sb.addEventListener('click',function(ev){ev.stopPropagation();load();narr=true;tv.loop=false;tv.pause();tv.currentTime=0;na.currentTime=0;
-        var pa=na.play();if(pa&&pa.catch)pa.catch(function(){});play();box.classList.add('sound-on')});
+      // começa a narração do início, com o vídeo sincronizado
+      var startNarr=function(){load();narr=true;tv.loop=false;tv.pause();tv.currentTime=0;na.currentTime=0;box.classList.add('sound-on');
+        var pa=na.play();play();return pa&&pa.then?pa:Promise.resolve()};
+      var stopNarr=function(){narr=false;box.classList.remove('sound-on');tv.loop=true;play()};
+      sb.addEventListener('click',function(ev){ev.stopPropagation();startNarr().catch(stopNarr)});
+      // tenta tocar com som assim que a página abre; o navegador só deixa se a pessoa já interagiu com o site.
+      // Se bloquear, o som começa no primeiro toque em qualquer lugar da página.
+      var evs=['pointerdown','touchend','keydown'];
+      var onFirst=function(e){if(box.contains(e.target))skipClick=true;evs.forEach(function(e){document.removeEventListener(e,onFirst,true)});if(!narr)startNarr().catch(stopNarr)};
+      startNarr().catch(function(){stopNarr();evs.forEach(function(e){document.addEventListener(e,onFirst,true)})});
       na.addEventListener('timeupdate',function(){if(narr&&Math.abs(tv.currentTime-na.currentTime)>0.3)tv.currentTime=na.currentTime});
       na.addEventListener('ended',function(){narr=false;box.classList.remove('sound-on');tv.loop=true;tv.currentTime=0;play()});
     }
-    box.addEventListener('click',function(){if(tv.paused){play();if(narr)na.play()}else{tv.pause();if(narr)na.pause()}});
+    box.addEventListener('click',function(){if(skipClick){skipClick=false;return}if(tv.paused){play();if(narr)na.play()}else{tv.pause();if(narr)na.pause()}});
     if(tv.closest('.lp-vsl'))play();
-    if('IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting)play();else if(!tv.paused){tv.pause();if(narr)na.pause()}},{threshold:.35,rootMargin:'200px 0px 0px 0px'}).observe(tv)}else{play()}}
+    if('IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting){play();if(narr)na.play()}else if(!tv.paused){tv.pause();if(narr)na.pause()}},{threshold:.35,rootMargin:'200px 0px 0px 0px'}).observe(tv)}else{play()}}
   // repassa as UTMs do anúncio para o checkout da Greenn (só sem UTMify: o script dela faz isso
   // e acrescenta o identificador do visitante, que não pode ser sobrescrito)
   if(${utmifyId ? 'true' : 'false'})return;
