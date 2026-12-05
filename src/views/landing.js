@@ -92,6 +92,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   ];
   const faq = [
     ['Serve para quem está começando do zero?', 'Sim. O diagnóstico mede seu nível em cada disciplina e o plano começa pela base. Quem já estuda usa o diagnóstico para focar só no que ainda erra.'],
+    ['Preciso baixar algum aplicativo?', 'Não. O app abre direto no navegador do celular (Android ou iPhone), sem ocupar memória. Se quiser, você coloca o ícone na tela inicial e ele abre como um aplicativo. Também funciona no computador.'],
     ['Trabalho o dia todo. Consigo usar?', 'Sim. Você informa quantas horas e quantos dias por semana tem, e o plano se ajusta. Tudo funciona no celular, então dá para estudar no intervalo, no ônibus ou à noite.'],
     ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), você é levado à página de acesso: informa o e-mail e o CPF da compra, cria sua senha e já entra no app.'],
     ['Qual plano escolher?', `O mensal é uma assinatura de R$ ${money(m.price)} por mês, que você cancela quando quiser. O vitalício é pagamento único: vale até a prova de ${examBr} e para os próximos concursos, e sai mais barato se você vai estudar por mais de 3 meses.`],
@@ -205,6 +206,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       <li><b>02</b><h3>Receba seu plano</h3><p>Montado pela sua rotina até ${examBr}, priorizando o que mais pesa.</p></li>
       <li><b>03</b><h3>Cumpra a missão do dia</h3><p>Resumo, questões, revisão e simulado. Todo dia, sem pensar no que fazer.</p></li>
     </ol>
+    <div class="lp-center lp-mt">${cta('Ver planos e bônus')}</div>
   </div>
 </section>
 
@@ -248,6 +250,7 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
           <p class="lp-once">ou <b>R$ ${money(v.price)} à vista</b> no Pix<br><span class="lp-tiny">Parcelado no cartão, com juros da operadora. Valor final no checkout.</span></p>
           ${perDay && perDay < 5 ? `<p class="lp-perday">Dá <b>R$ ${money(perDay)} por dia</b> até a prova</p>` : ''}
           ${buy(v, 'Garantir meu acesso + 3 bônus', '')}
+          <p class="lp-paysafe">${ic('lock', 14)} Pagamento seguro pela Greenn · Pix ou cartão · acesso na hora</p>
         </div>
         <div class="lp-plan">
           <h3>Plano mensal</h3>
@@ -294,8 +297,7 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
 </section>
 
 ${whatsapp ? `<a class="lp-wa" href="${wa}" target="_blank" rel="noopener" data-wa aria-label="Tirar dúvida no WhatsApp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
-` : ''}<div class="lp-sticky" id="lp-sticky"><a href="#planos">${ic('rocket', 20)} Vitalício + 3 bônus · 12x R$ 9,97</a></div>
-
+` : ''}
 <footer class="lp-footer"><div class="lp-wrap">
   <span>OPERAÇÃO APROVAÇÃO · Preparação para a ${h(config.examName)}. Não temos vínculo com a banca organizadora nem com o governo do estado. A aprovação depende do desempenho de cada candidato.</span>
   <nav><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a> · <a href="/entrar">Entrar</a></nav>
@@ -324,9 +326,6 @@ ${whatsapp ? `<a class="lp-wa" href="${wa}" target="_blank" rel="noopener" data-
     box.addEventListener('click',function(){if(tv.paused){play();if(narr)na.play()}else{tv.pause();if(narr)na.pause()}});
     if(tv.closest('.lp-vsl'))play();
     if('IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting)play();else if(!tv.paused){tv.pause();if(narr)na.pause()}},{threshold:.35,rootMargin:'200px 0px 0px 0px'}).observe(tv)}else{play()}}
-  // esconde a barra fixa quando a oferta está na tela
-  var st=document.getElementById('lp-sticky'),of=document.getElementById('planos');
-  if(st&&of&&'IntersectionObserver' in window){new IntersectionObserver(function(e){st.classList.toggle('hide',e[0].isIntersecting)},{threshold:.15}).observe(of)}
   // repassa as UTMs do anúncio para o checkout da Greenn (só sem UTMify: o script dela faz isso
   // e acrescenta o identificador do visitante, que não pode ser sobrescrito)
   if(${utmifyId ? 'true' : 'false'})return;
