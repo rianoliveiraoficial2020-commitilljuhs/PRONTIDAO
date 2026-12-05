@@ -279,6 +279,11 @@ async function seedBase() {
   await db.run("UPDATE settings SET v = ? WHERE k = 'meta_pixel_id' AND (v IS NULL OR v = '')", ['2163809127866001']);
   await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_checkout_mensal' AND (v IS NULL OR v = '' OR v LIKE '%ymvygec%')", ['https://payfast.greenn.com.br/z4at92r']);
   await db.run("UPDATE settings SET v = ? WHERE k = 'greenn_checkout_vitalicio' AND (v IS NULL OR v = '')", ['https://payfast.greenn.com.br/a65amjd']);
+  // WhatsApp de atendimento: preenche uma vez se ainda estiver vazio (depois vale o que for salvo no painel)
+  if (!(await db.get("SELECT v FROM settings WHERE k = 'wa_init'"))) {
+    await db.run("UPDATE settings SET v = ? WHERE k = 'support_whatsapp' AND (v IS NULL OR v = '')", ['5555992188685']);
+    await db.insert('settings', { k: 'wa_init', v: '1' });
+  }
   // nome da marca mudou: atualiza a origem das questões já gravadas
   await db.run("UPDATE questions SET source = REPLACE(source, 'Prontidão', 'Operação Aprovação') WHERE source LIKE ?", ['%Prontid%']);
   await seedCards();
