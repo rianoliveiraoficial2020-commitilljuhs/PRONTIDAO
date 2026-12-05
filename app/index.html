@@ -489,7 +489,7 @@ const V=[
 /* ---------- Motor dos vídeos ---------- */
 /* Narração gravada (ElevenLabs): quando os arquivos audio/v1-0.mp3, audio/v1-1.mp3... forem adicionados,
    informe aqui quantas cenas de cada vídeo têm áudio. Ex.: const REC={v1:9,v2:8}. */
-const REC={};
+const REC={v2:8,v3:6,v4:8,v5:8};
 let VT=[],VS=0,VP={v:null,i:0,on:false,rate:1},voices=[],metroT=null,recAudio=null;
 function at(ms,f){const s=VS;VT.push(setTimeout(()=>{if(s===VS)f()},ms))}
 function stopV(){VS++;VT.forEach(clearTimeout);VT=[];clearTimeout(metroT);try{speechSynthesis.cancel()}catch(e){};if(recAudio){recAudio.pause();recAudio=null}talk(0)}
