@@ -48,6 +48,7 @@ function cta(label, cls = '') {
 
 function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId = '' }) {
   const TOUR_AUDIO = Boolean(media.mediaPath('narracao-tour.mp3'));
+  daysToExam = Math.max(0, Math.floor((Date.parse(`${config.examDate}T00:00:00-03:00`) - Date.now()) / 86400000));
   const m = plans.mensal;
   const v = plans.vitalicio;
   const examIso = config.examDate;
@@ -97,7 +98,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     ['Como recebo os bônus?', 'No acesso vitalício, o Simulado 300 questões, os Mapas Mentais da Aprovação e a entrada na Comunidade de alunos são liberados junto com a sua compra, sem custo extra. O link da comunidade aparece dentro do app, no menu Mais. No plano mensal, o simulado e os mapas podem ser adicionados à parte no checkout.'],
     ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e acompanhamento diário para você estudar melhor do que a concorrência.'],
   ];
-  const cd = `<div class="lp-cd" data-exam="${h(examIso)}T08:00:00-03:00" aria-label="Contagem regressiva para a prova">
+  const cd = `<div class="lp-cd" data-exam="${h(examIso)}T00:00:00-03:00" aria-label="Contagem regressiva para a prova">
       <div><b data-cd="d">${daysToExam}</b><span>dias</span></div><div><b data-cd="h">--</b><span>horas</span></div><div><b data-cd="m">--</b><span>min</span></div><div><b data-cd="s">--</b><span>seg</span></div>
     </div>`;
   return `
@@ -111,14 +112,19 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     <div class="lp-vsl">
       <div class="lp-vsl-text">
         <span class="lp-seal">POLÍCIA PENAL PE · 700 VAGAS · BANCA CEBRASPE</span>
-        <h1>O app que diz o que estudar hoje para a <em>Polícia Penal PE</em></h1>
+        <h1>Faltam <em>${daysToExam} dias</em>. Estude só o que cai na prova da Polícia Penal PE, todo dia, pelo celular.</h1>
+        <ul class="lp-hero-bullets">
+          <li>${ic('target', 18)}Diagnóstico mostra onde você está perdendo pontos</li>
+          <li>${ic('calendar', 18)}Missão do dia pronta: você abre o app e executa</li>
+          <li>${ic('timer', 18)}Simulados no padrão Cebraspe e caderno de erros automático</li>
+        </ul>
       </div>
       <div class="lp-vsl-video">
         <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted autoplay playsinline loop preload="auto" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? '<audio class="lp-narr" src="/media/narracao-tour.mp3" preload="none"></audio>' : ''}${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
         <p class="lp-tiny lp-video-note">40 segundos · imagens reais do app</p>
       </div>
       <div class="lp-vsl-cta">
-        ${cta('Quero começar agora', 'lp-btn-xl')}
+        ${cta('Quero meu plano até a prova', 'lp-btn-xl')}
         <p class="lp-micro">${ic('shield', 16)} Vitalício em 12x de R$ 9,97 · 3 bônus inclusos · Garantia de 30 dias</p>
       </div>
     </div>
@@ -132,7 +138,8 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     <div class="lp-wins">
       ${wins.map(([i, t, d]) => `<div class="lp-win">${ic(i, 26)}<strong>${h(t)}</strong><span>${h(d)}</span></div>`).join('')}
     </div>
-    <p class="lp-center lp-sub">Mais de <b>R$ 73 mil</b> no primeiro ano, contando salário e 13º. Mas a vaga não fica com quem estuda mais horas. <b>Fica com quem estuda certo, todos os dias, até a prova.</b></p>
+    <div class="lp-compete"><b>~47</b><span>candidatos por vaga, se o concurso tiver os <b>33 mil inscritos</b> estimados no termo de referência do edital</span></div>
+    <p class="lp-center lp-sub">Mais de <b>R$ 73 mil</b> no primeiro ano, contando salário e 13º. Com essa concorrência, a vaga não fica com quem estuda mais horas. <b>Fica com quem estuda certo, todos os dias, até a prova.</b></p>
   </div>
 </section>
 
@@ -143,7 +150,32 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     <div class="lp-fixes">
       ${fixes.map(([i, t, d]) => `<div class="lp-fix"><span class="lp-fix-ic">${ic(i, 22)}</span><div><h3>${h(t)}</h3><p>${h(d)}</p></div></div>`).join('')}
     </div>
-    <div class="lp-center lp-mt">${cta('Quero estudar com direção')}</div>
+    <div class="lp-center lp-mt">${cta('Quero estudar só o que cai')}</div>
+  </div>
+</section>
+
+<section class="lp-light lp-light2">
+  <div class="lp-wrap">
+    <span class="lp-kicker dark">VEJA POR DENTRO</span>
+    <h2 class="lp-center">Telas reais do app que você vai usar</h2>
+    <div class="lp-shots">
+      ${[['home', 'Sua missão do dia, patente e progresso'], ['questao', 'Questões com gabarito comentado'], ['resumo', 'Resumos com o que mais cai destacado'], ['plano', 'Plano montado até o dia da prova']].map(([f, t]) => `<figure class="lp-shot"><img src="/static/shots/${f}.jpg" alt="${h(t)}" width="390" height="780" loading="lazy"><figcaption>${h(t)}</figcaption></figure>`).join('')}
+    </div>
+    <p class="lp-swipe">Arraste para o lado ${ic('arrow', 16)}</p>
+  </div>
+</section>
+
+<section class="lp-dark lp-dark2 lp-tight">
+  <div class="lp-wrap">
+    <span class="lp-kicker">FEITO SÓ PARA A POLÍCIA PENAL PE</span>
+    <h2 class="lp-center">Nada genérico. <em>Tudo pensado para esta prova.</em></h2>
+    <div class="lp-fit">
+      <div><b>11</b><span>disciplinas do edital, organizadas no seu plano</span></div>
+      <div><b>60</b><span>questões objetivas com 5 alternativas: o app treina nesse formato</span></div>
+      <div><b>10</b><span>pontos de redação: tema da semana e correção com nota</span></div>
+      <div><b>TAF</b><span>registro de treinos e metas para o teste físico</span></div>
+    </div>
+    <p class="lp-center lp-sub">Plataforma nova, criada para o concurso de ${examBr}. Por isso a garantia é de 30 dias: você testa tudo com calma e só fica se fizer sentido.</p>
   </div>
 </section>
 
@@ -183,7 +215,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
           <p class="lp-price"><small>R$</small>9,97</p>
           <p class="lp-once">ou <b>R$ ${money(v.price)} à vista</b> no Pix<br><span class="lp-tiny">Parcelado no cartão, com juros da operadora. Valor final no checkout.</span></p>
           ${perDay && perDay < 5 ? `<p class="lp-perday">Dá <b>R$ ${money(perDay)} por dia</b> até a prova</p>` : ''}
-          ${buy(v, 'Quero o vitalício com os bônus', '')}
+          ${buy(v, 'Garantir meu acesso + 3 bônus', '')}
         </div>
         <div class="lp-plan">
           <h3>Plano mensal</h3>
@@ -222,7 +254,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     <h2>Daqui a ${daysToExam} dias, a prova acontece <em>com ou sem você preparado.</em></h2>
     <p>O tempo vai passar de qualquer jeito. A diferença é começar hoje, com um plano.</p>
     ${cd}
-    ${cta('Garantir meu acesso agora', 'lp-btn-xl')}
+    ${cta('Garantir meu acesso + 3 bônus', 'lp-btn-xl')}
     <p class="lp-small light">Acesso imediato · 3 bônus no vitalício · Garantia de 30 dias</p>
     <p class="lp-motto"><img src="/static/logo.png" alt="Operação Aprovação" width="300" height="113" loading="lazy"><br>Sua missão é estudar. Sua meta é conquistar a vaga.</p>
   </div>
