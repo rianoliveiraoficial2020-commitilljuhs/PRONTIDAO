@@ -51,16 +51,6 @@ async function landing(ctx) {
 <body class="lp">${landingPage({ csrf: ctx.csrf, loggedIn: Boolean(ctx.user), daysToExam: daysToExam(), checkout, pixelId, utmifyId })}</body></html>`;
 }
 
-// Teste grátis: até 10 questões, uma por disciplina em rodízio.
-async function demoQuestions() {
-  const rows = await db.all("SELECT q.*, s.name AS subject_name, s.sort AS s_sort FROM questions q JOIN subjects s ON s.id = q.subject_id WHERE q.status = 'published' ORDER BY s.sort, q.created_at");
-  const by = {};
-  for (const r of rows) (by[r.subject_id] = by[r.subject_id] || []).push(r);
-  const lists = Object.values(by);
-  const out = [];
-  for (let i = 0; out.length < 10 && lists.some((l) => l[i]); i++) for (const l of lists) if (l[i] && out.length < 10) out.push(l[i]);
-  return out;
-}
 
 function authForm({ title, action, csrf, fields, submit, footer, message, kind }) {
   return publicPage({
@@ -89,42 +79,9 @@ function field(name, label, type = 'text', value = '', extra = '') {
 module.exports = function (route) {
   route('GET', '/', async (ctx) => html(ctx.res, await landing(ctx)));
 
-  route('GET', '/teste-gratis', async (ctx) => {
-    const qs = await demoQuestions();
-    const cards = qs
-      .map(
-        (q, i) => `
-      <article class="q-card demo-q" data-id="${h(q.id)}" ${i ? 'hidden' : ''}>
-        <div class="q-meta"><span class="tag">${h(q.subject_name)}</span><span class="muted">Questão ${i + 1} de ${qs.length}</span></div>
-        <p class="q-statement">${h(q.statement)}</p>
-        <div class="options">
-          ${JSON.parse(q.options).map((o, j) => `<button type="button" class="option" data-i="${j}"><span class="letter">${LETTERS[j]}</span><span>${h(o)}</span></button>`).join('')}
-        </div>
-        <div class="q-feedback" hidden></div>
-        <button type="button" class="btn btn-primary block demo-next" hidden>${i + 1 < qs.length ? 'Próxima questão' : 'Ver meu resultado'}</button>
-      </article>`
-      )
-      .join('');
-    const body = `<header class="topbar public-top"><a href="/" class="brand-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="180" height="68"></a><a href="/cadastro" class="btn btn-sm btn-primary">Criar conta</a></header>
-      <main class="wrap narrow demo" data-demo>
-        <h1 class="page-title">Teste grátis · ${qs.length} questões</h1>
-        <p class="muted">Responda e veja na hora o gabarito comentado. Ninguém vai ver seu resultado.</p>
-        ${cards}
-        <section class="demo-result card" hidden>
-          <h2>Você acertou <span data-score>0</span> de ${qs.length}</h2>
-          <p>Na plataforma, o diagnóstico completo mostra onde estão suas dificuldades e monta um plano até o dia da prova.</p>
-          <a class="btn btn-gold block" href="/cadastro">Criar minha conta</a>
-        </section>
-      </main>`;
-    html(ctx.res, publicPage({ title: 'Teste grátis', body, csrf: ctx.csrf }));
-  });
-
-  route('POST', '/api/demo/answer', async (ctx) => {
-    const q = await db.get("SELECT * FROM questions WHERE id = ? AND status = 'published'", [ctx.body.id]);
-    const chosen = Number(ctx.body.chosen);
-    if (!q || !(chosen >= 0 && chosen <= 4)) return json(ctx.res, { error: 'Questão inválida' }, 400);
-    json(ctx.res, { correct: q.correct, right: chosen === q.correct, explanation: q.explanation });
-  });
+  // O teste grátis foi retirado: o endereço antigo leva para os planos.
+  route('GET', '/teste-gratis', async (ctx) => redirect(ctx.res, '/#planos'));
+  route('POST', '/api/demo/answer', async (ctx) => json(ctx.res, { error: 'indisponível' }, 404), { noCsrf: true });
 
   route('GET', '/cadastro', async (ctx) => {
     if (ctx.user) return redirect(ctx.res, '/app');

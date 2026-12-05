@@ -119,7 +119,6 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       <div class="lp-vsl-cta">
         ${cta('Quero começar agora', 'lp-btn-xl')}
         <p class="lp-micro">${ic('shield', 16)} Vitalício em 12x de R$ 9,97 · menos de R$ 1 por dia · Garantia de 7 dias</p>
-        <a class="lp-trial" href="/teste-gratis">ou faça um teste grátis agora, sem cadastro ${ic('arrow', 16)}</a>
       </div>
     </div>
   </div>
