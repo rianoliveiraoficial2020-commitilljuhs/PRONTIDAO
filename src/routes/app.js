@@ -226,6 +226,7 @@ module.exports = function (route) {
     const sum = await progress.summary(ctx.user.id);
     const toasts = await celebrate(ctx, sum);
     const { list: badgeList } = await progress.badges(ctx.user.id, sum);
+    const feedbackCard = await require('./feedback').homeCard(ctx.user);
     const recent = badgeList.filter((b) => b.owned).sort((x, y) => y.at - x.at).slice(0, 4);
     const doneCount = items.filter((i) => i.done).length;
     const allDone = doneCount === items.length && items.length > 0;
@@ -271,6 +272,7 @@ module.exports = function (route) {
       body: `${toasts}
       ${expiring ? flash(`Seu acesso termina em ${brDate(stats.dayKey(Number(ent.ends_at)))}. Renove em Planos para não perder o ritmo.`, 'info') : ''}
       ${!diag ? `<a class="card cta-card rise" href="/app/diagnostico"><strong>Faça seu diagnóstico</strong><span>30 questões para descobrir seus pontos fracos e ajustar o plano.</span>${icon('arrow')}</a>` : ''}
+      ${feedbackCard}
       <div class="quick">${quick.map(([href, ic, t, sub, cls], i) => `<a class="quick-tile ${cls} rise" style="animation-delay:${i * 0.05}s" href="${href}"><span class="qi">${icon(ic, 24)}</span><strong>${t}</strong><span>${h(sub)}</span></a>`).join('')}</div>
       <section class="card stats-card rise">
         <svg width="76" height="76" viewBox="0 0 76 76" role="img" aria-label="${doneCount} de ${items.length} missões concluídas">

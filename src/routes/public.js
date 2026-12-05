@@ -47,8 +47,12 @@ async function landing(ctx) {
   const checkout = { mensal: await settings.get('greenn_checkout_mensal'), vitalicio: await settings.get('greenn_checkout_vitalicio') };
   const pixelId = String(await settings.get('meta_pixel_id')).replace(/\D/g, '');
   const utmifyId = String(await settings.get('utmify_pixel_id')).replace(/[^a-f0-9]/gi, '');
+  const fb = require('./feedback');
+  const testimonials = await fb.published(6);
+  const tstats = await fb.stats();
+  const whatsapp = String(await settings.get('support_whatsapp')).replace(/\D/g, '');
   return `${head('Preparação para a Polícia Penal PE', ctx.csrf)}
-<body class="lp">${landingPage({ csrf: ctx.csrf, loggedIn: Boolean(ctx.user), daysToExam: daysToExam(), checkout, pixelId, utmifyId })}</body></html>`;
+<body class="lp">${landingPage({ csrf: ctx.csrf, loggedIn: Boolean(ctx.user), daysToExam: daysToExam(), checkout, pixelId, utmifyId, testimonials, tstats, whatsapp })}</body></html>`;
 }
 
 

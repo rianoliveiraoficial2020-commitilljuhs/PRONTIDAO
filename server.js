@@ -25,6 +25,7 @@ require('./src/routes/app')(route);
 require('./src/routes/study')(route);
 require('./src/routes/extra')(route);
 require('./src/routes/materials')(route);
+require('./src/routes/feedback')(route);
 require('./src/routes/admin')(route);
 
 function errorPage(res, status, msg) {

@@ -26,7 +26,7 @@ function guard(ctx) {
 }
 
 function page(ctx, title, body) {
-  const nav = `<nav class="admin-nav"><a href="/admin">Painel</a><a href="/admin/questoes">Questões</a><a href="/admin/questoes/nova">Nova</a><a href="/admin/importar">Importar CSV</a><a href="/admin/gerar">Gerar com IA</a><a href="/admin/materiais">Materiais</a><a href="/admin/greenn">Greenn</a><a href="/admin/usuarios">Alunos</a><a href="/admin/pedidos">Pedidos</a><a href="/app">Ver app</a></nav>`;
+  const nav = `<nav class="admin-nav"><a href="/admin">Painel</a><a href="/admin/questoes">Questões</a><a href="/admin/questoes/nova">Nova</a><a href="/admin/importar">Importar CSV</a><a href="/admin/gerar">Gerar com IA</a><a href="/admin/materiais">Materiais</a><a href="/admin/depoimentos">Depoimentos</a><a href="/admin/greenn">Greenn</a><a href="/admin/usuarios">Alunos</a><a href="/admin/pedidos">Pedidos</a><a href="/app">Ver app</a></nav>`;
   html(ctx.res, appPage({ title, csrf: ctx.csrf, user: ctx.user, active: '', header: topbar(title), body: nav + body }));
 }
 
@@ -410,6 +410,7 @@ module.exports = function (route) {
         <p class="tiny muted">ID do Pixel (só números), no Gerenciador de Eventos. A página de vendas envia PageView, ViewContent (quando a oferta aparece) e InitiateCheckout (clique no botão de compra). A compra (Purchase) é registrada pela Greenn: configure o mesmo Pixel no produto, na Greenn.</p>
         <label>ID do Pixel<input name="meta_pixel_id" inputmode="numeric" value="${h(await settings.get('meta_pixel_id'))}"></label>
         <label>Link da Comunidade de alunos (bônus do vitalício: WhatsApp, Telegram etc.)<input name="community_url" placeholder="https://chat.whatsapp.com/..." value="${h(await settings.get('community_url'))}"></label>
+        <label>WhatsApp de atendimento (com DDI e DDD, só números, ex.: 5581999998888). Preenchido, aparece o botão "Tirar dúvida no WhatsApp" na página de vendas<input name="support_whatsapp" inputmode="numeric" value="${h(await settings.get('support_whatsapp'))}"></label>
         <label>ID do pixel na UTMify (se preenchido, a página usa o pixel da UTMify no lugar do Pixel direto)<input name="utmify_pixel_id" value="${h(await settings.get('utmify_pixel_id'))}"></label>
         <button class="btn btn-primary" type="submit">Salvar pixel</button>
       </form>
@@ -433,6 +434,7 @@ module.exports = function (route) {
     await settings.set('meta_pixel_id', String(ctx.body.meta_pixel_id || '').replace(/\D/g, '').slice(0, 20));
     const cu = String(ctx.body.community_url || '').trim().slice(0, 300);
     await settings.set('community_url', /^https:\/\//.test(cu) ? cu : '');
+    await settings.set('support_whatsapp', String(ctx.body.support_whatsapp || '').replace(/\D/g, '').slice(0, 15));
     await settings.set('utmify_pixel_id', String(ctx.body.utmify_pixel_id || '').replace(/[^a-f0-9]/gi, '').slice(0, 40));
     redirect(ctx.res, '/admin/greenn?ok=1');
   });

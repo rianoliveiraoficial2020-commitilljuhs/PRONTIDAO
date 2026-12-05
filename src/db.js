@@ -277,6 +277,24 @@ const TABLES = [
     indexes: [],
   },
   {
+    // Depoimentos: enviados pelos alunos no app (com autorização) ou cadastrados pelo admin.
+    // Só aparecem na página de vendas quando aprovados e com autorização de publicação.
+    name: 'testimonials',
+    cols: [
+      'id VARCHAR(36) PRIMARY KEY',
+      'user_id VARCHAR(36)',
+      'name VARCHAR(80) NOT NULL',
+      'city VARCHAR(80)',
+      'rating INT NOT NULL DEFAULT 5',
+      'text TEXT NOT NULL',
+      'consent INT NOT NULL DEFAULT 0',
+      "status VARCHAR(20) NOT NULL DEFAULT 'pendente'",
+      "source VARCHAR(10) NOT NULL DEFAULT 'app'",
+      'created_at BIGINT NOT NULL',
+    ],
+    indexes: [['idx_testi_status', 'status'], ['idx_testi_user', 'user_id']],
+  },
+  {
     name: 'mission_done',
     cols: ['user_id VARCHAR(36) NOT NULL', 'day VARCHAR(10) NOT NULL', 'item_key VARCHAR(60) NOT NULL', 'PRIMARY KEY (user_id, day, item_key)'],
     indexes: [],

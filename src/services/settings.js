@@ -6,6 +6,8 @@ const db = require('../db');
 
 const DEFAULTS = {
   community_url: '',
+  // WhatsApp de atendimento (só números, com DDI e DDD). Vazio: o botão não aparece.
+  support_whatsapp: '',
   meta_pixel_id: '2163809127866001',
   utmify_pixel_id: '6b1071cb7fb402290400d865',
   // Produtos na Greenn: id público, id da oferta e hash da oferta.

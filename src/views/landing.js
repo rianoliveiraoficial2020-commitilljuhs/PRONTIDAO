@@ -46,7 +46,7 @@ function cta(label, cls = '') {
   return `<a class="lp-btn ${cls}" href="#planos">${ic('rocket', 22)}<span>${h(label)}</span>${ic('arrow', 20)}</a>`;
 }
 
-function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId = '' }) {
+function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId = '', testimonials = [], tstats = { n: 0, avg: 0 }, whatsapp = '' }) {
   const TOUR_AUDIO = Boolean(media.mediaPath('narracao-tour.mp3'));
   daysToExam = Math.max(0, Math.floor((Date.parse(`${config.examDate}T00:00:00-03:00`) - Date.now()) / 86400000));
   const m = plans.mensal;
@@ -61,6 +61,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       ? `<a class="lp-btn block ${cls}" href="${h(url)}" data-checkout data-plan="${p.id}" data-value="${p.price}">${ic('lock', 20)}<span>${h(label)}</span></a>`
       : `<form method="post" action="/checkout">${csrfField(csrf)}<input type="hidden" name="plan" value="${p.id}"><button class="lp-btn block ${cls}" type="submit">${ic('lock', 20)}<span>${h(label)}</span></button></form>`;
   };
+  const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent('Olá! Tenho uma dúvida sobre a Operação Aprovação (Polícia Penal PE).')}` : '';
   const wins = [
     ['shield', 'Estabilidade', 'Cargo público efetivo. Chega de medo de demissão.'],
     ['card', 'R$ 5.667,92', 'Remuneração inicial, mais 13º e férias.'],
@@ -207,7 +208,22 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   </div>
 </section>
 
-<section class="lp-light lp-light2" id="planos">
+${testimonials.length ? `<section class="lp-dark lp-dark2">
+  <div class="lp-wrap">
+    <span class="lp-kicker">QUEM JÁ ESTÁ ESTUDANDO</span>
+    <h2 class="lp-center">O que os alunos dizem${tstats.n >= 3 ? ` <span class="lp-mark">nota ${tstats.avg.toFixed(1).replace('.', ',')} de 5</span>` : ''}</h2>
+    <div class="lp-testis">
+      ${testimonials.map((t) => `<figure class="lp-testi">
+        <span class="lp-stars" aria-label="${Number(t.rating)} de 5">${'★'.repeat(Number(t.rating))}${'☆'.repeat(5 - Number(t.rating))}</span>
+        <blockquote>${h(t.text)}</blockquote>
+        <figcaption><span class="lp-avatar" aria-hidden="true">${h(String(t.name).charAt(0).toUpperCase())}</span><span><b>${h(t.name)}</b>${t.city ? ` · ${h(t.city)}` : ''}<small>${t.source === 'manual' ? 'aluno' : 'aluno · avaliação enviada no app'}</small></span></figcaption>
+      </figure>`).join('')}
+    </div>
+    <p class="lp-small light lp-center">Depoimentos reais, publicados com autorização dos alunos.</p>
+  </div>
+</section>
+
+` : ''}<section class="lp-light lp-light2" id="planos">
   <div class="lp-wrap">
     <span class="lp-kicker dark">ESCOLHA SEU ACESSO</span>
     <h2 class="lp-center">Tudo liberado na hora, <span class="lp-mark">com 3 bônus no vitalício</span></h2>
@@ -262,6 +278,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   <div class="lp-wrap lp-narrow">
     <h2 class="lp-center">Dúvidas rápidas</h2>
     ${faq.map(([q, a]) => `<details class="lp-faq"><summary>${h(q)}</summary><p>${h(a)}</p></details>`).join('')}
+    ${whatsapp ? `<p class="lp-center lp-ask">Ficou alguma dúvida? <a href="${wa}" target="_blank" rel="noopener" data-wa>Fale com a gente no WhatsApp</a></p>` : ''}
   </div>
 </section>
 
@@ -276,7 +293,8 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   </div>
 </section>
 
-<div class="lp-sticky" id="lp-sticky"><a href="#planos">${ic('rocket', 20)} Vitalício + 3 bônus · 12x R$ 9,97</a></div>
+${whatsapp ? `<a class="lp-wa" href="${wa}" target="_blank" rel="noopener" data-wa aria-label="Tirar dúvida no WhatsApp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
+` : ''}<div class="lp-sticky" id="lp-sticky"><a href="#planos">${ic('rocket', 20)} Vitalício + 3 bônus · 12x R$ 9,97</a></div>
 
 <footer class="lp-footer"><div class="lp-wrap">
   <span>OPERAÇÃO APROVAÇÃO · Preparação para a ${h(config.examName)}. Não temos vínculo com a banca organizadora nem com o governo do estado. A aprovação depende do desempenho de cada candidato.</span>
@@ -331,6 +349,7 @@ fbq('init','${pixelId}');fbq('track','PageView');
 (function(){
   var seen=false,of=document.getElementById('planos');
   if(of&&'IntersectionObserver' in window){new IntersectionObserver(function(e){if(e[0].isIntersecting&&!seen){seen=true;fbq('track','ViewContent',{content_name:'Oferta Operação Aprovação',currency:'BRL',value:${v.price}})}},{threshold:.3}).observe(of)}
+  document.querySelectorAll('[data-wa]').forEach(function(a){a.addEventListener('click',function(){fbq('track','Contact')})});
   document.querySelectorAll('[data-checkout]').forEach(function(a){a.addEventListener('click',function(){
     fbq('track','InitiateCheckout',{content_name:a.getAttribute('data-plan')==='vitalicio'?'Acesso vitalício':'Acesso 30 dias',content_ids:[a.getAttribute('data-plan')],currency:'BRL',value:Number(a.getAttribute('data-value'))});
   })});
