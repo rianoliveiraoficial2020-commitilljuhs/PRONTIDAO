@@ -179,6 +179,22 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   </div>
 </section>
 
+<section class="lp-light">
+  <div class="lp-wrap lp-about">
+    <div class="lp-about-mark"><img src="/static/icon-192.png" alt="" width="96" height="96" loading="lazy"></div>
+    <div>
+      <span class="lp-kicker dark">QUEM ESTÁ POR TRÁS</span>
+      <h2>Um projeto independente, feito para uma prova só</h2>
+      <p>A Operação Aprovação foi criada por <b>Rian Oliveira</b> para resolver o problema que mais derruba candidato: estudar muito sem saber se está estudando o que cai. Em vez de mais um curso genérico, um app que organiza a sua preparação para a Polícia Penal PE até ${examBr}.</p>
+      <ul class="lp-promise">
+        <li>${ic('book', 18)}Conteúdo escrito a partir da lei e das disciplinas do edital</li>
+        <li>${ic('bolt', 18)}Atualizações e conteúdo novo até a data da prova</li>
+        <li>${ic('chat', 18)}Contato direto pela Comunidade de alunos</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
 <section class="lp-dark">
   <div class="lp-wrap">
     <span class="lp-kicker">COMO FUNCIONA</span>
