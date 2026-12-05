@@ -795,3 +795,15 @@ a.lp-btn.block{display:flex}
 .lp-by img{border-radius:12px;flex:none}.lp-by p{margin:0}.lp-by b{color:#fff}
 /* celular: botão de compra antes do vídeo, na primeira tela */
 @media (max-width:859px){.lp-vsl-cta{order:2}.lp-vsl-video{order:3}.lp-vsl-text{order:1}}
+/* ancoragem: tudo separado x vitalício */
+.lp-anchor{margin:16px 0 4px;background:#fff;border:1px dashed #D9C27A;border-radius:14px;padding:14px 16px;text-align:left}
+.lp-anchor>p:first-child{margin:0 0 8px;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#7A6A33}
+.lp-anchor ul{list-style:none;margin:0;padding:0}
+.lp-anchor li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #F0E8CF;font-size:14px;color:#3D4A63}
+.lp-anchor li b{white-space:nowrap;color:#13213D}
+.lp-anchor-total{margin:10px 0 0;display:flex;justify-content:space-between;font-size:15px;color:#13213D}
+.lp-anchor-total b{color:#C0392B}
+.lp-anchor-save{margin:6px 0 0;font-size:15px;color:#1E8E5A;font-weight:700;text-align:center}
+.lp-mensal-calc{margin:6px 0 10px;font-size:14px;color:#8A4B0F;background:#FFF4E5;border-radius:10px;padding:8px 10px;text-align:center}
+.lp-stack li.bonus em:not(.keep){text-decoration:none;color:#7A6A33;font-weight:700}
+.lp-anchor-save b{color:#1E8E5A}
