@@ -722,3 +722,13 @@ a.lp-btn.block{display:flex}
   .lp-vsl .lp-video{width:330px}
   .lp-vsl-cta .lp-micro{justify-content:flex-start;text-align:left}
 }
+/* Oferta com bônus */
+.lp-stack{list-style:none;padding:0;margin:14px 0 6px;display:flex;flex-direction:column;gap:10px;text-align:left}
+.lp-stack li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:#3D4A63;line-height:1.35}
+.lp-stack li svg{flex:none;color:#1E8E5A;margin-top:1px}
+.lp-stack li b{color:#13213D}
+.lp-stack li.bonus{background:#FFFBEB;border:1px dashed #E0A82E;border-radius:12px;padding:10px}
+.lp-stack li.bonus svg{color:#C98A00}
+.lp-stack li em{display:block;font-style:normal;font-size:12px;color:#8A93A5;text-decoration:line-through;margin-top:2px}
+.lp-stack li.off{color:#8A93A5}.lp-stack li.off svg{color:#C0392B}
+.lp-stack.small li{font-size:13.5px}

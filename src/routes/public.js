@@ -424,7 +424,7 @@ module.exports = function (route) {
         <p><strong>Planos.</strong> O plano mensal é uma assinatura: cada pagamento confirmado libera 30 dias de acesso completo, e a cobrança se renova a cada 30 dias até você cancelar. O cancelamento interrompe as próximas cobranças, e o acesso continua até o fim do período já pago. O plano vitalício dá acesso enquanto a plataforma estiver em operação.</p>
         <p><strong>Inteligência artificial.</strong> As funções com IA têm limite diário de uso por aluno. Explicações e notas geradas por IA podem conter erros e não substituem o texto da lei nem a correção oficial da banca.</p>
         <p><strong>Conta.</strong> O acesso é pessoal. O compartilhamento de conta pode levar ao bloqueio do acesso.</p>
-        <p><strong>Reembolso.</strong> Segue o Código de Defesa do Consumidor, incluindo o direito de arrependimento em até 7 dias após a compra.</p></main>`,
+        <p><strong>Garantia e reembolso.</strong> Os planos têm garantia de 30 dias: pedido de reembolso feito em até 30 dias após a compra devolve 100% do valor pago. Isso inclui o direito de arrependimento de 7 dias previsto no Código de Defesa do Consumidor.</p></main>`,
       })
     )
   );
