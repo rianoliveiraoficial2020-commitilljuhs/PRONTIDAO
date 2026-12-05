@@ -9,6 +9,7 @@ const { guard, page, subjectsAll } = require('./common');
 const stats = require('../services/stats');
 const ai = require('../services/ai');
 const { buildPlan, parseDay } = require('../services/plan');
+const settings = require('../services/settings');
 
 const THEMES = [
   'Desafios da ressocialização no sistema prisional brasileiro',
@@ -45,12 +46,16 @@ module.exports = function (route) {
       ['/app/taf', 'run', 'Preparação TAF', 'Registre treinos e acompanhe metas'],
       ['/app/perfil', 'user', 'Meu perfil', 'Rotina, data da prova e senha'],
     ];
+    // Bônus do vitalício: comunidade de alunos (link configurado no admin).
+    const community = await settings.get('community_url');
+    const isLifetime = ctx.user.isAdmin || (ctx.entitlement && ctx.entitlement.plan === 'vitalicio');
+    if (isLifetime && /^https:\/\//.test(community)) items.unshift([community, 'chat', 'Comunidade de alunos', 'Bônus do vitalício: entre no grupo']);
     if (ctx.user.isAdmin) items.push(['/admin', 'chart', 'Administração', 'Questões, alunos e pedidos']);
     page(ctx, {
       title: 'Mais',
       active: 'mais',
       header: topbar('Mais'),
-      body: `<div class="menu-grid">${items.map(([href, ic, t, s], i) => `<a class="menu-tile rise" style="animation-delay:${i * 0.03}s" href="${href}">${icon(ic, 24)}<strong>${t}</strong><span>${s}</span></a>`).join('')}</div>
+      body: `<div class="menu-grid">${items.map(([href, ic, t, s], i) => `<a class="menu-tile rise" style="animation-delay:${i * 0.03}s" href="${h(href)}"${/^https:/.test(href) ? ' target="_blank" rel="noopener"' : ''}>${icon(ic, 24)}<strong>${t}</strong><span>${s}</span></a>`).join('')}</div>
         <form method="post" action="/sair" class="center">${csrfField(ctx.csrf)}<button class="btn btn-ghost" type="submit">Sair da conta</button></form>`,
     });
   });

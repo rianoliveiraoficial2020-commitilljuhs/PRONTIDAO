@@ -732,3 +732,4 @@ a.lp-btn.block{display:flex}
 .lp-stack li em{display:block;font-style:normal;font-size:12px;color:#8A93A5;text-decoration:line-through;margin-top:2px}
 .lp-stack li.off{color:#8A93A5}.lp-stack li.off svg{color:#C0392B}
 .lp-stack.small li{font-size:13.5px}
+.lp-stack li em.keep{text-decoration:none;color:#1E8E5A;font-weight:600}
