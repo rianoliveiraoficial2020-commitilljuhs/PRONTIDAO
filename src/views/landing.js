@@ -59,7 +59,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   for (const d = new Date(); d < new Date(`${examIso}T00:00:00-03:00`); d.setMonth(d.getMonth() + 1)) monthsToExam++;
   monthsToExam = Math.max(1, monthsToExam);
   const mensalTotal = Math.round(monthsToExam * m.price * 100) / 100;
-  const stackTotal = Math.round((mensalTotal + 97 + 49.9) * 100) / 100;
+  const stackTotal = Math.round((mensalTotal + 97 + 49.9 + 497) * 100) / 100;
   const perDay = daysToExam > 0 ? v.price / daysToExam : null;
   const buy = (p, label, cls) => {
     const url = checkout[p.id];
@@ -228,7 +228,7 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
             <li>${ic('check', 18)}<span><b>Plataforma completa</b>, sem prazo de expiração</span></li>
             <li class="bonus">${ic('gift', 18)}<span><b>Bônus 1: Simulado 300 questões</b><br>5 simulados completos no padrão da prova<em>preço avulso: R$ 97,00</em></span></li>
             <li class="bonus">${ic('gift', 18)}<span><b>Bônus 2: Mapas Mentais da Aprovação</b><br>77 fichas para revisar e imprimir<em>preço avulso: R$ 49,90</em></span></li>
-            <li class="bonus">${ic('gift', 18)}<span><b>Bônus 3: Comunidade de alunos</b><br>Grupo exclusivo para tirar dúvidas, trocar materiais e manter a constância com quem vai fazer a mesma prova<em class="keep">exclusivo do vitalício</em></span></li>
+            <li class="bonus">${ic('gift', 18)}<span><b>Bônus 3: Comunidade de alunos</b><br>Grupo exclusivo para tirar dúvidas, trocar materiais e manter a constância com quem vai fazer a mesma prova<em>preço avulso: R$ 497,00 · grátis no vitalício</em></span></li>
             <li>${ic('shield', 18)}<span><b>Garantia de 30 dias</b>, 100% do valor de volta</span></li>
           </ul>
           <div class="lp-anchor">
@@ -237,7 +237,7 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
               <li><span>Plataforma até a prova (${monthsToExam} mensalidades)</span><b>R$ ${money(mensalTotal)}</b></li>
               <li><span>Simulado 300 questões</span><b>R$ 97,00</b></li>
               <li><span>Mapas Mentais da Aprovação</span><b>R$ 49,90</b></li>
-              <li><span>Comunidade de alunos</span><b>só no vitalício</b></li>
+              <li><span>Comunidade de alunos</span><b>R$ 497,00</b></li>
             </ul>
             <p class="lp-anchor-total">Total separado: <b>R$ ${money(stackTotal)}</b></p>
             <p class="lp-anchor-save">No vitalício você economiza <b>R$ ${money(stackTotal - v.price)}</b></p>
