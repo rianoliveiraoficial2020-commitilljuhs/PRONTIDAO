@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Solfá — aprenda música do zero</title>
-<meta name="description" content="Aprenda música do zero e toque sua primeira música no violino. 5 minutos por dia, no celular. Para crianças, adultos e quem tem mais de 60.">
+<meta name="description" content="Aprenda música do zero, no seu ritmo, direto no celular: ouvir, ritmo, notas e o seu primeiro instrumento. 5 minutos por dia, para crianças, adultos e quem tem mais de 60.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -35,7 +35,7 @@ a{color:inherit}
 <style>
 .hero{background:radial-gradient(1200px 600px at 70% 10%,#4338CA 0%,transparent 60%),linear-gradient(180deg,#1E1B4B,#2E1065);color:#fff;position:relative;overflow:hidden}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
-@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr);text-align:center}.hero .ctas{justify-content:center}.hero .tags{justify-content:center}}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr);text-align:center;gap:22px}.hero .wrap>div:last-child{order:-1}.hero .phone{width:min(240px,62vw)}.hero .ctas{justify-content:center}.hero .tags{justify-content:center}}
 .logo{font:700 28px Fredoka;color:#C7D2FE;margin-bottom:22px;display:inline-block}
 .hero h1{font-size:clamp(36px,6vw,62px)}
 .hero h1 em{font-style:normal;color:#FFB27A}
@@ -46,7 +46,9 @@ a{color:inherit}
 .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:22px}.tags span{background:#ffffff1a;border:1px solid #ffffff33;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:800}
 .phone{width:min(330px,82vw);margin:0 auto;aspect-ratio:9/18.5;border-radius:44px;background:#0F0D2E;padding:12px;box-shadow:0 30px 80px #0008,inset 0 0 0 2px #ffffff22;position:relative}
 .phone .scr{width:100%;height:100%;border-radius:34px;overflow:hidden;background:#1E1B4B}
-.phone svg{width:100%;height:100%;display:block}
+.phone video{width:100%;height:100%;display:block;object-fit:cover}
+.phone .vbtn{position:absolute;left:50%;top:26px;transform:translateX(-50%);background:#FF8A3D;color:#1E1B4B;border:0;border-bottom:4px solid #D9671F;border-radius:14px;min-height:48px;padding:0 18px;font:800 15px Nunito;cursor:pointer;white-space:nowrap}
+.vcap{text-align:center;color:#C7D2FE;font-weight:800;font-size:14px;margin:12px 0 0}
 @keyframes bob{to{transform:translateY(-8px)}}@keyframes flo{from{transform:translateY(0);opacity:1}to{transform:translateY(-60px);opacity:0}}
 .floaty{animation:bob 1.6s ease-in-out infinite alternate}
 </style>
@@ -54,13 +56,13 @@ a{color:inherit}
   <div class="wrap">
     <div>
       <span class="logo">Solfá</span>
-      <h1>Aprenda música do zero e toque sua <em>primeira música no violino</em></h1>
-      <p>5 minutos por dia, no celular. Vídeos com o Maestro, exercícios que você toca com o dedo e um mascote que cresce junto com você. Para crianças a partir de 5 anos, adultos e quem tem mais de 60.</p>
+      <h1>Aprenda <em>música do zero</em>, no seu ritmo, direto no celular</h1>
+      <p>Entenda o que você ouve, sinta o ritmo, conheça as notas e escolha um instrumento para tocar. São 5 minutos por dia, com vídeos, jogos musicais e um mascote que cresce com você. Para crianças a partir de 5 anos, adultos e quem tem mais de 60.</p>
       <div class="ctas"><a class="btn" href="app/" data-ev="lead">Começar grátis agora</a><a class="btn alt" href="#planos">Ver planos</a></div>
       <div class="micro">Sem cartão de crédito. Você começa em 10 segundos.</div>
-      <div class="tags"><span>Teoria básica grátis</span><span>Funciona no celular</span><span>Para toda a família</span></div>
+      <div class="tags"><span>Começo grátis</span><span>Sem precisar de instrumento para começar</span><span>Para toda a família</span></div>
     </div>
-    <div class="phone" aria-hidden="true"><div class="scr" id="phoneScr"></div></div>
+    <div><div class="phone"><div class="scr"><video id="demoVid" src="media/solfa-demo.mp4" poster="media/poster.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Vídeo mostrando o app Solfá por dentro"></video></div><button class="vbtn" id="vSound">Assistir com som</button></div><p class="vcap">Veja o Solfá por dentro em 45 segundos</p></div>
   </div>
 </header>
 
@@ -77,7 +79,7 @@ a{color:inherit}
   <div class="wrap">
     <div>
       <h2>Experimente agora: toque as notas</h2>
-      <p class="lead">No Solfá, cada nota tem uma cor e um som. É assim que crianças e adultos aprendem sem decorar nada: ouvindo e tocando. Toque nas teclas ou deixe o Maestro tocar para você.</p>
+      <p class="lead">No Solfá, você aprende música do jeito que ela é: ouvindo e tocando. Cada nota tem uma cor e um som, então ninguém precisa decorar nada. Toque nas teclas ou deixe o Maestro tocar para você.</p>
       <div class="row"><button class="btn" id="playSong">Tocar "Brilha, brilha estrelinha"</button></div>
       <p id="demoMsg" style="font-weight:800;min-height:28px;margin:14px 0 0;color:var(--ind)" aria-live="polite"></p>
     </div>
@@ -95,14 +97,14 @@ a{color:inherit}
 </style>
 <section class="pain band">
   <div class="wrap">
-    <h2>Você sempre quis tocar um instrumento, mas...</h2>
+    <h2>Você sempre quis entender e fazer música, mas...</h2>
     <div class="grid4">
       <div class="pcard">"Achava que precisava ter dom."<small>Música se aprende como qualquer outra coisa: um passo de cada vez.</small></div>
       <div class="pcard">"Aula particular era cara ou longe."<small>Aqui o professor vai com você no bolso, a qualquer hora.</small></div>
       <div class="pcard">"A teoria parecia chata e difícil."<small>No Solfá, teoria vira jogo: você ouve, toca e vê a cidade acender.</small></div>
       <div class="pcard">"Não tinha tempo."<small>Cada aula leva cerca de 5 minutos. Dá para fazer na fila do mercado.</small></div>
     </div>
-    <div class="answer">O Solfá foi feito para quem está começando do zero absoluto. <b>Se você consegue tocar na tela do celular, consegue aprender música aqui.</b></div>
+    <div class="answer">O Solfá foi feito para quem está no zero absoluto: nunca estudou música, não lê partitura e não sabe por onde começar. <b>Se você consegue tocar na tela do celular, consegue aprender música aqui.</b></div>
   </div>
 </section>
 
@@ -118,17 +120,43 @@ a{color:inherit}
 <section class="how band" id="como">
   <div class="wrap center">
     <h2>Como funciona</h2>
-    <p class="lead">Uma aventura com começo, meio e o seu instrumento no fim.</p>
+    <p class="lead">Uma aventura com começo, meio e música de verdade no fim.</p>
     <div class="steps" style="text-align:left">
-      <div class="step" style="background:#3E63DD"><small>PRIMEIRO</small><svg viewBox="0 0 84 84" aria-hidden="true"><rect x="10" y="40" width="18" height="34" rx="3" fill="#C7D2FE"/><rect x="33" y="22" width="18" height="52" rx="3" fill="#fff"/><rect x="56" y="34" width="18" height="40" rx="3" fill="#FDE68A"/><text x="36" y="18" font-size="18" fill="#FDE68A">♪</text></svg><h3>Explore a Cidade do Som</h3><p>A cidade perdeu a música. Cada aula devolve a cor a um bairro e acrescenta um instrumento à música da cidade, que você ouve ficando mais bonita a cada dia.</p></div>
-      <div class="step" style="background:#C2410C"><small>DEPOIS</small><svg viewBox="0 0 84 84" aria-hidden="true"><path d="M10 40 L42 14 L74 40 V74 H10Z" fill="#FDBA74"/><rect x="34" y="50" width="16" height="24" rx="3" fill="#7C2D12"/><circle cx="62" cy="20" r="10" fill="#FDE68A"/></svg><h3>Escolha seu instrumento</h3><p>Com a teoria básica na cabeça (grave e agudo, ritmo e as 7 notas), o Ateliê abre e você escolhe o que vai tocar. Começamos pelo violino.</p></div>
-      <div class="step" style="background:#7A4B2E"><small>POR FIM</small><svg viewBox="0 0 84 84" aria-hidden="true"><g transform="translate(42 46) rotate(-20)"><path d="M0 -26 c-10 0 -13 7 -9 12 c-8 3 -8 14 0 16 c-6 6 -1 16 9 16 c10 0 15 -10 9 -16 c8 -2 8 -13 0 -16 c4 -5 1 -12 -9 -12z" fill="#F59E0B"/><rect x="-2" y="-48" width="4" height="26" fill="#1C1917"/></g><path d="M70 10 L20 78" stroke="#FDE68A" stroke-width="4" stroke-linecap="round"/></svg><h3>Toque de verdade</h3><p>Você conhece as partes do violino, aprende as 4 cordas, treina o arco arrastando o dedo na tela e toca sua primeira música. Depois é só pegar o violino de verdade.</p></div>
+      <div class="step" style="background:#3E63DD"><small>PRIMEIRO</small><svg viewBox="0 0 84 84" aria-hidden="true"><rect x="10" y="40" width="18" height="34" rx="3" fill="#C7D2FE"/><rect x="33" y="22" width="18" height="52" rx="3" fill="#fff"/><rect x="56" y="34" width="18" height="40" rx="3" fill="#FDE68A"/><text x="36" y="18" font-size="18" fill="#FDE68A">♪</text></svg><h3>Entenda a música brincando</h3><p>Na Cidade do Som, cada aula devolve a música a um bairro. Você aprende grave e agudo, forte e fraco, ritmo e as 7 notas, e ouve a música da cidade ficando mais completa a cada dia.</p></div>
+      <div class="step" style="background:#C2410C"><small>DEPOIS</small><svg viewBox="0 0 84 84" aria-hidden="true"><path d="M10 40 L42 14 L74 40 V74 H10Z" fill="#FDBA74"/><rect x="34" y="50" width="16" height="24" rx="3" fill="#7C2D12"/><circle cx="62" cy="20" r="10" fill="#FDE68A"/></svg><h3>Escolha seu instrumento</h3><p>Com a base musical na cabeça, o Ateliê abre e você escolhe o que quer tocar. O violino já está disponível, e teclado, violão, flauta doce, ukulele e canto estão a caminho.</p></div>
+      <div class="step" style="background:#7A4B2E"><small>POR FIM</small><svg viewBox="0 0 84 84" aria-hidden="true"><g transform="translate(42 46) rotate(-20)"><path d="M0 -26 c-10 0 -13 7 -9 12 c-8 3 -8 14 0 16 c-6 6 -1 16 9 16 c10 0 15 -10 9 -16 c8 -2 8 -13 0 -16 c4 -5 1 -12 -9 -12z" fill="#F59E0B"/><rect x="-2" y="-48" width="4" height="26" fill="#1C1917"/></g><path d="M70 10 L20 78" stroke="#FDE68A" stroke-width="4" stroke-linecap="round"/></svg><h3>Pratique e evolua todo dia</h3><p>Cada instrumento tem a sua trilha: conhecer as partes, a postura, os primeiros sons e a primeira música, tudo com exercícios na tela. Com o Ensaio do dia e o mascote, praticar vira hábito.</p></div>
     </div>
   </div>
 </section>
 
 <style>
-.who{background:var(--bg)}
+.learn{background:var(--bg)}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:28px}
+.lcard{background:#fff;border:2px solid var(--line);border-radius:22px;padding:20px;border-top:8px solid var(--c)}
+.lcard h3{font-size:22px;margin-bottom:6px}.lcard p{margin:0;color:var(--mute);font-weight:600;font-size:15px}
+.inst{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:22px}
+.inst div{background:#fff;border:2px solid var(--line);border-radius:18px;padding:16px;text-align:center;font:600 19px Fredoka}
+.inst small{display:block;font:800 12px Nunito;margin-top:6px;padding:3px 8px;border-radius:999px;background:#EDE9FE;color:#4C4880}
+.inst .on{border-color:#FF8A3D}.inst .on small{background:#DCFCE7;color:#14532D}
+</style>
+<section class="learn band">
+  <div class="wrap">
+    <h2>O que você vai aprender</h2>
+    <p class="lead">A base que todo músico precisa, em passos tão pequenos que ninguém fica para trás.</p>
+    <div class="lgrid">
+      <div class="lcard" style="--c:#3E63DD"><h3>Ouvir</h3><p>Grave e agudo, forte e fraco. O ouvido é o primeiro instrumento de qualquer músico.</p></div>
+      <div class="lcard" style="--c:#E5484D"><h3>Ritmo</h3><p>Pulso e andamento: sentir a batida da música e tocar no tempo certo.</p></div>
+      <div class="lcard" style="--c:#12A594"><h3>Notas</h3><p>As 7 notas, a escada musical e a oitava, ligando cada nome ao seu som.</p></div>
+      <div class="lcard" style="--c:#8E4EC6"><h3>Harmonia</h3><p>Por que um acorde soa alegre e outro triste, e como a música mexe com a gente.</p></div>
+      <div class="lcard" style="--c:#F76B15"><h3>Seu instrumento</h3><p>Partes, postura, primeiros sons e a primeira música, com uma trilha para cada instrumento.</p></div>
+    </div>
+    <h3 style="font-size:24px;margin-top:40px">Instrumentos</h3>
+    <div class="inst"><div class="on">Violino<small>Disponível</small></div><div>Teclado<small>Em breve</small></div><div>Violão<small>Em breve</small></div><div>Flauta doce<small>Em breve</small></div><div>Ukulele<small>Em breve</small></div><div>Canto<small>Em breve</small></div></div>
+  </div>
+</section>
+
+<style>
+.who{background:#fff}
 .who .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
 @media(max-width:860px){.who .grid3{grid-template-columns:minmax(0,1fr)}}
 .wcard{background:#fff;border:2px solid var(--line);border-radius:24px;padding:22px}
@@ -141,7 +169,7 @@ a{color:inherit}
     <p class="lead">No começo você diz quem vai aprender, e o Maestro muda o jeito de explicar.</p>
     <div class="grid3">
       <div class="wcard"><span class="age" style="background:#FFEDD5;color:#7C2D12">A PARTIR DE 5 ANOS</span><h3>Para crianças</h3><p>Frases curtas, personagens, festa a cada acerto e um mascote para cuidar. Aprender música vira a brincadeira favorita do dia.</p></div>
-      <div class="wcard"><span class="age" style="background:#E0E7FF;color:#312E81">JOVENS E ADULTOS</span><h3>Para quem começa agora</h3><p>Explicações claras e diretas, sem enrolação. Aquele sonho antigo de tocar finalmente cabe na sua rotina.</p></div>
+      <div class="wcard"><span class="age" style="background:#E0E7FF;color:#312E81">JOVENS E ADULTOS</span><h3>Para quem começa agora</h3><p>Explicações claras e diretas, sem enrolação. Aquele sonho antigo de entender e fazer música finalmente cabe na sua rotina.</p></div>
       <div class="wcard"><span class="age" style="background:#DCFCE7;color:#14532D">60 ANOS OU MAIS</span><h3>Sem pressa nenhuma</h3><p>Letra maior, botões grandes, narração mais calma e nada de cronômetro. Cada um aprende no seu tempo.</p></div>
     </div>
   </div>
@@ -196,12 +224,12 @@ a{color:inherit}
 <section class="plans band" id="planos">
   <div class="wrap center">
     <h2>Comece grátis. Continue se gostar.</h2>
-    <p class="lead">A teoria básica e o começo do violino são grátis para sempre. Para seguir com o arco, os dedos e as músicas, escolha um plano.</p>
+    <p class="lead">A base musical e o começo do primeiro instrumento são grátis. Para ir até o fim das trilhas e ter acesso aos novos instrumentos, escolha um plano.</p>
     <div class="pgrid" style="text-align:left">
-      <div class="plan"><h3>Grátis</h3><div class="price">R$ 0</div><ul><li>Cidade do Som: teoria básica completa</li><li>Vídeos com o Maestro</li><li>Começo do violino: partes, cordas e postura</li><li>Mascote Fá</li></ul><a class="btn alt" href="app/" data-ev="lead">Começar grátis</a></div>
-      <div class="plan top"><span class="badge">MAIS ESCOLHIDO</span><h3>Premium anual</h3><div class="price">R$ 12,49<small>/mês</small></div><div class="sub">R$ 149,90 por ano · economia de 37%</div><ul><li>Tudo do grátis</li><li>Trilha completa do violino: arco, dedos e músicas</li><li>Novos instrumentos quando forem lançados</li><li>Maestro sem limite de perguntas</li><li>Proteção de sequência</li></ul><a class="btn" href="#" data-plan="anual">Quero o anual</a></div>
-      <div class="plan"><h3>Premium mensal</h3><div class="price">R$ 19,90<small>/mês</small></div><div class="sub">Cancele quando quiser</div><ul><li>Tudo do Premium anual</li><li>Pagamento mês a mês</li></ul><a class="btn alt" href="#" data-plan="mensal">Quero o mensal</a></div>
-      <div class="plan"><h3>Família</h3><div class="price">R$ 29,90<small>/mês</small></div><div class="sub">Até 4 perfis</div><ul><li>Tudo do Premium</li><li>Do neto ao avô, cada um no seu ritmo</li><li>Relatório semanal para os responsáveis</li><li>Desafios para tocar juntos</li></ul><a class="btn alt" href="#" data-plan="familia">Quero o Família</a></div>
+      <div class="plan"><h3>Grátis</h3><div class="price">R$ 0</div><ul><li>Cidade do Som: ouvir, ritmo e notas</li><li>Vídeos com o Maestro</li><li>Começo do primeiro instrumento</li><li>Mascote Fá</li></ul><a class="btn alt" href="app/" data-ev="lead">Começar grátis</a></div>
+      <div class="plan top"><span class="badge">MAIS ESCOLHIDO</span><h3>Premium anual</h3><div class="price">R$ 12,49<small>/mês</small></div><div class="sub">R$ 149,90 por ano · economia de 58% em relação ao mensal</div><ul><li>Tudo do grátis</li><li>Trilhas completas de instrumento, com músicas</li><li>Novos instrumentos quando forem lançados</li><li>Maestro sem limite de perguntas</li><li>Proteção de sequência</li></ul><a class="btn" href="#" data-plan="anual">Quero o anual</a></div>
+      <div class="plan"><h3>Premium mensal</h3><div class="price">R$ 29,90<small>/mês</small></div><div class="sub">Cancele quando quiser</div><ul><li>Tudo do Premium anual</li><li>Pagamento mês a mês</li></ul><a class="btn alt" href="#" data-plan="mensal">Quero o mensal</a></div>
+      <div class="plan"><h3>Família</h3><div class="price">R$ 79,90<small>/mês</small></div><div class="sub">A família toda, até 4 perfis</div><ul><li>Tudo do Premium</li><li>Do neto ao avô, cada um no seu ritmo</li><li>Relatório semanal para os responsáveis</li><li>Desafios para tocar juntos</li></ul><a class="btn alt" href="#" data-plan="familia">Quero o Família</a></div>
     </div>
   </div>
 </section>
@@ -246,8 +274,8 @@ footer{background:#13112C;color:#A5B4FC;text-align:center;padding:26px 18px 110p
 <section class="final band">
   <div class="wrap">
     <div style="width:150px;margin:0 auto 10px" class="floaty" id="finalPet"></div>
-    <h2>O seu primeiro som está a um toque de distância</h2>
-    <p>Comece hoje, de graça. Em 5 minutos você já vai ter tocado notas, entendido o que é grave e agudo e chocado o ovo do Fá.</p>
+    <h2>A música que você sempre quis fazer começa com um toque</h2>
+    <p>Comece hoje, de graça. Em 5 minutos você já vai ter tocado suas primeiras notas, entendido o que é grave e agudo e chocado o ovo do Fá.</p>
     <a class="btn" href="app/" data-ev="lead">Começar grátis agora</a>
     <div class="micro" style="color:#C7D2FE">Sem cartão de crédito.</div>
   </div>
@@ -272,31 +300,21 @@ function pet(s,violin){if(s===0)return`<svg viewBox="-120 -150 240 280" aria-hid
  const r=[0,55,68,78,84,90][s],cy=40,top=cy-r,c=STC[s];
  return`<svg viewBox="-120 -150 240 280" aria-hidden="true"><ellipse cx="0" cy="${cy+r+8}" rx="${r*.8}" ry="10" fill="#0002"/>${s>=2?`<rect x="${r*.45}" y="${top-60-s*6}" width="9" height="${74+s*6}" rx="4" fill="#1E1B4B"/><path d="M${r*.45+8} ${top-60-s*6} q38 14 26 ${46+s*4}" stroke="#1E1B4B" stroke-width="9" fill="none" stroke-linecap="round"/>`:''}${s>=3?`<path d="M${-r+6} ${cy+10} q-28 6 -30 -22" stroke="${c}" stroke-width="16" fill="none" stroke-linecap="round"/><path d="M${r-6} ${cy+10} q28 6 30 -22" stroke="${c}" stroke-width="16" fill="none" stroke-linecap="round"/>`:''}<ellipse cx="-24" cy="${cy+r-4}" rx="20" ry="12" fill="${c}"/><ellipse cx="24" cy="${cy+r-4}" rx="20" ry="12" fill="${c}"/>${violin?`<g transform="translate(${-r-22} ${cy+10}) scale(.75) rotate(-25)"><path d="M0 -50 c-18 0 -24 14 -16 24 c-14 6 -14 26 0 30 c-10 12 -2 30 16 30 c18 0 26 -18 16 -30 c14 -4 14 -24 0 -30 c8 -10 2 -24 -16 -24z" fill="#B45309" stroke="#78350F" stroke-width="3"/><rect x="-3" y="-95" width="6" height="50" rx="3" fill="#1E1B4B"/></g>`:''}<circle cx="0" cy="${cy}" r="${r}" fill="${c}"/><ellipse cx="${-r*.35}" cy="${cy-r*.45}" rx="${r*.25}" ry="${r*.15}" fill="#fff" opacity=".35"/>${s>=4?`<path d="M-22 ${cy+r-30} L0 ${cy+r-40} L22 ${cy+r-30} L22 ${cy+r-50} L0 ${cy+r-40} L-22 ${cy+r-50}Z" fill="#FF8A3D"/>`:''}<circle cx="-18" cy="${cy-10}" r="15" fill="#fff"/><circle cx="18" cy="${cy-10}" r="15" fill="#fff"/><circle cx="-15" cy="${cy-8}" r="8" fill="#1E1B4B"/><circle cx="21" cy="${cy-8}" r="8" fill="#1E1B4B"/><circle cx="-36" cy="${cy+10}" r="9" fill="#F9A8D4" opacity=".7"/><circle cx="36" cy="${cy+10}" r="9" fill="#F9A8D4" opacity=".7"/><path d="M-18 ${cy+16} q18 22 36 0 z" fill="#7F1D1D"/>${s>=5?`<path d="M-40 ${top+8} L-40 ${top-30} L-20 ${top-10} L0 ${top-40} L20 ${top-10} L40 ${top-30} L40 ${top+8}Z" fill="#FFD60A" stroke="#C98A00" stroke-width="4"/>`:''}</svg>`}
 
-/* tela do celular: a cidade com o Fá */
-$('#phoneScr').innerHTML=`<svg viewBox="0 0 300 620"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E1B4B"/><stop offset=".6" stop-color="#4338CA"/><stop offset="1" stop-color="#7C3AED"/></linearGradient></defs><rect width="300" height="620" fill="url(#sk)"/>${Array.from({length:22},(_,i)=>`<circle cx="${(i*67)%300}" cy="${(i*113)%300}" r="1.6" fill="#fff" opacity=".7"/>`).join('')}
-<rect x="20" y="22" width="260" height="34" rx="17" fill="#ffffff22"/><text x="40" y="45" font-family="Fredoka" font-weight="700" font-size="16" fill="#fff">Cidade do Som</text><text x="262" y="45" text-anchor="end" font-family="Nunito" font-weight="900" font-size="14" fill="#FFB27A">7 dias</text>
-<path d="M150 620 C150 560 250 540 230 490 C210 430 70 450 80 390 C90 330 230 320 230 260 C230 200 80 190 90 140" stroke="#FDE68A" stroke-width="12" stroke-dasharray="2 18" stroke-linecap="round" fill="none" opacity=".6"/>
-<g><ellipse cx="150" cy="560" rx="54" ry="16" fill="#60A5FA"/><rect x="142" y="515" width="16" height="42" rx="5" fill="#93C5FD"/><circle cx="150" cy="508" r="12" fill="#3E63DD"/></g>
-<g><rect x="45" y="400" width="64" height="66" rx="8" fill="#B42318"/><ellipse cx="77" cy="400" rx="32" ry="11" fill="#FECACA"/><path d="M45 416 l64 32 M109 416 l-64 32" stroke="#FDE68A" stroke-width="4"/></g>
-<g><rect x="205" y="250" width="48" height="130" rx="5" fill="#0F766E"/><path d="M198 250 l31 -40 l31 40z" fill="#14B8A6"/>${N.slice(0,6).map((n,i)=>`<rect x="${i%2?231:213}" y="${365-i*20}" width="13" height="11" rx="2" fill="${n[1]}"/>`).join('')}</g>
-<g opacity=".55" style="filter:grayscale(1)"><rect x="50" y="120" width="110" height="60" rx="6" fill="#92400E"/><path d="M105 70 c-16 0 -24 14 -14 24 c-13 5 -13 24 0 27 l28 0 c13 -3 13 -22 0 -27 c10 -10 2 -24 -14 -24z" fill="#B45309"/></g>
-${[0,1,2].map(i=>`<text x="${125+i*22}" y="490" font-size="18" fill="#FDE68A" style="animation:flo 2s ${i*.6}s ease-out infinite">♪</text>`).join('')}
-<foreignObject x="150" y="420" width="110" height="130"><div xmlns="http://www.w3.org/1999/xhtml" class="floaty">${pet(3,1)}</div></foreignObject>
-<rect x="20" y="580" width="260" height="0" fill="none"/></svg>`;
-
+/* vídeo do topo */
+const vid=$('#demoVid'),vs=$('#vSound');vs.onclick=()=>{vid.muted=!vid.muted;if(!vid.muted){vid.currentTime=0;vid.play().catch(()=>{})}vs.textContent=vid.muted?'Assistir com som':'Tirar o som'};
 /* demonstração: teclado */
 const kb=$('#kb');kb.innerHTML=N.map((n,i)=>`<button class="key" data-k="${i}" aria-label="Tocar ${n[0]}"><i style="background:${n[1]}"></i>${n[0]}</button>`).join('');
 const hit=i=>{const k=kb.children[i];k.classList.add('hit');setTimeout(()=>k.classList.remove('hit'),220)};
-let taps=0;kb.onclick=e=>{const b=e.target.closest('.key');if(!b)return;const i=+b.dataset.k;tone(N[i][2]);hit(i);taps++;$('#demoMsg').textContent=taps<4?`Isso é ${N[i][0]}! Toque outras teclas.`:'Viu como é fácil? No app, o Maestro te ensina a tocar músicas inteiras.'};
-$('#playSong').onclick=()=>{[0,0,4,4,5,5,4,3,3,2,2,1,1,0].forEach((i,j)=>{tone(N[i][2],j%7===6?.8:.4,.28,j*.45);setTimeout(()=>hit(i),j*450)});$('#demoMsg').textContent='Dó, Dó, Sol, Sol, Lá, Lá, Sol... no app você toca isso no violino!'};
+let taps=0;kb.onclick=e=>{const b=e.target.closest('.key');if(!b)return;const i=+b.dataset.k;tone(N[i][2]);hit(i);taps++;$('#demoMsg').textContent=taps<4?`Isso é ${N[i][0]}! Toque outras teclas.`:'Viu como é fácil? No app, você vai do primeiro som até tocar músicas inteiras.'};
+$('#playSong').onclick=()=>{[0,0,4,4,5,5,4,3,3,2,2,1,1,0].forEach((i,j)=>{tone(N[i][2],j%7===6?.8:.4,.28,j*.45);setTimeout(()=>hit(i),j*450)});$('#demoMsg').textContent='Dó, Dó, Sol, Sol, Lá, Lá, Sol... no app você aprende a tocar isso no seu instrumento!'};
 
 /* recursos */
-const F=[['#FFB27A','▶','Vídeo-aulas com o Maestro','Um professor animado explica cada assunto com desenhos, sons de verdade e pausas para você responder.'],['#A5B4FC','♪','Lições que você toca','Ouvir e comparar sons, tocar no teclado, ligar pares, ordenar notas, tocar junto com a batida.'],['#FDE68A','✦','Trilha do violino','Partes do violino, as 4 cordas, postura, arco simulado na tela, primeiros dedos e sua primeira música.'],['#86EFAC','?','Dicas e explicações','Errou? O Maestro mostra o porquê na hora, e a atividade volta no fim para você fixar.'],['#F9A8D4','☀','Ensaio do dia','3 minutos de revisão por dia para não esquecer o que aprendeu.'],['#93C5FD','♯','Notas para afinar','Ouça Sol, Ré, Lá e Mi de referência e afine o seu violino de ouvido.']];
+const F=[['#FFB27A','▶','Vídeo-aulas com o Maestro','Um professor animado explica cada assunto com desenhos, sons de verdade e pausas para você responder.'],['#A5B4FC','♪','Lições que você toca','Ouvir e comparar sons, tocar no teclado, ligar pares, ordenar notas, tocar junto com a batida.'],['#FDE68A','✦','Trilhas de instrumento','Começando pelo violino: partes, postura, primeiros sons e a primeira música. Novos instrumentos chegam no mesmo formato.'],['#86EFAC','?','Dicas e explicações','Errou? O Maestro mostra o porquê na hora, e a atividade volta no fim para você fixar.'],['#F9A8D4','☀','Ensaio do dia','3 minutos de revisão por dia para não esquecer o que aprendeu.'],['#93C5FD','♯','A música da cidade','Cada bairro que você conclui acrescenta um instrumento à música da Cidade do Som. Seu progresso dá para ouvir.']];
 $('#feat').innerHTML=F.map(f=>`<div class="fcard"><div class="fdot" style="background:${f[0]}">${f[1]}</div><b>${f[2]}</b><span>${f[3]}</span></div>`).join('');
 $('#evo').innerHTML=STN.map((t,i)=>`<div>${pet(i,i>=3)}${t}</div>`).join('');$('#finalPet').innerHTML=pet(4,1);
 
 /* perguntas */
-const Q=[['Preciso ter um violino para começar?','Não. Toda a teoria básica e os primeiros passos do violino funcionam na tela do celular, inclusive o arco, que você treina arrastando o dedo. Quando chegar a hora da postura, um violino ajuda, mas dá para treinar até com uma régua e um lápis.'],['Nunca estudei música. Vou conseguir?','Sim. O Solfá foi feito para o zero absoluto: começa pelo que é um som grave e um som agudo e vai subindo um degrau de cada vez.'],['Serve para criança?','Serve, a partir de uns 5 anos. Escolhendo o perfil criança, o Maestro usa frases curtas e o mascote deixa tudo mais divertido. Recomendamos um adulto por perto no começo.'],['E para quem tem mais de 60 anos?','Com certeza. O perfil 60+ aumenta a letra e os botões e deixa a narração mais calma, sem nenhum cronômetro.'],['Quanto tempo por dia preciso?','Cerca de 5 minutos já fazem diferença. Você escolhe a sua meta diária: leve, regular ou puxada.'],['Funciona no celular?','Funciona no celular, no tablet e no computador, direto no navegador. Não precisa instalar nada.'],['Quais instrumentos existem?','Começamos pelo violino. Teclado, violão, flauta doce, ukulele e canto estão a caminho e entram no Premium sem custo extra.'],['Como cancelo?','Quando quiser, sem multa. E nos primeiros 7 dias você recebe 100% do valor de volta.']];
+const Q=[['Preciso ter um instrumento para começar?','Não. Toda a base musical (ouvir, ritmo e notas) funciona na tela do celular. Quando você escolher o seu instrumento, os primeiros passos também acontecem na tela; ter o instrumento em casa ajuda na prática de postura.'],['Nunca estudei música. Vou conseguir?','Sim. O Solfá foi feito para o zero absoluto: começa pelo que é um som grave e um som agudo e vai subindo um degrau de cada vez.'],['Serve para criança?','Serve, a partir de uns 5 anos. Escolhendo o perfil criança, o Maestro usa frases curtas e o mascote deixa tudo mais divertido. Recomendamos um adulto por perto no começo.'],['E para quem tem mais de 60 anos?','Com certeza. O perfil 60+ aumenta a letra e os botões e deixa a narração mais calma, sem nenhum cronômetro.'],['Quanto tempo por dia preciso?','Cerca de 5 minutos já fazem diferença. Você escolhe a sua meta diária: leve, regular ou puxada.'],['Funciona no celular?','Funciona no celular, no tablet e no computador, direto no navegador. Não precisa instalar nada.'],['Quais instrumentos existem?','O violino já está disponível. Teclado, violão, flauta doce, ukulele e canto estão a caminho e entram no Premium sem custo extra.'],['Como cancelo?','Quando quiser, sem multa. E nos primeiros 7 dias você recebe 100% do valor de volta.']];
 $('#faqs').innerHTML=Q.map(q=>`<details><summary>${q[0]}</summary><p>${q[1]}</p></details>`).join('');
 
 /* checkout e pixel */
