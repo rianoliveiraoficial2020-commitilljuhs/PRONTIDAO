@@ -399,7 +399,10 @@ module.exports = function (route) {
         <h2>3. Produtos e checkout</h2>
         <p class="tiny muted">Identificadores do produto ou da oferta na Greenn (id, id público ou hash da oferta), separados por vírgula.</p>
         <label>Vitalício: identificadores<input name="greenn_ids_vitalicio" value="${h(v.greenn_ids_vitalicio)}"></label>
-        <label>Vitalício: link do checkout Greenn<input name="greenn_checkout_vitalicio" placeholder="https://..." value="${h(v.greenn_checkout_vitalicio)}"></label>
+        <label>Produto principal: link do checkout Greenn (com os adicionais: ...&b_id_1=...&b_offer_1=...)<input name="greenn_checkout_vitalicio" placeholder="https://..." value="${h(v.greenn_checkout_vitalicio)}"></label>
+        <label>Preço do produto principal exibido na página (tem que ser IGUAL ao da oferta do link acima)<input name="offer_price" inputmode="decimal" value="${h(await settings.get('offer_price'))}"></label>
+        <label>Adicional 1 do checkout (Nome|preço), na mesma ordem do b_offer_1<input name="offer_bump1" value="${h(await settings.get('offer_bump1'))}"></label>
+        <label>Adicional 2 do checkout (Nome|preço), na mesma ordem do b_offer_2<input name="offer_bump2" value="${h(await settings.get('offer_bump2'))}"></label>
         <label>30 dias: identificadores<input name="greenn_ids_mensal" value="${h(v.greenn_ids_mensal)}"></label>
         <label>30 dias: link do checkout Greenn<input name="greenn_checkout_mensal" placeholder="https://..." value="${h(v.greenn_checkout_mensal)}"></label>
         <p class="tiny muted">Com o link preenchido, os botões de compra do site levam direto ao checkout da Greenn. Vazio, continua no Mercado Pago.</p>
@@ -409,7 +412,6 @@ module.exports = function (route) {
         <h2>4. Pixel do Meta</h2>
         <p class="tiny muted">ID do Pixel (só números), no Gerenciador de Eventos. A página de vendas envia PageView, ViewContent (quando a oferta aparece) e InitiateCheckout (clique no botão de compra). A compra (Purchase) é registrada pela Greenn: configure o mesmo Pixel no produto, na Greenn.</p>
         <label>ID do Pixel<input name="meta_pixel_id" inputmode="numeric" value="${h(await settings.get('meta_pixel_id'))}"></label>
-        <label>Link da Comunidade de alunos (bônus do vitalício: WhatsApp, Telegram etc.)<input name="community_url" placeholder="https://chat.whatsapp.com/..." value="${h(await settings.get('community_url'))}"></label>
         <label>WhatsApp de atendimento (com DDI e DDD, só números, ex.: 5581999998888). Preenchido, aparece o botão "Tirar dúvida no WhatsApp" na página de vendas<input name="support_whatsapp" inputmode="numeric" value="${h(await settings.get('support_whatsapp'))}"></label>
         <label>ID do pixel na UTMify (se preenchido, a página usa o pixel da UTMify no lugar do Pixel direto)<input name="utmify_pixel_id" value="${h(await settings.get('utmify_pixel_id'))}"></label>
         <button class="btn btn-primary" type="submit">Salvar pixel</button>
@@ -422,6 +424,9 @@ module.exports = function (route) {
   route('POST', '/admin/greenn', async (ctx) => {
     if (!guard(ctx)) return;
     for (const k of ['greenn_ids_vitalicio', 'greenn_ids_mensal']) await settings.set(k, String(ctx.body[k] || '').slice(0, 500));
+    const price = String(ctx.body.offer_price || '').replace(/[^\d,.]/g, '').replace(',', '.');
+    if (Number(price) > 0) await settings.set('offer_price', price);
+    for (const k of ['offer_bump1', 'offer_bump2']) if (ctx.body[k] !== undefined) await settings.set(k, String(ctx.body[k]).slice(0, 120));
     for (const k of ['greenn_checkout_vitalicio', 'greenn_checkout_mensal']) {
       const u = String(ctx.body[k] || '').trim().slice(0, 500);
       await settings.set(k, /^https:\/\//.test(u) ? u : '');

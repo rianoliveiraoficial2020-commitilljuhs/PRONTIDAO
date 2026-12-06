@@ -6,6 +6,11 @@ const db = require('../db');
 
 const DEFAULTS = {
   community_url: '',
+  // Oferta exibida na página: preço do produto principal (igual ao da oferta do link de checkout)
+  // e adicionais do checkout no formato "Nome|19,90" (só aparecem se o link tiver b_offer).
+  offer_price: '97',
+  offer_bump1: 'Mapas Mentais da Aprovação|19,90',
+  offer_bump2: 'Banco adicional de 300 questões|24,90',
   // WhatsApp de atendimento (só números, com DDI e DDD). Vazio: o botão não aparece.
   support_whatsapp: '5555992188685',
   meta_pixel_id: '2163809127866001',

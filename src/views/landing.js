@@ -46,20 +46,15 @@ function cta(label, cls = '') {
   return `<a class="lp-btn ${cls}" href="#planos">${ic('rocket', 22)}<span>${h(label)}</span>${ic('arrow', 20)}</a>`;
 }
 
-function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId = '', testimonials = [], tstats = { n: 0, avg: 0 }, whatsapp = '' }) {
+function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId = '', testimonials = [], tstats = { n: 0, avg: 0 }, whatsapp = '', offer = {}, aiOn = false }) {
   const TOUR_AUDIO = Boolean(media.mediaPath('narracao-tour.mp3'));
   daysToExam = Math.max(0, Math.floor((Date.parse(`${config.examDate}T00:00:00-03:00`) - Date.now()) / 86400000));
-  const m = plans.mensal;
-  const v = plans.vitalicio;
+  // Preço exibido = preço da oferta do checkout (configurado no painel junto com o link).
+  const v = { ...plans.vitalicio, price: Number(offer.price) || plans.vitalicio.price };
+  const bumps = (offer.bumps || []).filter((b) => b && b.name && b.price);
   const examIso = config.examDate;
   const [ey, em, ed] = examIso.split('-');
   const examBr = `${ed}/${em}/${ey}`;
-  // mensalidades cobradas de hoje até a prova (a 1ª hoje, depois a cada mês)
-  let monthsToExam = 0;
-  for (const d = new Date(); d < new Date(`${examIso}T00:00:00-03:00`); d.setMonth(d.getMonth() + 1)) monthsToExam++;
-  monthsToExam = Math.max(1, monthsToExam);
-  const mensalTotal = Math.round(monthsToExam * m.price * 100) / 100;
-  const stackTotal = Math.round((mensalTotal + 97 + 49.9 + 497) * 100) / 100;
   const perDay = daysToExam > 0 ? v.price / daysToExam : null;
   const buy = (p, label, cls) => {
     const url = checkout[p.id];
@@ -91,8 +86,8 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     'Caderno de erros automático',
     '32 resumos das 11 disciplinas',
     'Flashcards de lei seca',
-    'Tutor e explicação de erros com IA',
-    'Treino de redação com nota',
+    'Explicação comentada em cada questão',
+    aiOn ? 'Redação com correção e nota' : 'Temas de redação da semana',
     'Plano de treino para o TAF',
     'Painel de desempenho e patentes',
   ];
@@ -101,10 +96,12 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     ['Preciso baixar algum aplicativo?', 'Não. O app abre direto no navegador do celular (Android ou iPhone), sem ocupar memória. Se quiser, você coloca o ícone na tela inicial e ele abre como um aplicativo. Também funciona no computador.'],
     ['Trabalho o dia todo. Consigo usar?', 'Sim. Você informa quantas horas e quantos dias por semana tem, e o plano se ajusta. Tudo funciona no celular, então dá para estudar no intervalo, no ônibus ou à noite.'],
     ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), você é levado à página de acesso: informa o e-mail e o CPF da compra, cria sua senha e já entra no app.'],
-    ['Qual plano escolher?', `O mensal é uma assinatura de R$ ${money(m.price)} por mês, que você cancela quando quiser. O vitalício é pagamento único: vale até a prova de ${examBr} e para os próximos concursos, e sai mais barato se você vai estudar por mais de 3 meses.`],
+    ['É assinatura? Vou ser cobrado todo mês?', `Não. É pagamento único de R$ ${money(v.price)}: você paga uma vez e o acesso é vitalício. Não existe mensalidade nem renovação automática.`],
+    ['O que exatamente eu recebo?', 'Acesso à plataforma completa: diagnóstico, plano de estudos até a prova, missão do dia, questões comentadas, simulados com cronômetro, caderno de erros, resumos, flashcards de lei seca, redação, TAF e painel de desempenho. Tudo no navegador do celular ou do computador.'],
+    ['Tem videoaula?', 'Não. A plataforma é feita para estudar ativamente: resumos objetivos, questões comentadas, revisão de lei seca e simulados. É o que mais pesa numa prova Cebraspe.'],
     ['E se eu não gostar?', 'Você tem 30 dias de garantia. Use o app, faça os simulados, e se não for para você, peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
-    ['Como recebo os bônus?', 'No acesso vitalício, o Simulado 300 questões, os Mapas Mentais da Aprovação e a entrada na Comunidade de alunos são liberados junto com a sua compra, sem custo extra. O link da comunidade aparece dentro do app, no menu Mais. No plano mensal, o simulado e os mapas podem ser adicionados à parte no checkout.'],
-    ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e acompanhamento diário para você estudar melhor do que a concorrência.'],
+    ...(bumps.length ? [['O que são os adicionais do checkout?', `São materiais opcionais que não fazem parte da plataforma: ${bumps.map((b) => b.name).join(' e ')}. Você marca no checkout só se quiser. A plataforma funciona completa sem eles.`]] : []),
+    ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e uma rotina diária de estudo organizada para esta prova.'],
   ];
   const cd = `<div class="lp-cd" data-exam="${h(examIso)}T00:00:00-03:00" aria-label="Contagem regressiva para a prova">
       <div><b data-cd="d">${daysToExam}</b><span>dias</span></div><div><b data-cd="h">--</b><span>horas</span></div><div><b data-cd="m">--</b><span>min</span></div><div><b data-cd="s">--</b><span>seg</span></div>
@@ -133,7 +130,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       </div>
       <div class="lp-vsl-cta">
         ${cta('Quero meu plano até a prova', 'lp-btn-xl')}
-        <p class="lp-micro">${ic('shield', 16)} A partir de R$ ${money(m.price)}/mês · Vitalício em 12x de R$ 9,97 com 3 bônus · Garantia de 30 dias</p>
+        <p class="lp-micro">${ic('shield', 16)} R$ ${money(v.price)} · pagamento único · acesso vitalício · garantia de 30 dias</p>
       </div>
     </div>
   </div>
@@ -180,7 +177,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     <div class="lp-fit">
       <div><b>11</b><span>disciplinas do edital, organizadas no seu plano</span></div>
       <div><b>60</b><span>questões objetivas com 5 alternativas: o app treina nesse formato</span></div>
-      <div><b>10</b><span>pontos de redação: tema da semana e correção com nota</span></div>
+      <div><b>10</b><span>pontos de redação: ${aiOn ? 'tema da semana e correção com nota' : 'tema da semana para treinar'}</span></div>
       <div><b>TAF</b><span>registro de treinos e metas para o teste físico</span></div>
     </div>
     <ol class="lp-flow" aria-label="Como funciona">
@@ -192,7 +189,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       <img src="/static/icon-192.png" alt="" width="48" height="48" loading="lazy">
       <p>Projeto independente criado por <b>Rian Oliveira</b> para uma prova só, com conteúdo feito a partir da lei e do edital e atualizações até a data da prova. Plataforma nova: por isso a garantia é de 30 dias, para você testar com calma.</p>
     </div>
-    <div class="lp-center lp-mt">${cta('Ver planos e bônus')}</div>
+    <div class="lp-center lp-mt">${cta('Ver o que está incluído')}</div>
   </div>
 </section>
 
@@ -213,58 +210,35 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
 
 ` : ''}<section class="lp-light lp-light2" id="planos">
   <div class="lp-wrap">
-    <span class="lp-kicker dark">ESCOLHA SEU ACESSO</span>
-    <h2 class="lp-center">Dois jeitos de começar hoje, <span class="lp-mark">a partir de R$ ${money(m.price)}/mês</span></h2>
-    <div class="lp-offer">
-      <div class="lp-incl-list">
-        <h3>O que você recebe nos dois planos</h3>
-        <ul>${incl.map((x) => `<li>${ic('check', 18)}${h(x)}</li>`).join('')}</ul>
-      </div>
-      <div class="lp-plans lp-plans-col">
-        <div class="lp-plan best">
-          <span class="lp-best">${ic('gift', 16)} MAIS COMPLETO · 3 BÔNUS</span>
-          <h3>Acesso vitalício</h3>
-          <ul class="lp-stack">
-            <li>${ic('check', 18)}<span><b>Plataforma completa</b>, sem prazo de expiração</span></li>
-            <li class="bonus">${ic('gift', 18)}<span><b>Bônus 1: Simulado 300 questões</b><br>5 simulados completos no padrão da prova<em>preço avulso: R$ 97,00</em></span></li>
-            <li class="bonus">${ic('gift', 18)}<span><b>Bônus 2: Mapas Mentais da Aprovação</b><br>77 fichas para revisar e imprimir<em>preço avulso: R$ 49,90</em></span></li>
-            <li class="bonus">${ic('gift', 18)}<span><b>Bônus 3: Comunidade de alunos</b><br>Grupo exclusivo para tirar dúvidas, trocar materiais e manter a constância com quem vai fazer a mesma prova<em>preço avulso: R$ 497,00 · grátis no vitalício</em></span></li>
-            <li>${ic('shield', 18)}<span><b>Garantia de 30 dias</b>, 100% do valor de volta</span></li>
+    <span class="lp-kicker dark">SEU ACESSO</span>
+    <h2 class="lp-center">A plataforma completa por <span class="lp-mark">R$ ${money(v.price)}, uma vez só</span></h2>
+    <div class="lp-offer lp-offer-one">
+      <div class="lp-plan best lp-plan-one">
+        <span class="lp-best">${ic('lock', 16)} PAGAMENTO ÚNICO</span>
+        <h3>Operação Aprovação</h3>
+        <p class="lp-once">Preparação completa para a Polícia Penal PE</p>
+        <ul class="lp-stack lp-feats">
+          ${incl.map((x) => `<li>${ic('check', 18)}<span>${h(x)}</span></li>`).join('')}
+        </ul>
+        <ul class="lp-stack">
+          <li>${ic('star', 18)}<span><b>Acesso vitalício</b>: estude até a prova de ${examBr} e depois dela</span></li>
+          <li>${ic('shield', 18)}<span><b>Garantia de 30 dias</b>: 100% do valor de volta, sem precisar explicar</span></li>
+        </ul>
+        <div class="lp-anchor">
+          <p>Para comparar</p>
+          <ul>
+            <li><span>Curso preparatório tradicional desta prova (Gran Cursos, 160 dias de acesso)</span><b>R$ 398,32</b></li>
+            <li><span>Operação Aprovação (acesso vitalício)</span><b>R$ ${money(v.price)}</b></li>
           </ul>
-          <div class="lp-anchor">
-            <p>Comprando tudo separado</p>
-            <ul>
-              <li><span>Plataforma até a prova (${monthsToExam} mensalidades)</span><b>R$ ${money(mensalTotal)}</b></li>
-              <li><span>Simulado 300 questões</span><b>R$ 97,00</b></li>
-              <li><span>Mapas Mentais da Aprovação</span><b>R$ 49,90</b></li>
-              <li><span>Comunidade de alunos</span><b>R$ 497,00</b></li>
-            </ul>
-            <p class="lp-anchor-total">Total separado: <b>R$ ${money(stackTotal)}</b></p>
-            <p class="lp-anchor-save">No vitalício você economiza <b>R$ ${money(stackTotal - v.price)}</b></p>
-          </div>
-          <p class="lp-inst">tudo isso por 12x de</p>
-          <p class="lp-price"><small>R$</small>9,97</p>
-          <p class="lp-once">ou <b>R$ ${money(v.price)} à vista</b> no Pix<br><span class="lp-tiny">Parcelado no cartão, com juros da operadora. Valor final no checkout.</span></p>
-          ${perDay && perDay < 5 ? `<p class="lp-perday">Dá <b>R$ ${money(perDay)} por dia</b> até a prova</p>` : ''}
-          ${buy(v, 'Garantir meu acesso + 3 bônus', '')}
-          <p class="lp-paysafe">${ic('lock', 14)} Pagamento seguro pela Greenn · Pix ou cartão · acesso na hora</p>
+          <p class="lp-tiny">Preço à vista consultado no site do Gran Cursos em 06/12/2026. São produtos diferentes: lá, videoaulas; aqui, plataforma de estudo ativo.</p>
         </div>
-        <div class="lp-plan lp-plan-m">
-          <span class="lp-best lp-best-m">${ic('bolt', 16)} COMECE COM POUCO</span>
-          <h3>Plano mensal</h3>
-          <p class="lp-price"><small>R$</small>${money(m.price)}<small class="lp-per">/mês</small></p>
-          <p class="lp-once">menos de <b>R$ 1 por dia</b> · cancele quando quiser</p>
-          <ul class="lp-stack">
-            <li>${ic('check', 18)}<span><b>Plataforma completa</b>: diagnóstico, plano até a prova e missão do dia</span></li>
-            <li>${ic('check', 18)}<span>Questões comentadas e simulados no padrão Cebraspe</span></li>
-            <li>${ic('check', 18)}<span>Resumos, flashcards de lei seca e caderno de erros</span></li>
-            <li>${ic('check', 18)}<span>Tutor, redação e TAF</span></li>
-            <li>${ic('shield', 18)}<span><b>Garantia de 30 dias</b> e sem fidelidade</span></li>
-            <li class="off">${ic('x', 18)}<span>Bônus não inclusos (podem ser comprados à parte)</span></li>
-          </ul>
-          ${buy(m, 'Começar por R$ ' + money(m.price) + '/mês', 'lp-btn-navy')}
-          <p class="lp-paysafe">${ic('lock', 14)} Pagamento seguro pela Greenn · acesso na hora</p>
-        </div>
+        <p class="lp-inst">tudo isso por</p>
+        <p class="lp-price"><small>R$</small>${money(v.price)}</p>
+        <p class="lp-once"><b>pagamento único</b> no Pix ou no cartão<br><span class="lp-tiny">Parcelamento no cartão com juros da operadora. Valor final no checkout.</span></p>
+        ${perDay && perDay < 5 ? `<p class="lp-perday">Dá <b>R$ ${money(perDay)} por dia</b> até a prova</p>` : ''}
+        ${buy(v, `Quero meu acesso por R$ ${money(v.price)}`, '')}
+        <p class="lp-paysafe">${ic('lock', 14)} Sem mensalidade · sem renovação automática · acesso na hora</p>
+        ${bumps.length ? `<div class="lp-addons"><p><b>Opcional no checkout</b> (não faz parte da plataforma)</p><ul>${bumps.map((b) => `<li><span>${h(b.name)}</span><b>+ R$ ${h(b.price)}</b></li>`).join('')}</ul></div>` : ''}
       </div>
     </div>
     <div class="lp-guar">
@@ -273,7 +247,7 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
     </div>
     <div class="lp-trust">
       <div>${ic('shield', 26)}<span><strong>Compra segura</strong>checkout Greenn</span></div>
-      <div>${ic('card', 26)}<span><strong>Pix ou cartão</strong>12x de R$ 9,97 no vitalício</span></div>
+      <div>${ic('card', 26)}<span><strong>Pix ou cartão</strong>pagamento único</span></div>
       <div>${ic('bolt', 26)}<span><strong>Acesso imediato</strong>logo após o pagamento</span></div>
       <div>${ic('lock', 26)}<span><strong>Garantia de 30 dias</strong>100% de volta</span></div>
     </div>
@@ -293,8 +267,8 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
     <h2>Daqui a ${daysToExam} dias, a prova acontece <em>com ou sem você preparado.</em></h2>
     <p>O tempo vai passar de qualquer jeito. A diferença é começar hoje, com um plano.</p>
     ${cd}
-    ${cta('Garantir meu acesso + 3 bônus', 'lp-btn-xl')}
-    <p class="lp-small light">A partir de R$ ${money(m.price)}/mês · Acesso imediato · Garantia de 30 dias</p>
+    ${cta(`Quero meu acesso por R$ ${money(v.price)}`, 'lp-btn-xl')}
+    <p class="lp-small light">Pagamento único · sem mensalidade · acesso imediato · garantia de 30 dias</p>
     <p class="lp-motto"><img src="/static/logo.png" alt="Operação Aprovação" width="300" height="113" loading="lazy"><br>Sua missão é estudar. Sua meta é conquistar a vaga.</p>
   </div>
 </section>

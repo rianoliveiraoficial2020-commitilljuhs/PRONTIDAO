@@ -51,8 +51,13 @@ async function landing(ctx) {
   const testimonials = await fb.published(6);
   const tstats = await fb.stats();
   const whatsapp = String(await settings.get('support_whatsapp')).replace(/\D/g, '');
+  // adicionais só aparecem quando o link do checkout realmente os inclui
+  const nBumps = (String(checkout.vitalicio || '').match(/b_offer_\d+=/g) || []).length;
+  const bumps = [await settings.get('offer_bump1'), await settings.get('offer_bump2')].slice(0, nBumps).map((x) => { const [name, price] = String(x || '').split('|'); return { name: (name || '').trim(), price: (price || '').trim() }; });
+  const offer = { price: String(await settings.get('offer_price')).replace(',', '.'), bumps };
+  const aiOn = require('../services/ai').enabled();
   return `${head('Preparação para a Polícia Penal PE', ctx.csrf)}
-<body class="lp">${landingPage({ csrf: ctx.csrf, loggedIn: Boolean(ctx.user), daysToExam: daysToExam(), checkout, pixelId, utmifyId, testimonials, tstats, whatsapp })}</body></html>`;
+<body class="lp">${landingPage({ csrf: ctx.csrf, loggedIn: Boolean(ctx.user), daysToExam: daysToExam(), checkout, pixelId, utmifyId, testimonials, tstats, whatsapp, offer, aiOn })}</body></html>`;
 }
 
 
