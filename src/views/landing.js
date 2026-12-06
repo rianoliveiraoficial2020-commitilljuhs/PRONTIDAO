@@ -78,13 +78,13 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   ];
   // Pilha de valor da oferta: [texto, valor de referência, é bônus?]
   const stackItems = [
-    [`Plano até ${examBr.slice(0, 5)} + Missão do dia`, 47, false],
-    ['Banco de questões comentadas padrão Cebraspe + simulados cronometrados', 37, false],
-    ['32 resumos das 11 disciplinas', 27, false],
-    ['Caderno de erros automático + explicação por IA', 29, false],
-    ['Flashcards de Lei Seca (CF, CP, CPP, LEP)', 29, true],
-    ['Temas semanais de redação Cebraspe', 29, true],
-    ['Plano de treino para o TAF', 29, true],
+    [`Plano até ${examBr.slice(0, 5)} + Missão do dia`, 27, false],
+    ['Banco de questões comentadas padrão Cebraspe + simulados cronometrados', 17, false],
+    ['32 resumos das 11 disciplinas', 12, false],
+    ['Caderno de erros automático + explicação por IA', 14, false],
+    ['Flashcards de Lei Seca (CF, CP, CPP, LEP)', 9, true],
+    ['Temas semanais de redação Cebraspe', 9, true],
+    ['Plano de treino para o TAF', 9, true],
   ];
   const stackTotal = stackItems.reduce((s, x) => s + x[1], 0);
   const salaryPct = (v.price / 5667.92 * 100).toFixed(1).replace('.', ',');
