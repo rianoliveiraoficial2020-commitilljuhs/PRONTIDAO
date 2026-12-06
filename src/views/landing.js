@@ -278,7 +278,7 @@ ${whatsapp ? `<a class="lp-wa" href="${wa}" target="_blank" rel="noopener" data-
     var play=function(){load();var pr=tv.play();if(pr&&pr.catch)pr.catch(function(){});};
     tv.addEventListener('playing',function(){tv.parentNode.classList.add('on')});
     var hold=false,CAP=34.6;tv.addEventListener('pause',function(){if(!hold)tv.parentNode.classList.remove('on')});
-    tv.addEventListener('timeupdate',function(){if(!narr&&tv.currentTime>CAP)tv.currentTime=0});
+    tv.addEventListener('timeupdate',function(){if(tv.currentTime>CAP){if(narr){hold=true;tv.currentTime=CAP;tv.pause()}else tv.currentTime=0}});
     var skipClick=false,sb=document.querySelector('.lp-sound-btn'),na=document.querySelector('.lp-narr'),box=tv.parentNode,narr=false;
     var fxu={w:'/static/Short_smooth_whoosh__4-1796580119460.mp3',c:'/static/Soft_subtle_UI_tap_c_1-1796579143951.mp3',l:'/static/Upliftinglevel_up_su_1-1796579143905.mp3',e:'/static/Soft_cinematic_endin_1-1796579143862.mp3'},fxc=[[1.1,'w',.5],[9,'w',.5],[12.6,'c',.6],[14.8,'w',.5],[18.9,'c',.6],[21.5,'w',.5],[25.6,'c',.6],[27.9,'l',.55],[33.6,'e',.6]],fxi=0,AC=window.AudioContext||window.webkitAudioContext,ctx=null,bufs={};
     var loadFx=function(){if(!AC)return;if(!ctx){ctx=new AC();Object.keys(fxu).forEach(function(k){fetch(fxu[k]).then(function(r){return r.arrayBuffer()}).then(function(b){return new Promise(function(ok,no){ctx.decodeAudioData(b,ok,no)})}).then(function(d){bufs[k]=d}).catch(function(){})})}if(ctx.state==='suspended')ctx.resume().catch(function(){})};
