@@ -61,7 +61,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       ? `<a class="lp-btn block ${cls}" href="${h(url)}" data-checkout data-plan="${p.id}" data-value="${p.price}">${ic('lock', 20)}<span>${h(label)}</span></a>`
       : `<form method="post" action="/checkout">${csrfField(csrf)}<input type="hidden" name="plan" value="${p.id}"><button class="lp-btn block ${cls}" type="submit">${ic('lock', 20)}<span>${h(label)}</span></button></form>`;
   };
-  const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent('Olá! Tenho uma dúvida sobre a Operação Aprovação (Polícia Penal PE).')}` : '';
+  const wa = whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent('Olá, Rian! Tenho uma dúvida sobre a Operação Aprovação (Polícia Penal PE).')}` : '';
   const wins = [
     ['shield', 'Estabilidade', 'Cargo público efetivo. Chega de medo de demissão.'],
     ['card', 'R$ 5.667,92', 'Remuneração inicial, mais 13º e férias.'],
@@ -78,13 +78,13 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   ];
   // Pilha de valor da oferta: [texto, valor de referência, é bônus?]
   const stackItems = [
-    [`Plano até ${examBr.slice(0, 5)} + Missão do dia`, 137, false],
-    ['Banco de questões comentadas padrão Cebraspe + simulados cronometrados', 77, false],
-    ['32 resumos das 11 disciplinas', 47, false],
-    ['Caderno de erros automático + explicação por IA', 97, false],
-    ['Flashcards de Lei Seca (CF, CP, CPP, LEP)', 47, true],
-    ['Temas semanais de redação Cebraspe', 47, true],
-    ['Plano de treino para o TAF', 47, true],
+    [`Plano até ${examBr.slice(0, 5)} + Missão do dia`, 47, false],
+    ['Banco de questões comentadas padrão Cebraspe + simulados cronometrados', 37, false],
+    ['32 resumos das 11 disciplinas', 27, false],
+    ['Caderno de erros automático + explicação por IA', 29, false],
+    ['Flashcards de Lei Seca (CF, CP, CPP, LEP)', 29, true],
+    ['Temas semanais de redação Cebraspe', 29, true],
+    ['Plano de treino para o TAF', 29, true],
   ];
   const stackTotal = stackItems.reduce((s, x) => s + x[1], 0);
   const salaryPct = (v.price / 5667.92 * 100).toFixed(1).replace('.', ',');
@@ -97,6 +97,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     ['O que exatamente eu recebo?', 'Acesso à plataforma completa: diagnóstico, plano de estudos até a prova, missão do dia, questões comentadas, simulados com cronômetro, caderno de erros, resumos, flashcards de lei seca, redação, TAF e painel de desempenho. Tudo no navegador do celular ou do computador.'],
     ['Tem videoaula?', 'Não, e é de propósito. Você não tem 200 horas para assistir aula até a prova. Aqui você estuda ativamente o que cai: resumos objetivos, questões comentadas, revisão de lei seca e simulados. É o que mais pesa numa prova Cebraspe.'],
     ['E se eu não gostar?', 'Você tem 30 dias de garantia. Use o app, faça os simulados, e se não for para você, peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
+    ['De onde vêm as questões e os resumos?', 'Nossa IA e o web app analisam as últimas provas da banca Cebraspe para cargos da área policial e penal: quais assuntos mais caem, como as questões são cobradas e onde os candidatos mais erram. A partir desse padrão, as questões, os resumos e o seu plano priorizam o que tem mais chance de aparecer na prova da Polícia Penal PE, seguindo o conteúdo do edital.'],
     ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e uma rotina diária de estudo organizada para esta prova.'],
   ];
   const cd = `<div class="lp-cd" data-exam="${h(examIso)}T00:00:00-03:00" aria-label="Contagem regressiva para a prova">
@@ -244,7 +245,7 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
   <div class="lp-wrap lp-narrow">
     <h2 class="lp-center">Dúvidas rápidas</h2>
     ${faq.map(([q, a]) => `<details class="lp-faq"><summary>${h(q)}</summary><p>${h(a)}</p></details>`).join('')}
-    ${whatsapp ? `<p class="lp-center lp-ask">Ficou alguma dúvida? <a href="${wa}" target="_blank" rel="noopener" data-wa>Fale com a gente no WhatsApp</a></p>` : ''}
+    ${whatsapp ? `<p class="lp-center lp-ask">Ficou alguma dúvida? <a href="${wa}" target="_blank" rel="noopener" data-wa>Fale com o Rian no WhatsApp</a><br><span class="lp-tiny">Atendimento humano, sem robô</span></p>` : ''}
   </div>
 </section>
 
@@ -259,7 +260,7 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
   </div>
 </section>
 
-${whatsapp ? `<a class="lp-wa" href="${wa}" target="_blank" rel="noopener" data-wa aria-label="Tirar dúvida no WhatsApp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
+${whatsapp ? `<a class="lp-wa" href="${wa}" target="_blank" rel="noopener" data-wa aria-label="Tirar dúvida com o Rian no WhatsApp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>
 ` : ''}
 <footer class="lp-footer"><div class="lp-wrap">
   <span>OPERAÇÃO APROVAÇÃO · Preparação para a ${h(config.examName)}. Não temos vínculo com a banca organizadora nem com o governo do estado. A aprovação depende do desempenho de cada candidato.</span>
