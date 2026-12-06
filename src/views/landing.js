@@ -126,7 +126,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       </div>
       <div class="lp-vsl-cta">
         ${cta('Quero meu plano até a prova', 'lp-btn-xl')}
-        <p class="lp-micro">${ic('shield', 16)} R$ ${money(v.price)} · pagamento único · acesso vitalício · garantia de 30 dias</p>
+        <p class="lp-micro">${ic('shield', 16)} <s class="lp-anchor">R$ ${stackTotal}</s> <b>R$ ${money(v.price)}</b> · pagamento único · acesso vitalício · garantia de 30 dias</p>
       </div>
     </div>
   </div>
