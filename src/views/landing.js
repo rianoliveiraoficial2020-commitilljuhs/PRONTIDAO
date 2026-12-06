@@ -76,20 +76,18 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     ['bolt', 'Desanima no meio do caminho?', 'Sequência de dias, XP e patentes de Recruta a Comandante. Constância vira hábito.'],
     ['book', 'Material demais e foco de menos?', '32 resumos das 11 disciplinas, direto ao ponto, com o que mais cai destacado.'],
   ];
-  const incl = [
-    'Diagnóstico de nível por disciplina',
-    `Plano de estudos até ${examBr}`,
-    'Missão diária pronta',
-    'Questões comentadas no formato da prova',
-    'Simulados com cronômetro',
-    'Caderno de erros automático',
-    '32 resumos das 11 disciplinas',
-    'Flashcards de lei seca',
-    'Explicação comentada em cada questão',
-    aiOn ? 'Redação com correção e nota' : 'Temas de redação da semana',
-    'Plano de treino para o TAF',
-    'Painel de desempenho e patentes',
+  // Pilha de valor da oferta: [texto, valor de referência, é bônus?]
+  const stackItems = [
+    [`Plano até ${examBr.slice(0, 5)} + Missão do dia`, 137, false],
+    ['Banco de questões comentadas padrão Cebraspe + simulados cronometrados', 77, false],
+    ['32 resumos das 11 disciplinas', 47, false],
+    ['Caderno de erros automático + explicação por IA', 97, false],
+    ['Flashcards de Lei Seca (CF, CP, CPP, LEP)', 47, true],
+    ['Temas semanais de redação Cebraspe', 47, true],
+    ['Plano de treino para o TAF', 47, true],
   ];
+  const stackTotal = stackItems.reduce((s, x) => s + x[1], 0);
+  const salaryPct = (v.price / 5667.92 * 100).toFixed(1).replace('.', ',');
   const faq = [
     ['Serve para quem está começando do zero?', 'Sim. O diagnóstico mede seu nível em cada disciplina e o plano começa pela base. Quem já estuda usa o diagnóstico para focar só no que ainda erra.'],
     ['Preciso baixar algum aplicativo?', 'Não. O app abre direto no navegador do celular (Android ou iPhone), sem ocupar memória. Se quiser, você coloca o ícone na tela inicial e ele abre como um aplicativo. Também funciona no computador.'],
@@ -97,7 +95,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), você é levado à página de acesso: informa o e-mail e o CPF da compra, cria sua senha e já entra no app.'],
     ['É assinatura? Vou ser cobrado todo mês?', `Não. É pagamento único de R$ ${money(v.price)}: você paga uma vez e o acesso é vitalício. Não existe mensalidade nem renovação automática.`],
     ['O que exatamente eu recebo?', 'Acesso à plataforma completa: diagnóstico, plano de estudos até a prova, missão do dia, questões comentadas, simulados com cronômetro, caderno de erros, resumos, flashcards de lei seca, redação, TAF e painel de desempenho. Tudo no navegador do celular ou do computador.'],
-    ['Tem videoaula?', 'Não. A plataforma é feita para estudar ativamente: resumos objetivos, questões comentadas, revisão de lei seca e simulados. É o que mais pesa numa prova Cebraspe.'],
+    ['Tem videoaula?', 'Não, e é de propósito. Você não tem 200 horas para assistir aula até a prova. Aqui você estuda ativamente o que cai: resumos objetivos, questões comentadas, revisão de lei seca e simulados. É o que mais pesa numa prova Cebraspe.'],
     ['E se eu não gostar?', 'Você tem 30 dias de garantia. Use o app, faça os simulados, e se não for para você, peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
     ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e uma rotina diária de estudo organizada para esta prova.'],
   ];
@@ -205,24 +203,27 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
 ` : ''}<section class="lp-light lp-light2" id="planos">
   <div class="lp-wrap">
     <span class="lp-kicker dark">SEU ACESSO</span>
-    <h2 class="lp-center">A plataforma completa por <span class="lp-mark">R$ ${money(v.price)}, uma vez só</span></h2>
+    <h2 class="lp-center">R$ ${stackTotal} em ferramentas de aprovação por <span class="lp-mark">R$ ${money(v.price)}, uma vez só</span></h2>
     <div class="lp-offer lp-offer-one">
       <div class="lp-plan best lp-plan-one">
         <span class="lp-best">${ic('lock', 16)} PAGAMENTO ÚNICO</span>
         <h3>Operação Aprovação</h3>
         <p class="lp-once">Preparação completa para a Polícia Penal PE</p>
-        <ul class="lp-stack lp-feats">
-          ${incl.map((x) => `<li>${ic('check', 18)}<span>${h(x)}</span></li>`).join('')}
+        <p class="lp-vs-title">Tudo o que você recebe:</p>
+        <ul class="lp-vs">
+          ${stackItems.map(([t, val, bonus], i) => `<li class="${bonus ? 'bonus' : ''}">${bonus ? `<span class="lp-vs-ic">🎁</span><span class="lp-vs-t"><b>BÔNUS ${stackItems.slice(0, i + 1).filter((x) => x[2]).length}:</b> ${h(t)}</span>` : `<span class="lp-vs-ic">${ic('check', 18)}</span><span class="lp-vs-t">${h(t)}</span>`}<span class="lp-vs-v">R$ ${val}</span></li>`).join('')}
         </ul>
         <ul class="lp-stack">
           <li>${ic('star', 18)}<span><b>Acesso vitalício</b>: estude até a prova de ${examBr} e depois dela</span></li>
           <li>${ic('shield', 18)}<span><b>Garantia de 30 dias</b>: 100% do valor de volta, sem precisar explicar</span></li>
         </ul>
-        <p class="lp-inst">tudo isso por</p>
+        <div class="lp-vs-total"><span>Valor total</span><s>R$ ${stackTotal}</s></div>
+        <p class="lp-inst">hoje, tudo isso por apenas</p>
         <p class="lp-price"><small>R$</small>${money(v.price)}</p>
-        <p class="lp-once"><b>pagamento único</b> no Pix ou no cartão<br><span class="lp-tiny">Parcelamento no cartão com juros da operadora. Valor final no checkout.</span></p>
-        ${perDay && perDay < 5 ? `<p class="lp-perday">Dá <b>R$ ${money(perDay)} por dia</b> até a prova</p>` : ''}
-        ${buy(v, `Quero meu acesso por R$ ${money(v.price)}`, '')}
+        <p class="lp-once"><b>pagamento único</b> · Pix à vista ou em até 12x no cartão</p>
+        <p class="lp-perday">Menos de <b>${salaryPct}% do seu primeiro salário</b> de R$ 5.667,92${perDay && perDay < 5 ? `<br>ou <b>R$ ${money(perDay)} por dia</b> até a prova` : ''}</p>
+        ${buy(v, `Quero garantir meu acesso por R$ ${money(v.price)}`, '')}
+        <p class="lp-guar-mini">${ic('shield', 16)} <b>Risco zero:</b> 30 dias de garantia. Não gostou, devolvemos 100%.</p>
         <p class="lp-paysafe">${ic('lock', 14)} Sem mensalidade · sem renovação automática · acesso na hora</p>
       </div>
     </div>
