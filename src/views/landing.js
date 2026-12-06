@@ -51,7 +51,6 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
   daysToExam = Math.max(0, Math.floor((Date.parse(`${config.examDate}T00:00:00-03:00`) - Date.now()) / 86400000));
   // Preço exibido = preço da oferta do checkout (configurado no painel junto com o link).
   const v = { ...plans.vitalicio, price: Number(offer.price) || plans.vitalicio.price };
-  const bumps = (offer.bumps || []).filter((b) => b && b.name && b.price);
   const examIso = config.examDate;
   const [ey, em, ed] = examIso.split('-');
   const examBr = `${ed}/${em}/${ey}`;
@@ -100,7 +99,6 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
     ['O que exatamente eu recebo?', 'Acesso à plataforma completa: diagnóstico, plano de estudos até a prova, missão do dia, questões comentadas, simulados com cronômetro, caderno de erros, resumos, flashcards de lei seca, redação, TAF e painel de desempenho. Tudo no navegador do celular ou do computador.'],
     ['Tem videoaula?', 'Não. A plataforma é feita para estudar ativamente: resumos objetivos, questões comentadas, revisão de lei seca e simulados. É o que mais pesa numa prova Cebraspe.'],
     ['E se eu não gostar?', 'Você tem 30 dias de garantia. Use o app, faça os simulados, e se não for para você, peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
-    ...(bumps.length ? [['O que são os adicionais do checkout?', `São materiais opcionais que não fazem parte da plataforma: ${bumps.map((b) => b.name).join(' e ')}. Você marca no checkout só se quiser. A plataforma funciona completa sem eles.`]] : []),
     ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e uma rotina diária de estudo organizada para esta prova.'],
   ];
   const cd = `<div class="lp-cd" data-exam="${h(examIso)}T00:00:00-03:00" aria-label="Contagem regressiva para a prova">
@@ -224,21 +222,12 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
           <li>${ic('star', 18)}<span><b>Acesso vitalício</b>: estude até a prova de ${examBr} e depois dela</span></li>
           <li>${ic('shield', 18)}<span><b>Garantia de 30 dias</b>: 100% do valor de volta, sem precisar explicar</span></li>
         </ul>
-        <div class="lp-anchor">
-          <p>Para comparar</p>
-          <ul>
-            <li><span>Curso preparatório tradicional desta prova (Gran Cursos, 160 dias de acesso)</span><b>R$ 398,32</b></li>
-            <li><span>Operação Aprovação (acesso vitalício)</span><b>R$ ${money(v.price)}</b></li>
-          </ul>
-          <p class="lp-tiny">Preço à vista consultado no site do Gran Cursos em 06/12/2026. São produtos diferentes: lá, videoaulas; aqui, plataforma de estudo ativo.</p>
-        </div>
         <p class="lp-inst">tudo isso por</p>
         <p class="lp-price"><small>R$</small>${money(v.price)}</p>
         <p class="lp-once"><b>pagamento único</b> no Pix ou no cartão<br><span class="lp-tiny">Parcelamento no cartão com juros da operadora. Valor final no checkout.</span></p>
         ${perDay && perDay < 5 ? `<p class="lp-perday">Dá <b>R$ ${money(perDay)} por dia</b> até a prova</p>` : ''}
         ${buy(v, `Quero meu acesso por R$ ${money(v.price)}`, '')}
         <p class="lp-paysafe">${ic('lock', 14)} Sem mensalidade · sem renovação automática · acesso na hora</p>
-        ${bumps.length ? `<div class="lp-addons"><p><b>Opcional no checkout</b> (não faz parte da plataforma)</p><ul>${bumps.map((b) => `<li><span>${h(b.name)}</span><b>+ R$ ${h(b.price)}</b></li>`).join('')}</ul></div>` : ''}
       </div>
     </div>
     <div class="lp-guar">
