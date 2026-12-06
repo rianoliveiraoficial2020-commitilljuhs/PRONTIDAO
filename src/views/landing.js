@@ -47,7 +47,7 @@ function cta(label, cls = '') {
 }
 
 function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId = '', testimonials = [], tstats = { n: 0, avg: 0 }, whatsapp = '', offer = {}, aiOn = false }) {
-  const TOUR_AUDIO = Boolean(media.mediaPath('narracao-tour.mp3'));
+  const TOUR_AUDIO = true;
   daysToExam = Math.max(0, Math.floor((Date.parse(`${config.examDate}T00:00:00-03:00`) - Date.now()) / 86400000));
   // Preço exibido = preço da oferta do checkout (configurado no painel junto com o link).
   const v = { ...plans.vitalicio, price: Number(offer.price) || plans.vitalicio.price };
@@ -123,8 +123,8 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
         </ul>
       </div>
       <div class="lp-vsl-video">
-        <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted autoplay playsinline loop preload="auto" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? '<audio class="lp-narr" src="/media/narracao-tour.mp3" preload="auto"></audio>' : ''}${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
-        <p class="lp-tiny lp-video-note">40 segundos · imagens reais do app</p>
+        <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted autoplay playsinline loop preload="auto" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? '<audio class="lp-narr" src="/static/ElevenLabs_2026-12-06T17_59_52_Mateus%20-%20Announcement%2C%20News%20%20Explanation_pvc_sp107_s50_sb75_se0_b_m2.mp3" preload="auto"></audio>' : ''}${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
+        <p class="lp-tiny lp-video-note">35 segundos · imagens reais do app</p>
       </div>
       <div class="lp-vsl-cta">
         ${cta('Quero meu plano até a prova', 'lp-btn-xl')}
@@ -277,21 +277,26 @@ ${whatsapp ? `<a class="lp-wa" href="${wa}" target="_blank" rel="noopener" data-
   if(tv){var load=function(){if(!tv.src){tv.src=tv.getAttribute('data-src')}};
     var play=function(){load();var pr=tv.play();if(pr&&pr.catch)pr.catch(function(){});};
     tv.addEventListener('playing',function(){tv.parentNode.classList.add('on')});
-    tv.addEventListener('pause',function(){tv.parentNode.classList.remove('on')});
+    var hold=false,CAP=34.6;tv.addEventListener('pause',function(){if(!hold)tv.parentNode.classList.remove('on')});
+    tv.addEventListener('timeupdate',function(){if(!narr&&tv.currentTime>CAP)tv.currentTime=0});
     var skipClick=false,sb=document.querySelector('.lp-sound-btn'),na=document.querySelector('.lp-narr'),box=tv.parentNode,narr=false;
+    var fxu={w:'/static/Short_smooth_whoosh__4-1796580119460.mp3',c:'/static/Soft_subtle_UI_tap_c_1-1796579143951.mp3',l:'/static/Upliftinglevel_up_su_1-1796579143905.mp3',e:'/static/Soft_cinematic_endin_1-1796579143862.mp3'},fxc=[[1.1,'w',.5],[9,'w',.5],[12.6,'c',.6],[14.8,'w',.5],[18.9,'c',.6],[21.5,'w',.5],[25.6,'c',.6],[27.9,'l',.55],[33.6,'e',.6]],fxi=0,AC=window.AudioContext||window.webkitAudioContext,ctx=null,bufs={};
+    var loadFx=function(){if(!AC)return;if(!ctx){ctx=new AC();Object.keys(fxu).forEach(function(k){fetch(fxu[k]).then(function(r){return r.arrayBuffer()}).then(function(b){return new Promise(function(ok,no){ctx.decodeAudioData(b,ok,no)})}).then(function(d){bufs[k]=d}).catch(function(){})})}if(ctx.state==='suspended')ctx.resume().catch(function(){})};
+    var fire=function(k,g){if(!ctx||!bufs[k])return;var s=ctx.createBufferSource(),gn=ctx.createGain();s.buffer=bufs[k];gn.gain.value=g;s.connect(gn);gn.connect(ctx.destination);s.start(0)};
+    setInterval(function(){if(!narr||!na||na.paused)return;var t=na.currentTime;while(fxi<fxc.length&&fxc[fxi][0]<=t){if(t-fxc[fxi][0]<.6)fire(fxc[fxi][1],fxc[fxi][2]);fxi++}},60);
     if(sb&&na){
       // começa a narração do início, com o vídeo sincronizado
-      var startNarr=function(){load();narr=true;tv.loop=false;tv.pause();tv.currentTime=0;na.currentTime=0;box.classList.add('sound-on');
+      var startNarr=function(){load();narr=true;hold=false;fxi=0;loadFx();tv.loop=false;tv.pause();tv.currentTime=0;na.currentTime=0;box.classList.add('sound-on');
         var pa=na.play();play();return pa&&pa.then?pa:Promise.resolve()};
-      var stopNarr=function(){narr=false;box.classList.remove('sound-on');tv.loop=true;play()};
+      var stopNarr=function(){narr=false;hold=false;box.classList.remove('sound-on');tv.loop=true;play()};
       sb.addEventListener('click',function(ev){ev.stopPropagation();startNarr().catch(stopNarr)});
       // tenta tocar com som assim que a página abre; o navegador só deixa se a pessoa já interagiu com o site.
       // Se bloquear, o som começa no primeiro toque em qualquer lugar da página.
       var evs=['pointerdown','touchend','keydown'];
       var onFirst=function(e){if(box.contains(e.target))skipClick=true;evs.forEach(function(e){document.removeEventListener(e,onFirst,true)});if(!narr)startNarr().catch(stopNarr)};
       startNarr().catch(function(){stopNarr();evs.forEach(function(e){document.addEventListener(e,onFirst,true)})});
-      na.addEventListener('timeupdate',function(){if(narr&&Math.abs(tv.currentTime-na.currentTime)>0.3)tv.currentTime=na.currentTime});
-      na.addEventListener('ended',function(){narr=false;box.classList.remove('sound-on');tv.loop=true;tv.currentTime=0;play()});
+      na.addEventListener('timeupdate',function(){if(!narr)return;var c=Math.min(na.currentTime,CAP);if(na.currentTime>=CAP){hold=true;if(!tv.paused){tv.currentTime=CAP;tv.pause()}}else if(Math.abs(tv.currentTime-c)>0.3)tv.currentTime=c});
+      na.addEventListener('ended',function(){narr=false;hold=false;box.classList.remove('sound-on');tv.loop=true;tv.currentTime=0;play()});
     }
     box.addEventListener('click',function(){if(skipClick){skipClick=false;return}if(tv.paused){play();if(narr)na.play()}else{tv.pause();if(narr)na.pause()}});
     if(tv.closest('.lp-vsl'))play();
