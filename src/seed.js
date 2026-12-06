@@ -284,6 +284,14 @@ async function seedBase() {
     await db.run("UPDATE settings SET v = ? WHERE k = 'support_whatsapp' AND (v IS NULL OR v = '')", ['5555992188685']);
     await db.insert('settings', { k: 'wa_init', v: '1' });
   }
+  // Oferta de R$ 37 (pagamento único) com 2 adicionais: aplica uma vez; depois vale o que for salvo no painel.
+  if (!(await db.get("SELECT v FROM settings WHERE k = 'offer37_init'"))) {
+    for (const [k, v] of [['offer_price', '37'], ['greenn_checkout_vitalicio', 'https://payfast.greenn.com.br/210137/offer/z7U5tL?b_id_1=5uagts6&b_offer_1=ctGA2f&b_id_2=hvz92c5&b_offer_2=XBBQs5'], ['offer_bump1', 'Mapas Mentais da Aprovação|19,90'], ['offer_bump2', 'Banco adicional de 300 questões|24,90']]) {
+      if (await db.get('SELECT k FROM settings WHERE k = ?', [k])) await db.run('UPDATE settings SET v = ? WHERE k = ?', [v, k]);
+      else await db.insert('settings', { k, v });
+    }
+    await db.insert('settings', { k: 'offer37_init', v: '1' });
+  }
   // nome da marca mudou: atualiza a origem das questões já gravadas
   await db.run("UPDATE questions SET source = REPLACE(source, 'Prontidão', 'Operação Aprovação') WHERE source LIKE ?", ['%Prontid%']);
   await seedCards();

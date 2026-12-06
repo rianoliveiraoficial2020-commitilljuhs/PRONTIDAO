@@ -47,7 +47,7 @@ const config = {
 
 const plans = {
   mensal: { id: 'mensal', name: 'Plano mensal', price: 29.9, days: 30, installments: 1 },
-  vitalicio: { id: 'vitalicio', name: 'Acesso vitalício', price: 97.0, days: null, installments: 12 },
+  vitalicio: { id: 'vitalicio', name: 'Acesso vitalício', price: 37.0, days: null, installments: 12 },
 };
 
 module.exports = { config, plans };

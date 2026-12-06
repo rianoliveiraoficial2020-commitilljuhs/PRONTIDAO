@@ -8,7 +8,7 @@ const DEFAULTS = {
   community_url: '',
   // Oferta exibida na página: preço do produto principal (igual ao da oferta do link de checkout)
   // e adicionais do checkout no formato "Nome|19,90" (só aparecem se o link tiver b_offer).
-  offer_price: '97',
+  offer_price: '37',
   offer_bump1: 'Mapas Mentais da Aprovação|19,90',
   offer_bump2: 'Banco adicional de 300 questões|24,90',
   // WhatsApp de atendimento (só números, com DDI e DDD). Vazio: o botão não aparece.
@@ -21,7 +21,7 @@ const DEFAULTS = {
   greenn_ids_mensal: 'z4at92r, 502316, G4IMP4',
   // Links com os order bumps (Simulado 300 questões e Mapas Mentais) já incluídos.
   // Vitalício sem order bumps: Simulado e Mapas agora são bônus inclusos.
-  greenn_checkout_vitalicio: 'https://payfast.greenn.com.br/210137/offer/5V5gFg',
+  greenn_checkout_vitalicio: 'https://payfast.greenn.com.br/210137/offer/z7U5tL?b_id_1=5uagts6&b_offer_1=ctGA2f&b_id_2=hvz92c5&b_offer_2=XBBQs5',
   greenn_checkout_mensal: 'https://payfast.greenn.com.br/210140/offer/G4IMP4?b_id_1=hvz92c5&b_offer_1=yeOVIB&b_id_2=5uagts6&b_offer_2=WN4161',
 };
 
