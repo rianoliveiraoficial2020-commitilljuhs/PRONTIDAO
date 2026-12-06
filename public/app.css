@@ -807,3 +807,13 @@ a.lp-btn.block{display:flex}
 .lp-mensal-calc{margin:6px 0 10px;font-size:14px;color:#8A4B0F;background:#FFF4E5;border-radius:10px;padding:8px 10px;text-align:center}
 .lp-stack li.bonus em:not(.keep){text-decoration:none;color:#7A6A33;font-weight:700}
 .lp-anchor-save b{color:#1E8E5A}
+/* plano mensal com destaque próprio; no celular ele vem primeiro */
+.lp-plans-col .lp-plan.lp-plan-m{border:3px solid #13213D;box-shadow:0 0 0 6px rgba(19,33,61,.10),0 18px 40px rgba(19,33,61,.18);padding:30px 22px 22px;background:#fff}
+.lp-best-m{background:linear-gradient(180deg,#1E3A6E,#13213D);color:#fff}
+.lp-best-m svg{color:#F2C94C}
+.lp-plan-m .lp-price{color:#13213D}
+.lp-plan-m .lp-once b{color:#1E8E5A}
+.lp-btn-navy{background:linear-gradient(180deg,#1E3A6E,#13213D);color:#fff;border:0;box-shadow:0 10px 24px rgba(19,33,61,.35);animation:none}
+.lp-btn-navy svg{color:#F2C94C}
+.lp-plans-col{gap:30px}
+@media (max-width:759px){.lp-plans-col .lp-plan-m{order:-1}}

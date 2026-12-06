@@ -133,7 +133,7 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       </div>
       <div class="lp-vsl-cta">
         ${cta('Quero meu plano até a prova', 'lp-btn-xl')}
-        <p class="lp-micro">${ic('shield', 16)} Vitalício em 12x de R$ 9,97 · 3 bônus inclusos · Garantia de 30 dias</p>
+        <p class="lp-micro">${ic('shield', 16)} A partir de R$ ${money(m.price)}/mês · Vitalício em 12x de R$ 9,97 com 3 bônus · Garantia de 30 dias</p>
       </div>
     </div>
   </div>
@@ -214,7 +214,7 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
 ` : ''}<section class="lp-light lp-light2" id="planos">
   <div class="lp-wrap">
     <span class="lp-kicker dark">ESCOLHA SEU ACESSO</span>
-    <h2 class="lp-center">Tudo liberado na hora, <span class="lp-mark">com 3 bônus no vitalício</span></h2>
+    <h2 class="lp-center">Dois jeitos de começar hoje, <span class="lp-mark">a partir de R$ ${money(m.price)}/mês</span></h2>
     <div class="lp-offer">
       <div class="lp-incl-list">
         <h3>O que você recebe nos dois planos</h3>
@@ -249,16 +249,21 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
           ${buy(v, 'Garantir meu acesso + 3 bônus', '')}
           <p class="lp-paysafe">${ic('lock', 14)} Pagamento seguro pela Greenn · Pix ou cartão · acesso na hora</p>
         </div>
-        <div class="lp-plan">
+        <div class="lp-plan lp-plan-m">
+          <span class="lp-best lp-best-m">${ic('bolt', 16)} COMECE COM POUCO</span>
           <h3>Plano mensal</h3>
           <p class="lp-price"><small>R$</small>${money(m.price)}<small class="lp-per">/mês</small></p>
-          <p class="lp-once">assinatura mensal · cancele quando quiser</p>
-          <p class="lp-mensal-calc">Até a prova: ${monthsToExam} mensalidades = <b>R$ ${money(mensalTotal)}</b>, sem bônus</p>
-          <ul class="lp-stack small">
-            <li>${ic('check', 18)}<span>Plataforma completa enquanto a assinatura estiver ativa</span></li>
+          <p class="lp-once">menos de <b>R$ 1 por dia</b> · cancele quando quiser</p>
+          <ul class="lp-stack">
+            <li>${ic('check', 18)}<span><b>Plataforma completa</b>: diagnóstico, plano até a prova e missão do dia</span></li>
+            <li>${ic('check', 18)}<span>Questões comentadas e simulados no padrão Cebraspe</span></li>
+            <li>${ic('check', 18)}<span>Resumos, flashcards de lei seca e caderno de erros</span></li>
+            <li>${ic('check', 18)}<span>Tutor, redação e TAF</span></li>
+            <li>${ic('shield', 18)}<span><b>Garantia de 30 dias</b> e sem fidelidade</span></li>
             <li class="off">${ic('x', 18)}<span>Bônus não inclusos (podem ser comprados à parte)</span></li>
           </ul>
-          ${buy(m, 'Quero o plano mensal', 'lp-btn-outline')}
+          ${buy(m, 'Começar por R$ ' + money(m.price) + '/mês', 'lp-btn-navy')}
+          <p class="lp-paysafe">${ic('lock', 14)} Pagamento seguro pela Greenn · acesso na hora</p>
         </div>
       </div>
     </div>
@@ -289,7 +294,7 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
     <p>O tempo vai passar de qualquer jeito. A diferença é começar hoje, com um plano.</p>
     ${cd}
     ${cta('Garantir meu acesso + 3 bônus', 'lp-btn-xl')}
-    <p class="lp-small light">Acesso imediato · 3 bônus no vitalício · Garantia de 30 dias</p>
+    <p class="lp-small light">A partir de R$ ${money(m.price)}/mês · Acesso imediato · Garantia de 30 dias</p>
     <p class="lp-motto"><img src="/static/logo.png" alt="Operação Aprovação" width="300" height="113" loading="lazy"><br>Sua missão é estudar. Sua meta é conquistar a vaga.</p>
   </div>
 </section>
