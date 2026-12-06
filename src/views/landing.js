@@ -183,10 +183,6 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
       <li><b>2</b><span>Receba seu <strong>plano</strong> até ${examBr}</span></li>
       <li><b>3</b><span>Cumpra a <strong>missão do dia</strong></span></li>
     </ol>
-    <div class="lp-by">
-      <img src="/static/icon-192.png" alt="" width="48" height="48" loading="lazy">
-      <p>Projeto independente criado por <b>Rian Oliveira</b> para uma prova só, com conteúdo feito a partir da lei e do edital e atualizações até a data da prova. Plataforma nova: por isso a garantia é de 30 dias, para você testar com calma.</p>
-    </div>
     <div class="lp-center lp-mt">${cta('Ver o que está incluído')}</div>
   </div>
 </section>
