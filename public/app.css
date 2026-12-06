@@ -816,4 +816,10 @@ a.lp-btn.block{display:flex}
 .lp-btn-navy{background:linear-gradient(180deg,#1E3A6E,#13213D);color:#fff;border:0;box-shadow:0 10px 24px rgba(19,33,61,.35);animation:none}
 .lp-btn-navy svg{color:#F2C94C}
 .lp-plans-col{gap:30px}
-@media (max-width:759px){.lp-plans-col .lp-plan-m{order:-1}}
+.lp-plans-col .lp-plan-m{order:-1}
+/* computador: mensal e vitalício lado a lado (mensal à esquerda), lista do que inclui embaixo */
+@media (min-width:900px){
+  .lp-offer{grid-template-columns:1fr!important;max-width:1040px;margin-left:auto;margin-right:auto}
+  .lp-plans-col{grid-template-columns:1fr 1.15fr!important;align-items:start;order:-1}
+  .lp-incl-list ul{grid-template-columns:repeat(3,1fr)}
+}
