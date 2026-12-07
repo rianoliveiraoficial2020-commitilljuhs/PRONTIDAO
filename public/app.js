@@ -299,3 +299,50 @@
     });
   }
 })();
+
+// Tesoura: elimina alternativas descartadas (só visual; a escolha fica guardada na sessão do navegador).
+(function () {
+  var SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>';
+  var L = ['A', 'B', 'C', 'D', 'E', 'F'];
+  function store(k, v) { try { if (v === undefined) return JSON.parse(sessionStorage.getItem(k) || '[]'); sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) { return []; } }
+  function seenTip() { try { return localStorage.getItem('cutTipSeen') === '1'; } catch (e) { return true; } }
+  function setup() {
+    document.querySelectorAll('.options').forEach(function (box) {
+      if (box.getAttribute('data-cut-ready') || box.querySelector('div.option')) return; // questão já respondida
+      var opts = Array.prototype.slice.call(box.querySelectorAll('.option'));
+      if (opts.length < 2) return;
+      box.setAttribute('data-cut-ready', '1');
+      var host = box.closest('[data-qid]');
+      var qid = host ? host.getAttribute('data-qid') : '';
+      if (!qid) { var hid = (box.closest('form') || box).querySelector('input[name=qid]'); qid = hid ? hid.value : location.pathname; }
+      var key = 'cut:' + qid, saved = store(key);
+      if (!seenTip() && !document.querySelector('.cut-tip')) {
+        var tip = document.createElement('p'); tip.className = 'cut-tip'; tip.innerHTML = SVG + '<span>Toque na tesoura para eliminar as alternativas que você já descartou.</span>';
+        box.parentNode.insertBefore(tip, box);
+      }
+      opts.forEach(function (o, i) {
+        var w = document.createElement('div'); w.className = 'opt-wrap';
+        o.parentNode.insertBefore(w, o); w.appendChild(o);
+        var b = document.createElement('button'); b.type = 'button'; b.className = 'cut-btn'; b.innerHTML = SVG;
+        w.appendChild(b);
+        function apply(on) {
+          w.classList.toggle('is-cut', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+          b.setAttribute('aria-label', (on ? 'Restaurar' : 'Eliminar') + ' alternativa ' + L[i]);
+          b.title = on ? 'Restaurar alternativa' : 'Eliminar alternativa';
+        }
+        apply(saved.indexOf(i) > -1);
+        b.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          var r = o.querySelector('input');
+          if (r && r.checked && !w.classList.contains('is-cut')) return; // não corta a alternativa marcada
+          apply(!w.classList.contains('is-cut'));
+          store(key, opts.map(function (x, j) { return x.parentNode.classList.contains('is-cut') ? j : -1; }).filter(function (j) { return j > -1; }));
+          try { localStorage.setItem('cutTipSeen', '1'); } catch (err) {}
+          var t = document.querySelector('.cut-tip'); if (t) t.remove();
+        });
+      });
+    });
+  }
+  if (document.readyState !== 'loading') setup(); else document.addEventListener('DOMContentLoaded', setup);
+})();

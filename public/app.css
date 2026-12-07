@@ -846,3 +846,15 @@ a.lp-btn.block{display:flex}
 .lp-guar-mini{text-align:center;font-size:13.5px;color:#1E8E5A;margin:12px 0 4px;line-height:1.4}.lp-guar-mini svg{vertical-align:-3px}
 .lp-guar-mini b{color:#13213D}
 .lp-micro .lp-anchor{display:inline;background:none;padding:0;border:0;box-shadow:none;color:#E07A6E;font-weight:700;margin-right:3px;white-space:nowrap}.lp-micro .lp-anchor-now{display:inline;background:none;padding:0;color:#FFD95C;font-weight:800;white-space:nowrap}
+/* Tesoura: eliminar alternativas */
+.opt-wrap{position:relative;display:flex}
+.opt-wrap>.option{flex:1;padding-right:54px}
+.cut-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:10px;border:0;background:transparent;color:#9AA3B5;display:grid;place-items:center;cursor:pointer;z-index:2;transition:background .2s,color .2s}
+.cut-btn:hover{background:#F1F4F9;color:var(--navy)}
+.cut-btn:focus-visible{outline:2px solid var(--navy);outline-offset:1px}
+.opt-wrap.is-cut>.option{opacity:.5;pointer-events:none;background:#F6F7FA;border-style:dashed;transform:none}
+.opt-wrap.is-cut>.option>span:last-child{text-decoration:line-through;text-decoration-color:#C0392B;text-decoration-thickness:2px}
+.opt-wrap.is-cut .letter{background:#E3E7EF;color:#9AA3B5}
+.opt-wrap.is-cut .cut-btn{color:#C0392B;background:#FDECEC}
+.cut-tip{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#6B7486;margin:-4px 0 10px}
+.cut-tip svg{color:#9AA3B5}
