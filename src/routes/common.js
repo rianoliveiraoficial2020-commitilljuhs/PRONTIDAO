@@ -85,4 +85,26 @@ async function celebrate(ctx, summary) {
   return promo + toasts;
 }
 
-module.exports = { guard, page, recordAnswer, subjectsAll, celebrate };
+
+// Aviso de novidade (aparece uma vez, só para quem já tinha conta antes do lançamento).
+const NEWS_TESOURA_CUTOFF = Date.parse('2026-12-07T01:00:00Z'); // 06/12/2026 22h (Brasília)
+async function newsNotice(ctx) {
+  if (!ctx.user || !(Number(ctx.user.created_at) < NEWS_TESOURA_CUTOFF)) return '';
+  const key = 'news-tesoura';
+  const had = await db.get('SELECT seen FROM user_badges WHERE user_id = ? AND badge = ?', [ctx.user.id, key]);
+  if (had) return '';
+  await db.insertIgnore('user_badges', { user_id: ctx.user.id, badge: key, seen: 1, created_at: Date.now() });
+  const sc = '<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>';
+  return `<div class="promo news" role="dialog" aria-label="Novidade no app">
+    <div class="promo-card">
+      <small>NOVIDADE</small>
+      <div class="news-ic">${sc}</div>
+      <h2>Chegou a tesoura!</h2>
+      <p>Agora você pode <b>eliminar as alternativas</b> que já descartou, do jeito que faz na prova. É só tocar na tesoura ao lado de cada alternativa.</p>
+      <p class="news-by">Ideia sugerida por uma aluna. Obrigado! 💛</p>
+      <a href="/app/questoes" class="btn btn-gold block">Testar agora</a>
+      <button type="button" class="link-btn news-close" data-close-promo>Agora não</button>
+    </div></div>`;
+}
+
+module.exports = { guard, page, recordAnswer, subjectsAll, celebrate, newsNotice };

@@ -9,7 +9,7 @@ const { appPage, topbar, h, icon, flash, csrfField, brDate } = require('../views
 const { buildPlan, parseDay } = require('../services/plan');
 const stats = require('../services/stats');
 const ai = require('../services/ai');
-const { guard, page, recordAnswer, subjectsAll, celebrate } = require('./common');
+const { guard, page, recordAnswer, subjectsAll, celebrate, newsNotice } = require('./common');
 const progress = require('../services/progress');
 
 const { LETTERS } = ai;
@@ -224,7 +224,7 @@ module.exports = function (route) {
     const { items, ov, today, nCards, nextMat } = await missionFor(ctx.user);
     const diag = await db.get("SELECT id FROM diagnostics WHERE user_id = ? AND status = 'done' LIMIT 1", [ctx.user.id]);
     const sum = await progress.summary(ctx.user.id);
-    const toasts = await celebrate(ctx, sum);
+    const toasts = (await celebrate(ctx, sum)) + (await newsNotice(ctx));
     const { list: badgeList } = await progress.badges(ctx.user.id, sum);
     const feedbackCard = await require('./feedback').homeCard(ctx.user);
     const recent = badgeList.filter((b) => b.owned).sort((x, y) => y.at - x.at).slice(0, 4);
