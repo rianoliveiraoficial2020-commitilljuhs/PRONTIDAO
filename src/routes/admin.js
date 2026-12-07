@@ -413,7 +413,7 @@ module.exports = function (route) {
         <p class="tiny muted">ID do Pixel (só números), no Gerenciador de Eventos. A página de vendas envia PageView, ViewContent (quando a oferta aparece) e InitiateCheckout (clique no botão de compra). A compra (Purchase) é registrada pela Greenn: configure o mesmo Pixel no produto, na Greenn.</p>
         <label>ID do Pixel<input name="meta_pixel_id" inputmode="numeric" value="${h(await settings.get('meta_pixel_id'))}"></label>
         <label>WhatsApp de atendimento (com DDI e DDD, só números, ex.: 5581999998888). Preenchido, aparece o botão "Tirar dúvida no WhatsApp" na página de vendas<input name="support_whatsapp" inputmode="numeric" value="${h(await settings.get('support_whatsapp'))}"></label>
-        <label>ID do pixel na UTMify (se preenchido, a página usa o pixel da UTMify no lugar do Pixel direto)<input name="utmify_pixel_id" value="${h(await settings.get('utmify_pixel_id'))}"></label>
+        <label>ID do pixel na UTMify (se preenchido, a página carrega o script de UTMs da UTMify; o Pixel do Meta acima continua sendo usado direto)<input name="utmify_pixel_id" value="${h(await settings.get('utmify_pixel_id'))}"></label>
         <button class="btn btn-primary" type="submit">Salvar pixel</button>
       </form>
       <section class="card"><h2>Últimos avisos recebidos</h2>
