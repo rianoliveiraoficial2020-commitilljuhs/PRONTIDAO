@@ -121,14 +121,40 @@ module.exports = function (route) {
       `SELECT q.id, q.topic, q.status, q.source, s.name AS subject FROM questions q JOIN subjects s ON s.id = q.subject_id ${st ? 'WHERE q.status = ?' : ''} ORDER BY s.sort, q.created_at LIMIT 500`,
       st ? [st] : []
     );
+    const drafts = (await db.get("SELECT COUNT(*) AS n FROM questions WHERE status = 'draft'")).n;
+    const okMsg = ctx.query.publicadas ? flash(`${ctx.query.publicadas} questões publicadas. Os alunos já podem respondê-las.`, 'success') : '';
     page(
       ctx,
       'Questões',
-      `<p><a href="?">Todas</a> · <a href="?status=draft">Rascunhos</a> · <a href="?status=published">Publicadas</a></p>
-      <div class="table-wrap"><table class="table"><thead><tr><th>Disciplina</th><th>Assunto</th><th>Situação</th><th>Origem</th><th></th></tr></thead><tbody>
-      ${rows.map((r) => `<tr><td>${h(r.subject)}</td><td>${h(r.topic)}</td><td><span class="tag ${r.status === 'published' ? 'green' : 'gold'}">${r.status === 'published' ? 'Publicada' : 'Rascunho'}</span></td><td class="tiny">${h(r.source)}</td><td><a href="/admin/questoes/${h(r.id)}">Editar</a></td></tr>`).join('')}
-      </tbody></table></div>`
+      `${okMsg}<p><a href="?">Todas</a> · <a href="?status=draft">Rascunhos (${Number(drafts)})</a> · <a href="?status=published">Publicadas</a></p>
+      <form method="post" action="/admin/questoes/publicar" onsubmit="this.idlist.value=Array.prototype.map.call(this.querySelectorAll('input[name=ids]:checked'),function(c){return c.value}).join(',')">${csrfField(ctx.csrf)}<input type="hidden" name="idlist" value="">
+      <div class="bulk-bar" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0">
+        <button class="btn btn-primary" type="submit" name="modo" value="selecionadas">Publicar selecionadas</button>
+        ${Number(drafts) ? `<button class="btn btn-gold" type="submit" name="modo" value="todas" onclick="return confirm('Publicar todos os ${Number(drafts)} rascunhos?')">Publicar todos os rascunhos (${Number(drafts)})</button>` : ''}
+      </div>
+      <div class="table-wrap"><table class="table"><thead><tr><th><input type="checkbox" aria-label="Selecionar todas" onclick="document.querySelectorAll('input[name=ids]').forEach(function(c){c.checked=event.target.checked})"></th><th>Disciplina</th><th>Assunto</th><th>Situação</th><th>Origem</th><th></th></tr></thead><tbody>
+      ${rows.map((r) => `<tr><td>${r.status === 'draft' ? `<input type="checkbox" name="ids" value="${h(r.id)}" aria-label="Selecionar">` : ''}</td><td>${h(r.subject)}</td><td>${h(r.topic)}</td><td><span class="tag ${r.status === 'published' ? 'green' : 'gold'}">${r.status === 'published' ? 'Publicada' : 'Rascunho'}</span></td><td class="tiny">${h(r.source)}</td><td><a href="/admin/questoes/${h(r.id)}">Editar</a></td></tr>`).join('')}
+      </tbody></table></div></form>`
     );
+  });
+
+  // Publicação em lote: selecionadas ou todos os rascunhos.
+  route('POST', '/admin/questoes/publicar', async (ctx) => {
+    if (!guard(ctx)) return;
+    let n = 0;
+    const now = Date.now();
+    if (ctx.body.modo === 'todas') {
+      const r = await db.run("UPDATE questions SET status = 'published', updated_at = ? WHERE status = 'draft'", [now]);
+      n = r.changes || 0;
+    } else {
+      // os ids marcados chegam juntos em "idlist" (o leitor de formulário guarda só um valor por campo)
+      const ids = String(ctx.body.idlist || ctx.body.ids || '').split(',').map((x) => x.trim()).filter(Boolean).slice(0, 500);
+      for (const id of ids) {
+        const r = await db.run("UPDATE questions SET status = 'published', updated_at = ? WHERE id = ? AND status = 'draft'", [now, id]);
+        n += r.changes || 0;
+      }
+    }
+    redirect(ctx.res, '/admin/questoes?status=published&publicadas=' + n);
   });
 
   route('GET', '/admin/questoes/nova', async (ctx) => {
