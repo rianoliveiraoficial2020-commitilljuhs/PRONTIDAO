@@ -38,12 +38,15 @@ const KNOWN = {
 async function planFor(body) {
   const c = candidates(body);
   for (const plan of ['vitalicio', 'mensal']) if (c.some((x) => KNOWN[plan].includes(x))) return { plan, how: 'id' };
-  for (const plan of ['vitalicio', 'mensal']) {
+  for (const plan of ['completo', 'pmsp_vitalicio', 'vitalicio', 'mensal']) {
     const list = ids(await settings.get(`greenn_ids_${plan}`));
     if (c.some((x) => list.includes(x))) return { plan, how: 'id' };
   }
-  // Sem id configurado: produto com o nome da marca, decide pelo valor pago.
+  // Sem id configurado: decide pelo nome do produto. PM-SP e Plano Completo são conferidos antes,
+  // para uma venda da PM-SP nunca liberar o app da Polícia Penal (e vice-versa).
   const name = String((body.product && body.product.name) || '');
+  if (/complet|combo|2 concursos|dois concursos/i.test(name) && /opera[cç][aã]o\s*aprova/i.test(name)) return { plan: 'completo', how: 'nome' };
+  if (/\bpm[\s-]*sp\b|pol[ií]cia militar|soldado/i.test(name)) return { plan: 'pmsp_vitalicio', how: 'nome' };
   if (/opera[cç][aã]o\s*aprova/i.test(name)) {
     const amount = Number((body.sale && (body.sale.total || body.sale.amount)) || 0);
     return { plan: amount >= 60 ? 'vitalicio' : 'mensal', how: 'nome+valor' };
@@ -136,7 +139,7 @@ async function handle(body) {
     }
     await saveBuyerKeys(r.user.id, body.client || {}).catch((e) => console.error('Chaves do comprador:', e.message));
     const now = Date.now();
-    const amount = Math.round(Number(sale.total || sale.amount || plans[p.plan].price) * 100);
+    const amount = Math.round(Number(sale.total || sale.amount || plans[p.plan].price || 0) * 100);
     const existing = await db.get('SELECT id FROM orders WHERE id = ?', [orderId]);
     if (existing) await db.run("UPDATE orders SET status = 'approved', updated_at = ? WHERE id = ?", [now, orderId]);
     else await db.insert('orders', { id: orderId, user_id: r.user.id, plan: p.plan, amount_cents: amount, status: 'approved', mp_preference_id: null, mp_payment_id: `greenn:${saleId}`, created_at: now, updated_at: now });
