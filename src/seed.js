@@ -308,6 +308,10 @@ async function seedBase() {
     }
     await db.insert('settings', { k: 'offer37_init', v: '1' });
   }
+  // Administradores extras (além de ADMIN_EMAILS na Hostinger), pedidos pelo dono do app.
+  for (const email of ['danielaraujo2015@hotmail.com']) {
+    await db.run('UPDATE users SET is_admin = 1 WHERE LOWER(email) = ?', [email]);
+  }
   // nome da marca mudou: atualiza a origem das questões já gravadas
   await db.run("UPDATE questions SET source = REPLACE(source, 'Prontidão', 'Operação Aprovação') WHERE source LIKE ?", ['%Prontid%']);
   await seedCards();
