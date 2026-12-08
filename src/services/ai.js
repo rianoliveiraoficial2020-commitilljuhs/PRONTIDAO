@@ -7,6 +7,15 @@ const { dayKey } = require('./stats');
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 
+// Pontos que a IA costuma confundir em execução penal; entram no prompt do tutor e da explicação de erros.
+const FACTS =
+  'Fatos que você deve respeitar: a falta grave interrompe o prazo para progressão de regime (Súmula 534 do STJ), ' +
+  'mas NÃO interrompe o prazo para livramento condicional (Súmula 441), nem para indulto e comutação (Súmula 535); ' +
+  'ela pode gerar regressão e a revogação de até 1/3 dos dias remidos (art. 127 da LEP). ' +
+  'As faltas leves e médias são definidas pela legislação local (art. 49 da LEP); as graves, pela LEP (art. 50). ' +
+  'Após a Lei 14.843/2024, a saída temporária ficou restrita a estudo, e a progressão exige exame criminológico. ' +
+  'O feminicídio é crime autônomo (art. 121-A do CP, Lei 14.994/2024, pena de 20 a 40 anos).';
+
 function enabled() {
   return Boolean(config.ai.apiKey);
 }
@@ -102,7 +111,7 @@ async function explainError(userId, q, chosen) {
   const system =
     'Você é um professor de concursos policiais no Brasil. Explique em português simples, em no máximo 120 palavras, ' +
     'por que a alternativa marcada pelo aluno está errada e por que o gabarito está certo, citando o artigo de lei quando houver. ' +
-    'Termine com uma dica curta de prova. Não invente artigos; se não tiver certeza do número do artigo, não cite número. Sem markdown.';
+    'Termine com uma dica curta de prova. Não invente artigos; se não tiver certeza do número do artigo, não cite número. Sem markdown. ' + FACTS;
   const prompt =
     `Questão (${q.topic}):\n${q.statement}\n\n` +
     opts.map((o, i) => `${LETTERS[i]}) ${o}`).join('\n') +
@@ -147,7 +156,7 @@ async function tutorReply(userId, contextText, history) {
     'Fale em português do Brasil, de forma direta, acolhedora e curta (no máximo 150 palavras). ' +
     'Explique matérias do edital (Execução Penal, Direito Penal, Processo Penal, Constitucional, Administrativo, Legislação Especial, Direitos Humanos, Português) ' +
     'e ajude o aluno a organizar o estudo usando os dados abaixo. Cite artigos de lei só quando tiver certeza; se não souber, diga que não tem certeza. ' +
-    'Não invente datas, notas de corte ou regras do edital. Se o aluno demonstrar sofrimento emocional sério, acolha e sugira procurar alguém de confiança ou o CVV (188). Sem markdown.\n\n' +
+    'Não invente datas, notas de corte ou regras do edital. Se o aluno demonstrar sofrimento emocional sério, acolha e sugira procurar alguém de confiança ou o CVV (188). Sem markdown. ' + FACTS + '\n\n' +
     'Dados do aluno:\n' + contextText;
   const messages = history.map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
   try {
