@@ -220,8 +220,9 @@ ${testimonials.length ? `<section class="lp-dark lp-dark2">
         </ul>
         <div class="lp-vs-total"><span>Valor total</span><s>R$ ${stackTotal}</s></div>
         <p class="lp-inst">hoje, tudo isso por apenas</p>
-        <p class="lp-price"><small>R$</small>${money(v.price)}</p>
-        <p class="lp-once"><b>pagamento único</b> · Pix à vista ou em até 12x no cartão</p>
+        <p class="lp-price lp-price-inst"><small>12x de R$</small>3,80</p>
+        <p class="lp-price-alt">ou <b>R$ ${money(v.price)} à vista</b> no Pix</p>
+        <p class="lp-once"><b>pagamento único</b> · sem mensalidade</p>
         <p class="lp-perday">Menos de <b>${salaryPct}% do seu primeiro salário</b> de R$ 5.667,92${perDay && perDay < 5 ? `<br>ou <b>R$ ${money(perDay)} por dia</b> até a prova` : ''}</p>
         ${buy(v, `Quero garantir meu acesso por R$ ${money(v.price)}`, '')}
         <p class="lp-guar-mini">${ic('shield', 16)} <b>Risco zero:</b> 30 dias de garantia. Não gostou, devolvemos 100%.</p>

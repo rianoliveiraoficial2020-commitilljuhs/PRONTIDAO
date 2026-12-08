@@ -345,6 +345,7 @@ body.lp{background:#0A1020;color:#E6EAF2}
 .lp-best{position:absolute;top:-16px;left:50%;transform:translateX(-50%);display:inline-flex;gap:6px;align-items:center;background:linear-gradient(180deg,#FFD95C,#E8B530);color:#0A1020;font-weight:800;font-size:13px;letter-spacing:.06em;padding:7px 14px;border-radius:999px;white-space:nowrap}
 .lp-price{text-align:center;font:800 3rem/1 'Space Grotesk',sans-serif;color:#0A1020;margin:14px 0 4px}.lp-price small{font-size:1.2rem;margin-right:4px;vertical-align:super}
 .lp-once{text-align:center;color:#5A6478;font-size:14px;margin-bottom:14px}
+.lp-price-inst small{vertical-align:middle;font-size:1.1rem}.lp-price-alt{text-align:center;color:#13213D;font-size:18px;margin:6px 0 4px}.lp-price-alt b{color:#1E8E5A}
 .lp-plan ul{list-style:none;padding:0;margin:0 0 18px;display:flex;flex-direction:column;gap:9px}.lp-plan li{display:flex;gap:8px;align-items:center;font-size:15px}.lp-plan li svg{color:#1E8E5A;flex:none}
 .lp-plan .lp-btn-outline{color:#13213D;border-color:#13213D}
 .lp-plan-note{font-size:12px;color:#5A6478;text-align:center;margin:10px 0 0}
