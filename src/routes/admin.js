@@ -251,7 +251,7 @@ module.exports = function (route) {
     page(
       ctx,
       'Gerar questão com IA',
-      `${ai.enabled() ? '' : flash('Configure a chave da IA (ANTHROPIC_API_KEY) na Hostinger para usar o gerador.', 'error')}${ctx.query.erro ? flash(ctx.query.erro, 'error') : ''}
+      `${ai.enabled() ? '' : flash('Configure a chave da IA (GEMINI_API_KEY) na Hostinger para usar o gerador.', 'error')}${ctx.query.erro ? flash(ctx.query.erro, 'error') : ''}
       <form method="post" action="/admin/gerar" class="card form wide">${csrfField(ctx.csrf)}
       <p>Cole o trecho de lei ou o material autorizado. A IA cria um rascunho no formato da prova; você revisa e publica.</p>
       <label class="field"><span>Disciplina</span><select name="subject_id">${subjects.map((s) => `<option value="${h(s.id)}">${h(s.name)}</option>`).join('')}</select></label>

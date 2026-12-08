@@ -20,8 +20,9 @@ Plataforma de preparação para o concurso da Polícia Penal de Pernambuco: diag
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | sim | MySQL da Hostinger (host `127.0.0.1`) |
 | `MP_ACCESS_TOKEN` | para vender | Access token de produção do Mercado Pago |
 | `MP_WEBHOOK_SECRET` | recomendada | Assinatura secreta dos webhooks do Mercado Pago |
-| `ANTHROPIC_API_KEY` | para a IA | Chave da API da IA |
-| `AI_MODEL` | não | Modelo da IA (padrão `claude-haiku-5-5`) |
+| `GEMINI_API_KEY` | para a IA | Chave do Google AI Studio (Gemini). Tem prioridade sobre a da Anthropic |
+| `ANTHROPIC_API_KEY` | alternativa | Chave da API da Anthropic, usada se não houver `GEMINI_API_KEY` |
+| `AI_MODEL` | não | Modelo da IA (padrão `gemini-3.5-flash-lite` com Gemini, `claude-haiku-5-5` com Anthropic) |
 | `AI_DAILY_LIMIT` | não | Explicações por aluno por dia (padrão 20) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM` | para e-mails | E-mail da Hostinger (ex.: `smtp.hostinger.com`, porta 465) |
 | `EXAM_DATE` | não | Data da prova (padrão `2027-03-21`) |

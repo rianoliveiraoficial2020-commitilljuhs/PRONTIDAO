@@ -30,9 +30,11 @@ const config = {
   },
   allowFakePayments: env.ALLOW_FAKE_PAYMENTS === '1' && env.NODE_ENV !== 'production',
 
+  // IA: com GEMINI_API_KEY usa o Google Gemini (padrão Flash-Lite); senão, ANTHROPIC_API_KEY usa a Anthropic.
   ai: {
-    apiKey: env.ANTHROPIC_API_KEY || '',
-    model: env.AI_MODEL || 'claude-haiku-5-5',
+    provider: env.GEMINI_API_KEY ? 'gemini' : env.ANTHROPIC_API_KEY ? 'anthropic' : '',
+    apiKey: env.GEMINI_API_KEY || env.ANTHROPIC_API_KEY || '',
+    model: env.AI_MODEL || (env.GEMINI_API_KEY ? 'gemini-3.5-flash-lite' : 'claude-haiku-5-5'),
     dailyLimit: Number(env.AI_DAILY_LIMIT || 20),
   },
 

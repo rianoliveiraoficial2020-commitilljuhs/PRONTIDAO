@@ -11,25 +11,52 @@ function enabled() {
   return Boolean(config.ai.apiKey);
 }
 
-async function callModel(system, user, maxTokens = 500, timeoutMs = 30000) {
+// O Gemini exige que a conversa comece e termine com o aluno e que os papéis se alternem.
+function geminiContents(messages) {
+  const out = [];
+  for (const m of messages) {
+    const role = m.role === 'assistant' ? 'model' : 'user';
+    if (!out.length && role === 'model') continue;
+    const last = out[out.length - 1];
+    if (last && last.role === role) last.parts[0].text += '\n\n' + m.content;
+    else out.push({ role, parts: [{ text: m.content }] });
+  }
+  while (out.length && out[out.length - 1].role === 'model') out.pop();
+  return out;
+}
+
+// Chamada única à IA, para Gemini ou Anthropic. messages: [{ role: 'user'|'assistant', content }].
+async function chat(system, messages, { maxTokens = 500, timeoutMs = 30000, json = false } = {}) {
+  if (config.ai.provider === 'gemini') {
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.ai.model)}:generateContent`;
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': config.ai.apiKey },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: system }] },
+        contents: geminiContents(messages),
+        generationConfig: { maxOutputTokens: maxTokens, ...(json ? { responseMimeType: 'application/json' } : {}) },
+      }),
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (!res.ok) throw new Error(`IA respondeu ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const data = await res.json();
+    const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+    return parts.filter((p) => p.text && !p.thought).map((p) => p.text).join('\n').trim();
+  }
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      'x-api-key': config.ai.apiKey,
-      'anthropic-version': '2023-06-01',
-    },
-    body: JSON.stringify({
-      model: config.ai.model,
-      max_tokens: maxTokens,
-      system,
-      messages: [{ role: 'user', content: user }],
-    }),
+    headers: { 'content-type': 'application/json', 'x-api-key': config.ai.apiKey, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: config.ai.model, max_tokens: maxTokens, system, messages }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`IA respondeu ${res.status}`);
   const data = await res.json();
   return (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
+}
+
+function callModel(system, user, maxTokens = 500, timeoutMs = 30000, json = false) {
+  return chat(system, [{ role: 'user', content: user }], { maxTokens, timeoutMs, json });
 }
 
 async function usageToday(userId) {
@@ -74,13 +101,13 @@ async function explainError(userId, q, chosen) {
 
 // Rascunho de questão para o painel do administrador (sempre entra como rascunho).
 async function draftQuestion(subjectName, topic, baseText) {
-  if (!enabled()) throw new Error('Configure ANTHROPIC_API_KEY para gerar rascunhos.');
+  if (!enabled()) throw new Error('Configure GEMINI_API_KEY para gerar rascunhos.');
   const system =
     'Você cria questões inéditas de múltipla escolha para o concurso da Polícia Penal de Pernambuco (banca Cebraspe, 5 alternativas, uma correta). ' +
     'Baseie-se SOMENTE no texto fornecido. Responda apenas com JSON válido no formato ' +
     '{"statement": string, "options": [5 strings], "correct": número de 0 a 4, "explanation": string}.';
   const prompt = `Disciplina: ${subjectName}\nAssunto: ${topic}\nTexto-base:\n${baseText}`;
-  const text = await callModel(system, prompt, 900);
+  const text = await callModel(system, prompt, 1200, 30000, true);
   const jsonText = text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1);
   const data = JSON.parse(jsonText);
   if (!data.statement || !Array.isArray(data.options) || data.options.length !== 5 || !(data.correct >= 0 && data.correct <= 4)) {
@@ -104,15 +131,7 @@ async function tutorReply(userId, contextText, history) {
     'Dados do aluno:\n' + contextText;
   const messages = history.map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
   try {
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-api-key': config.ai.apiKey, 'anthropic-version': '2023-06-01' },
-      body: JSON.stringify({ model: config.ai.model, max_tokens: 500, system, messages }),
-      signal: AbortSignal.timeout(30000),
-    });
-    if (!res.ok) throw new Error(`IA respondeu ${res.status}`);
-    const data = await res.json();
-    const text = (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
+    const text = await chat(system, messages, { maxTokens: 500 });
     await bumpUsage(userId);
     return { text };
   } catch (e) {
@@ -131,7 +150,7 @@ async function correctEssay(theme, text) {
     '"erros": [{"trecho": string copiada do texto, "correcao": string, "tipo": "Gramática"|"Ortografia"|"Concordância"|"Regência"|"Pontuação"|"Coesão", "explicacao": string}], ' +
     '"melhorias": [3 strings com ajustes concretos para a próxima redação]}. ' +
     'Liste até 8 erros reais; não invente erros. Use meio ponto quando fizer sentido.';
-  const out = await callModel(system, `Tema: ${theme}\n\nTexto do aluno:\n${text}`, 3000, 90000);
+  const out = await callModel(system, `Tema: ${theme}\n\nTexto do aluno:\n${text}`, 4000, 90000, true);
   const data = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
   const clamp = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
   return {
