@@ -11,7 +11,7 @@ function enabled() {
   return Boolean(config.ai.apiKey);
 }
 
-async function callModel(system, user, maxTokens = 500) {
+async function callModel(system, user, maxTokens = 500, timeoutMs = 30000) {
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: {
@@ -25,7 +25,7 @@ async function callModel(system, user, maxTokens = 500) {
       system,
       messages: [{ role: 'user', content: user }],
     }),
-    signal: AbortSignal.timeout(30000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`IA respondeu ${res.status}`);
   const data = await res.json();
@@ -131,7 +131,7 @@ async function correctEssay(theme, text) {
     '"erros": [{"trecho": string copiada do texto, "correcao": string, "tipo": "Gramática"|"Ortografia"|"Concordância"|"Regência"|"Pontuação"|"Coesão", "explicacao": string}], ' +
     '"melhorias": [3 strings com ajustes concretos para a próxima redação]}. ' +
     'Liste até 8 erros reais; não invente erros. Use meio ponto quando fizer sentido.';
-  const out = await callModel(system, `Tema: ${theme}\n\nTexto do aluno:\n${text}`, 1800);
+  const out = await callModel(system, `Tema: ${theme}\n\nTexto do aluno:\n${text}`, 3000, 90000);
   const data = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
   const clamp = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
   return {

@@ -265,9 +265,25 @@ async function seedExtra() {
   }
 }
 
+// Lote 3: banco adicional de questões inéditas. Entra uma vez por id; edições feitas no painel são preservadas.
+async function seedQuestions3() {
+  const { QUESTIONS3 } = require('./content/questoes3');
+  const now = Date.now();
+  let i = 0;
+  for (const q of QUESTIONS3) {
+    await db.insertIgnore('questions', {
+      id: q.id, subject_id: q.subject, topic: q.topic, statement: q.statement,
+      options: JSON.stringify(q.options), correct: q.correct, explanation: q.explanation,
+      source: 'Inédita Operação Aprovação · banco 2026', board: 'Formato Cebraspe PPPE', year: null,
+      difficulty: 2, status: 'published', created_at: now + i, updated_at: now + i++,
+    });
+  }
+}
+
 async function seed() {
   const n = await seedBase();
   await seedExtra(); // depois da base: a base só entra em banco vazio
+  await seedQuestions3();
   return n;
 }
 

@@ -121,6 +121,28 @@ module.exports = function (route) {
   });
 
   // ---------- Redação ----------
+  // Corrige uma redação pendente. Usa o status 'corrigindo' como trava para não chamar a IA duas vezes;
+  // se a tentativa anterior travou há mais de 3 minutos, tenta de novo. Retorna true se corrigiu.
+  async function tryCorrectEssay(id) {
+    if (!ai.enabled()) return false;
+    const now = Date.now();
+    const lock = await db.run(
+      "UPDATE essays SET status = 'corrigindo', corrected_at = ? WHERE id = ? AND result IS NULL AND (status = 'aguardando' OR (status = 'corrigindo' AND corrected_at < ?))",
+      [now, id, now - 3 * 60 * 1000]
+    );
+    if (!lock.changes) return false;
+    const e = await db.get('SELECT theme, text FROM essays WHERE id = ?', [id]);
+    try {
+      const result = await ai.correctEssay(e.theme, e.text);
+      await db.run("UPDATE essays SET status = 'corrigida', result = ?, corrected_at = ? WHERE id = ?", [JSON.stringify(result), Date.now(), id]);
+      return true;
+    } catch (err) {
+      console.error('Correção falhou:', err.message);
+      await db.run("UPDATE essays SET status = 'aguardando', corrected_at = NULL WHERE id = ?", [id]);
+      return false;
+    }
+  }
+
   route('GET', '/app/redacao', async (ctx) => {
     if (!(await guard(ctx))) return;
     const list = await db.all('SELECT id, theme, status, result, created_at FROM essays WHERE user_id = ? ORDER BY created_at DESC LIMIT 20', [ctx.user.id]);
@@ -164,21 +186,16 @@ module.exports = function (route) {
     if (Number(recent.n) >= ESSAY_WEEK_LIMIT) return redirect(ctx.res, '/app/redacao?erro=' + encodeURIComponent('Limite de correções da semana atingido.'));
     const id = crypto.randomUUID();
     await db.insert('essays', { id, user_id: ctx.user.id, theme, text, status: 'aguardando', result: null, created_at: Date.now(), corrected_at: null });
-    if (ai.enabled()) {
-      try {
-        const result = await ai.correctEssay(theme, text);
-        await db.run("UPDATE essays SET status = 'corrigida', result = ?, corrected_at = ? WHERE id = ?", [JSON.stringify(result), Date.now(), id]);
-      } catch (e) {
-        console.error('Correção falhou:', e.message);
-      }
-    }
+    await tryCorrectEssay(id);
     redirect(ctx.res, `/app/redacao/${id}`);
   });
 
   route('GET', '/app/redacao/:id', async (ctx) => {
     if (!(await guard(ctx))) return;
-    const e = await db.get('SELECT * FROM essays WHERE id = ? AND user_id = ?', [ctx.params.id, ctx.user.id]);
+    let e = await db.get('SELECT * FROM essays WHERE id = ? AND user_id = ?', [ctx.params.id, ctx.user.id]);
     if (!e) return redirect(ctx.res, '/app/redacao');
+    // Redação salva antes da IA ser ativada (ou cuja correção falhou): corrige ao abrir.
+    if (!e.result && (await tryCorrectEssay(e.id))) e = await db.get('SELECT * FROM essays WHERE id = ?', [e.id]);
     let body;
     if (!e.result) {
       body = `<section class="card">${flash(ai.enabled() ? 'A correção não ficou pronta agora. Recarregue a página em alguns minutos.' : 'Sua redação foi salva. A correção por IA será feita assim que for ativada.', 'info')}
