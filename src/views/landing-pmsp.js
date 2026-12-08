@@ -74,6 +74,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
     ['timer', 'Pouco tempo para estudar?', 'Missão do dia pronta no celular: questões, reforço da matéria mais fraca e treino físico.'],
     ['target', 'Não sabe por onde começar?', 'O conteúdo do edital organizado por disciplina, com o peso de cada uma na prova.'],
     ['chart', 'Não sabe se está evoluindo?', 'Acerto por disciplina atualizado a cada questão. Você vê onde está perdendo pontos.'],
+    ['bolt', 'Medo de acabar as questões?', 'Toda semana entram +100 questões inéditas no app, estudadas a partir do edital e do padrão das provas da VUNESP. Sempre tem treino novo até a prova.'],
     ['timer', 'Trava no dia da prova?', 'Simulado com 60 questões na mesma divisão do edital, para treinar ritmo e resistência.'],
     ['run', 'Medo de ser cortado no TAF?', 'Registro de treinos com os índices mínimos do edital, por sexo. Você sabe se já atinge cada um.'],
     ['doc', 'Perde as mudanças do edital?', 'Edital oficial, datas e retificações em um toque, dentro do app.'],
@@ -81,6 +82,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
   const stackItems = [
     ['Questões inéditas comentadas, no formato da prova (5 alternativas)', 17, false],
     ['Simulado de 60 questões com a divisão do edital', 14, false],
+    ['Atualização semanal: +100 questões inéditas novas toda semana até a prova', 19, false],
     ['Missão do dia + desempenho por disciplina', 12, false],
     ['Conteúdo programático do edital organizado por matéria', 9, false],
     ['Treino do TAF com os índices mínimos do edital', 9, true],
@@ -93,7 +95,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
     ['Trabalho o dia todo. Consigo usar?', 'Sim. Tudo funciona no celular, em blocos curtos. Dá para resolver questões no intervalo, no ônibus ou à noite.'],
     ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), você recebe o acesso no e-mail da compra: cria sua senha e já entra no app da PM-SP.'],
     ['É assinatura? Vou ser cobrado todo mês?', `Não. É pagamento único de R$ ${money(p)}: você paga uma vez e o acesso é vitalício. Não existe mensalidade nem renovação automática.`],
-    ['As questões são da VUNESP?', 'Não. São questões inéditas, elaboradas para treino no formato da prova (5 alternativas), seguindo o conteúdo do edital. Assim você treina o que vai ser cobrado sem decorar gabarito de prova antiga.'],
+    ['As questões são da VUNESP?', 'Não. São questões inéditas, elaboradas para treino no formato da prova (5 alternativas), seguindo o conteúdo do edital. Assim você treina o que vai ser cobrado sem decorar gabarito de prova antiga. Toda semana entram +100 questões novas, até a prova.'],
     ['Como é a prova?', `60 questões objetivas (${PMSP_SUBJECTS.map((s) => `${s.n} de ${s.name}`).join(', ')}) e uma redação dissertativo-argumentativa, no mesmo dia, em 5 horas. É preciso fazer pelo menos 30 pontos na objetiva e 20 de 40 na redação.`],
     ['Já comprei a Operação Aprovação da Polícia Penal PE. Serve?', 'São produtos separados: cada concurso tem seu app, questões e simulados. Se você comprar a PM-SP com o mesmo e-mail, o novo acesso entra na mesma conta e você escolhe o concurso ao entrar.'],
     ['E se eu não gostar?', 'Você tem 30 dias de garantia. Use o app e, se não for para você, peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
@@ -116,7 +118,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
         <h1>Faltam <em>${days} dias</em>. Treine todo dia, pelo celular, para a prova de Soldado da PM-SP.</h1>
         <ul class="lp-hero-bullets">
           <li>${ic('target', 18)}Questões inéditas no formato da prova, com comentário</li>
-          <li>${ic('timer', 18)}Simulado de 60 questões na mesma divisão do edital</li>
+          <li>${ic('timer', 18)}Simulado de 60 questões + <b>100 questões novas toda semana</b></li>
           <li>${ic('run', 18)}TAF com os índices mínimos do edital</li>
         </ul>
       </div>
@@ -166,7 +168,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
     <h2 class="lp-center">Nada genérico. <em>Tudo pensado para esta prova.</em></h2>
     <div class="lp-fit">
       <div><b>5</b><span>disciplinas do edital, com o peso de cada uma</span></div>
-      <div><b>60</b><span>questões objetivas de 5 alternativas: o app treina nesse formato</span></div>
+      <div><b>60</b><span>questões no simulado, no formato da prova, e <b>+100 questões novas toda semana</b>, elaboradas a partir do edital e do padrão da VUNESP</span></div>
       <div><b>40</b><span>pontos de redação: o app mostra os critérios da banca</span></div>
       <div><b>TAF</b><span>barra, abdominal, 50 m e 2.400 m com os índices mínimos</span></div>
     </div>
