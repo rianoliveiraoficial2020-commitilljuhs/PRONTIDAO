@@ -164,6 +164,7 @@ async function handle(body) {
 
 async function welcome(user, needsPassword, plan, saleId) {
   const planName = plans[plan].name;
+  const c = plan === 'pmsp_vitalicio' ? '?c=pmsp' : '';
   if (needsPassword) {
     const { token, hash } = auth.newToken();
     await db.run('UPDATE users SET reset_token_hash = ?, reset_expires = ? WHERE id = ?', [hash, Date.now() + 7 * 86400000, user.id]);
@@ -172,13 +173,13 @@ async function welcome(user, needsPassword, plan, saleId) {
       'Seu acesso à Operação Aprovação está liberado',
       `Olá, ${user.name}!\n\nSua compra (${planName}) foi confirmada e seu acesso está liberado.\n\n` +
         `Crie sua senha neste link (vale por 7 dias):\n${config.baseUrl}/redefinir?token=${token}\n\n` +
-        `Se o link vencer, acesse ${config.baseUrl}/primeiro-acesso e use o número do pedido da Greenn (${saleId}).\n\nBons estudos!\nEquipe Operação Aprovação`
+        `Se o link vencer, acesse ${config.baseUrl}/primeiro-acesso${c} e use o número do pedido da Greenn (${saleId}).\n\nBons estudos!\nEquipe Operação Aprovação`
     );
   } else {
     await sendMail(
       user.email,
       'Seu acesso à Operação Aprovação está liberado',
-      `Olá, ${user.name}!\n\nSua compra (${planName}) foi confirmada e o acesso já está na sua conta.\n\nEntre com seu e-mail e senha em: ${config.baseUrl}/entrar\n\nBons estudos!\nEquipe Operação Aprovação`
+      `Olá, ${user.name}!\n\nSua compra (${planName}) foi confirmada e o acesso já está na sua conta.\n\nEntre com seu e-mail e senha em: ${config.baseUrl}/entrar${c}\n\nBons estudos!\nEquipe Operação Aprovação`
     );
   }
 }
