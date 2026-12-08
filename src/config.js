@@ -49,9 +49,16 @@ const config = {
   },
 };
 
+// Cada plano libera só os concursos da lista "contests". Os planos antigos (mensal e vitalício) são da Polícia Penal PE.
 const plans = {
-  mensal: { id: 'mensal', name: 'Plano mensal', price: 29.9, days: 30, installments: 1 },
-  vitalicio: { id: 'vitalicio', name: 'Acesso vitalício', price: 37.0, days: null, installments: 12 },
+  mensal: { id: 'mensal', name: 'Plano mensal', price: 29.9, days: 30, installments: 1, contests: ['pppe'] },
+  vitalicio: { id: 'vitalicio', name: 'Acesso vitalício', price: 37.0, days: null, installments: 12, contests: ['pppe'] },
+  pmsp_vitalicio: { id: 'pmsp_vitalicio', name: 'PM-SP · acesso vitalício', price: 0, days: null, installments: 12, contests: ['pmsp'] },
+  completo: { id: 'completo', name: 'Plano Completo (PP-PE + PM-SP)', price: 0, days: null, installments: 12, contests: ['pppe', 'pmsp'] },
 };
 
-module.exports = { config, plans };
+function plansFor(contest) {
+  return Object.values(plans).filter((p) => p.contests.includes(contest)).map((p) => p.id);
+}
+
+module.exports = { config, plans, plansFor };

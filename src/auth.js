@@ -80,12 +80,22 @@ async function loadUser(userId) {
   return user;
 }
 
-async function activeEntitlement(userId) {
+// Acesso ativo a um concurso. Sem concurso informado vale a Polícia Penal PE (o app original).
+async function activeEntitlement(userId, contest = 'pppe') {
+  const { plansFor } = require('./config');
+  const list = plansFor(contest);
   const now = Date.now();
   return db.get(
-    "SELECT * FROM entitlements WHERE user_id = ? AND status = 'active' AND starts_at <= ? AND (ends_at IS NULL OR ends_at > ?) ORDER BY ends_at IS NULL DESC, ends_at DESC LIMIT 1",
-    [userId, now, now]
+    `SELECT * FROM entitlements WHERE user_id = ? AND status = 'active' AND starts_at <= ? AND (ends_at IS NULL OR ends_at > ?) AND plan IN (${list.map(() => '?').join(', ')}) ORDER BY ends_at IS NULL DESC, ends_at DESC LIMIT 1`,
+    [userId, now, now, ...list]
   );
+}
+
+// Concursos que o aluno pode acessar agora (ex.: ['pppe'], ['pmsp'] ou os dois).
+async function contestsOf(userId) {
+  const out = [];
+  for (const c of ['pppe', 'pmsp']) if (await activeEntitlement(userId, c)) out.push(c);
+  return out;
 }
 
 function newToken() {
@@ -122,6 +132,7 @@ module.exports = {
   ensureAnonCookie,
   loadUser,
   activeEntitlement,
+  contestsOf,
   newToken,
   hashToken,
   tooManyAttempts,
