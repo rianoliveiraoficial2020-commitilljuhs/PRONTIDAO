@@ -87,6 +87,23 @@ function field(name, label, type = 'text', value = '', extra = '') {
 
 module.exports = function (route) {
   route('GET', '/', async (ctx) => html(ctx.res, await landing(ctx)));
+  // Página de vendas da PM-SP: preço, checkout, vídeo e pixel configurados em Admin > Concursos.
+  route('GET', '/pm-sp', async (ctx) => {
+    const { landingPmsp } = require('../views/landing-pmsp');
+    const c = await require('../contests').info('pmsp');
+    const pixelId = String((await settings.get('pmsp_meta_pixel_id')) || (await settings.get('meta_pixel_id'))).replace(/\D/g, '');
+    const utmifyId = String(await settings.get('utmify_pixel_id')).replace(/[^a-f0-9]/gi, '');
+    const body = landingPmsp({
+      c,
+      price: String(await settings.get('pmsp_offer_price')).replace(',', '.'),
+      checkout: String(await settings.get('greenn_checkout_pmsp_vitalicio')).trim(),
+      whatsapp: String(await settings.get('support_whatsapp')).replace(/\D/g, ''),
+      pixelId,
+      utmifyId,
+      videoUrl: String(await settings.get('pmsp_video_url')).trim(),
+    });
+    html(ctx.res, `${head('Preparação para Soldado PM-SP', ctx.csrf)}\n<body class="lp">${body}</body></html>`);
+  });
 
   // O teste grátis foi retirado: o endereço antigo leva para os planos.
   route('GET', '/teste-gratis', async (ctx) => redirect(ctx.res, '/#planos'));

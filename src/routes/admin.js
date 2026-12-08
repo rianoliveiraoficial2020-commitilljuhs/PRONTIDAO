@@ -364,6 +364,13 @@ module.exports = function (route) {
         <label class="field"><span>PM-SP (vitalício)</span><input name="greenn_ids_pmsp_vitalicio" value="${h(await settings.get('greenn_ids_pmsp_vitalicio'))}"></label>
         <label class="field"><span>Plano Completo (os dois concursos)</span><input name="greenn_ids_completo" value="${h(await settings.get('greenn_ids_completo'))}"></label>
         <button class="btn btn-primary">Salvar</button></form></section>`;
+    body += `<section class="card"><h2>Página de vendas da PM-SP</h2><p class="tiny muted">Endereço: <a href="/pm-sp" target="_blank">/pm-sp</a>. Sem link de checkout, o botão de compra leva para o WhatsApp.</p>
+      <form method="post" action="/admin/concursos/vendas-pmsp" class="form">${csrfField(ctx.csrf)}
+        <label class="field"><span>Preço exibido (igual ao da oferta na Greenn)</span><input name="pmsp_offer_price" value="${h(await settings.get('pmsp_offer_price'))}"></label>
+        <label class="field"><span>Link do checkout Greenn da PM-SP (https)</span><input name="greenn_checkout_pmsp_vitalicio" value="${h(await settings.get('greenn_checkout_pmsp_vitalicio'))}"></label>
+        <label class="field"><span>Vídeo de apresentação (link do YouTube ou arquivo .mp4)</span><input name="pmsp_video_url" value="${h(await settings.get('pmsp_video_url'))}"></label>
+        <label class="field"><span>Pixel do Meta só da PM-SP (vazio = usa o pixel atual)</span><input name="pmsp_meta_pixel_id" value="${h(await settings.get('pmsp_meta_pixel_id'))}"></label>
+        <button class="btn btn-primary">Salvar</button></form></section>`;
     page(ctx, 'Concursos', body);
   });
 
@@ -380,6 +387,18 @@ module.exports = function (route) {
   route('POST', '/admin/concursos/greenn', async (ctx) => {
     if (!guard(ctx)) return;
     for (const k of ['greenn_ids_pmsp_vitalicio', 'greenn_ids_completo']) await settings.set(k, String(ctx.body[k] || '').trim().slice(0, 300));
+    redirect(ctx.res, '/admin/concursos?ok=1');
+  });
+
+  route('POST', '/admin/concursos/vendas-pmsp', async (ctx) => {
+    if (!guard(ctx)) return;
+    const price = String(ctx.body.pmsp_offer_price || '').trim().replace(',', '.');
+    if (Number(price) > 0) await settings.set('pmsp_offer_price', price);
+    const ck = String(ctx.body.greenn_checkout_pmsp_vitalicio || '').trim();
+    await settings.set('greenn_checkout_pmsp_vitalicio', /^https:\/\//.test(ck) ? ck.slice(0, 400) : '');
+    const vid = String(ctx.body.pmsp_video_url || '').trim();
+    await settings.set('pmsp_video_url', /^https:\/\//.test(vid) ? vid.slice(0, 400) : '');
+    await settings.set('pmsp_meta_pixel_id', String(ctx.body.pmsp_meta_pixel_id || '').replace(/\D/g, '').slice(0, 30));
     redirect(ctx.res, '/admin/concursos?ok=1');
   });
 
