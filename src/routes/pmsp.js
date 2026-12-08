@@ -95,7 +95,7 @@ module.exports = function (route) {
         title: 'Escolha o concurso',
         csrf: ctx.csrf,
         body: `<main class="wrap narrow section"><p class="eyebrow">PLANO COMPLETO</p><h1 class="section-title" style="text-align:left">Qual concurso você vai estudar agora?</h1>
-          <p class="muted">Seu plano inclui os dois. Cada um tem plano, questões, simulados e desempenho separados. Dá para trocar quando quiser pelo menu.</p>
+          <p class="muted">Seu plano inclui os dois. Cada um tem plano, questões, simulados e desempenho separados.</p>
           <div class="subj-grid">${card(pp, 'target')}${card(pm, 'medal')}</div></main>`,
       })
     );
