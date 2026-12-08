@@ -31,10 +31,11 @@ const config = {
   allowFakePayments: env.ALLOW_FAKE_PAYMENTS === '1' && env.NODE_ENV !== 'production',
 
   // IA: com GEMINI_API_KEY usa o Google Gemini (padrão Flash-Lite); senão, ANTHROPIC_API_KEY usa a Anthropic.
+  // APYGEMINAI é o nome com que a chave foi cadastrada na Hostinger; vale igual a GEMINI_API_KEY.
   ai: {
-    provider: env.GEMINI_API_KEY ? 'gemini' : env.ANTHROPIC_API_KEY ? 'anthropic' : '',
-    apiKey: env.GEMINI_API_KEY || env.ANTHROPIC_API_KEY || '',
-    model: env.AI_MODEL || (env.GEMINI_API_KEY ? 'gemini-3.5-flash-lite' : 'claude-haiku-5-5'),
+    provider: (env.GEMINI_API_KEY || env.APYGEMINAI) ? 'gemini' : env.ANTHROPIC_API_KEY ? 'anthropic' : '',
+    apiKey: (env.GEMINI_API_KEY || env.APYGEMINAI || env.ANTHROPIC_API_KEY || '').trim(),
+    model: env.AI_MODEL || ((env.GEMINI_API_KEY || env.APYGEMINAI) ? 'gemini-3.5-flash-lite' : 'claude-haiku-5-5'),
     dailyLimit: Number(env.AI_DAILY_LIMIT || 20),
   },
 
