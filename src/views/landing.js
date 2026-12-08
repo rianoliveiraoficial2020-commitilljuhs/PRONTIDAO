@@ -122,8 +122,8 @@ function landingPage({ csrf, daysToExam, checkout = {}, pixelId = '', utmifyId =
         </ul>
       </div>
       <div class="lp-vsl-video">
-        <div class="lp-video${TOUR_AUDIO ? ' has-audio' : ''}"><video data-src="/static/tour.mp4" poster="/static/tour-poster.jpg" muted autoplay playsinline loop preload="auto" width="360" height="640" aria-label="Vídeo mostrando o app Operação Aprovação por dentro"></video>${TOUR_AUDIO ? '<audio class="lp-narr" src="/static/ElevenLabs_2026-12-06T17_59_52_Mateus%20-%20Announcement%2C%20News%20%20Explanation_pvc_sp107_s50_sb75_se0_b_m2.mp3" preload="auto"></audio>' : ''}${TOUR_AUDIO ? `<button type="button" class="lp-sound-btn">${ic('sound', 22)}<span>Toque para ouvir</span></button>` : ''}<button type="button" class="lp-video-btn" aria-label="Assistir">${ic('arrow', 28)}</button></div>
-        <p class="lp-tiny lp-video-note">35 segundos · imagens reais do app</p>
+        <div class="lp-video"><div id="vsl" data-src="/static/vsl-pp.mp3"></div></div><script src="/static/vsl.js?v=1" defer></script>
+        <p class="lp-tiny lp-video-note">3 min 22 s · imagens reais do app</p>
       </div>
       <div class="lp-vsl-cta">
         ${cta('Quero meu plano até a prova', 'lp-btn-xl')}
