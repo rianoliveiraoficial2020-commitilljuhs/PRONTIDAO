@@ -64,7 +64,8 @@ async function handle(req, res) {
   const user = session ? await auth.loadUser(session.userId) : null;
   const csrfSeed = session ? session.token : auth.ensureAnonCookie(req, res, cookies);
   const csrf = auth.csrfFor(csrfSeed);
-  const { raw, data } = await parseBody(req);
+  // A redação pode vir com foto (até ~3 MB em base64); o resto do app fica com o limite padrão.
+  const { raw, data } = await parseBody(req, pathname === '/app/redacao' ? 4 * 1024 * 1024 : undefined);
 
   if (req.method === 'POST' && !match.opts.noCsrf) {
     const sent = data._csrf || req.headers['x-csrf'];

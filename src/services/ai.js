@@ -27,8 +27,9 @@ function geminiContents(messages) {
     const role = m.role === 'assistant' ? 'model' : 'user';
     if (!out.length && role === 'model') continue;
     const last = out[out.length - 1];
-    if (last && last.role === role) last.parts[0].text += '\n\n' + m.content;
-    else out.push({ role, parts: [{ text: m.content }] });
+    const imgs = (m.images || []).map((im) => ({ inlineData: { mimeType: im.mime, data: im.data } }));
+    if (last && last.role === role && !imgs.length) last.parts[last.parts.length - 1].text += '\n\n' + m.content;
+    else out.push({ role, parts: [...imgs, { text: m.content }] });
   }
   while (out.length && out[out.length - 1].role === 'model') out.pop();
   return out;
@@ -76,7 +77,12 @@ async function chat(system, messages, { maxTokens = 500, timeoutMs = 30000, json
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',
     headers: { 'content-type': 'application/json', 'x-api-key': config.ai.apiKey, 'anthropic-version': '2023-06-01' },
-    body: JSON.stringify({ model: config.ai.model, max_tokens: maxTokens, system, messages }),
+    body: JSON.stringify({
+      model: config.ai.model, max_tokens: maxTokens, system,
+      messages: messages.map((m) => (m.images && m.images.length
+        ? { role: m.role, content: [...m.images.map((im) => ({ type: 'image', source: { type: 'base64', media_type: im.mime, data: im.data } })), { type: 'text', text: m.content }] }
+        : { role: m.role, content: m.content })),
+    }),
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`IA respondeu ${res.status}`);
@@ -84,8 +90,8 @@ async function chat(system, messages, { maxTokens = 500, timeoutMs = 30000, json
   return (data.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('\n').trim();
 }
 
-function callModel(system, user, maxTokens = 500, timeoutMs = 30000, json = false) {
-  return chat(system, [{ role: 'user', content: user }], { maxTokens, timeoutMs, json });
+function callModel(system, user, maxTokens = 500, timeoutMs = 30000, json = false, images = []) {
+  return chat(system, [{ role: 'user', content: user, images }], { maxTokens, timeoutMs, json });
 }
 
 async function usageToday(userId) {
@@ -170,19 +176,30 @@ async function tutorReply(userId, contextText, history) {
 }
 
 // Correção de redação: devolve notas por critério, erros e sugestões.
-async function correctEssay(theme, text) {
+// Com photo ({ mime, data }), a IA primeiro transcreve o manuscrito e devolve a transcrição junto.
+async function correctEssay(theme, text, photo) {
   if (!enabled()) throw new Error('IA desativada');
+  const fromPhoto = Boolean(photo);
   const system =
     'Você corrige redações dissertativo-argumentativas de concurso público (Polícia Penal PE, banca Cebraspe, até 30 linhas). ' +
-    'Avalie com rigor e justiça, em português do Brasil. Responda SOMENTE com JSON válido no formato: ' +
-    '{"conteudo": número de 0 a 4, "estrutura": número de 0 a 3, "lingua": número de 0 a 3, "resumo": string curta, ' +
-    '"erros": [{"trecho": string copiada do texto, "correcao": string, "tipo": "Gramática"|"Ortografia"|"Concordância"|"Regência"|"Pontuação"|"Coesão", "explicacao": string}], ' +
+    'Avalie com rigor e justiça, em português do Brasil. ' +
+    (fromPhoto
+      ? 'A redação vem em FOTO de texto escrito à mão. Primeiro transcreva o texto exatamente como está escrito, sem corrigir nada, mantendo os erros e os parágrafos. ' +
+        'Palavra que não der para ler vira [ilegível]. Se a foto não mostrar uma redação ou estiver ilegível na maior parte, responda {"ilegivel": true}. '
+      : '') +
+    'Responda SOMENTE com JSON válido no formato: ' +
+    (fromPhoto ? '{"transcricao": string, ' : '{') +
+    '"conteudo": número de 0 a 4, "estrutura": número de 0 a 3, "lingua": número de 0 a 3, "resumo": string curta, ' +
+    '"erros": [{"trecho": string copiada do texto' + (fromPhoto ? ' transcrito' : '') + ', "correcao": string, "tipo": "Gramática"|"Ortografia"|"Concordância"|"Regência"|"Pontuação"|"Coesão", "explicacao": string}], ' +
     '"melhorias": [3 strings com ajustes concretos para a próxima redação]}. ' +
-    'Liste até 8 erros reais; não invente erros. Use meio ponto quando fizer sentido.';
-  const out = await callModel(system, `Tema: ${theme}\n\nTexto do aluno:\n${text}`, 4000, 90000, true);
+    'Liste até 8 erros reais; não invente erros' + (fromPhoto ? ' e não marque como erro o que for só dúvida de leitura da letra' : '') + '. Use meio ponto quando fizer sentido.';
+  const prompt = fromPhoto ? `Tema: ${theme}\n\nA foto da redação do aluno está anexada.` : `Tema: ${theme}\n\nTexto do aluno:\n${text}`;
+  const out = await callModel(system, prompt, fromPhoto ? 6000 : 4000, 90000, true, fromPhoto ? [photo] : []);
   const data = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
+  if (fromPhoto && (data.ilegivel || !String(data.transcricao || '').trim())) return { ilegivel: true };
   const clamp = (v, max) => Math.max(0, Math.min(max, Number(v) || 0));
   return {
+    ...(fromPhoto ? { transcricao: String(data.transcricao).trim().slice(0, 6000), fromPhoto: true } : {}),
     conteudo: clamp(data.conteudo, 4),
     estrutura: clamp(data.estrutura, 3),
     lingua: clamp(data.lingua, 3),

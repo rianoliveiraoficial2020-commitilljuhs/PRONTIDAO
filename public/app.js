@@ -163,6 +163,48 @@
   }
 
   // Redação: contador aproximado de linhas (cerca de 70 caracteres por linha manuscrita)
+  // Redação: alternar entre foto e texto; a foto é reduzida no próprio celular antes de enviar
+  var essayForm = document.querySelector('form[data-essay]');
+  if (essayForm) {
+    var setMode = function () {
+      var sel = essayForm.querySelector('input[name=mode]:checked') || essayForm.querySelector('input[name=mode]');
+      var mode = sel ? sel.value : 'texto';
+      essayForm.querySelectorAll('[data-mode-panel]').forEach(function (p) { p.hidden = p.getAttribute('data-mode-panel') !== mode; });
+      var t = essayForm.querySelector('textarea[name=text]');
+      if (t) { t.required = mode === 'texto'; t.minLength = mode === 'texto' ? 400 : 0; }
+    };
+    essayForm.querySelectorAll('input[name=mode]').forEach(function (r) { r.addEventListener('change', setMode); });
+    setMode();
+    var fileIn = essayForm.querySelector('[data-essay-photo]');
+    var dataIn = essayForm.querySelector('[data-photo-data]');
+    var prev = essayForm.querySelector('[data-photo-preview]');
+    var empty = essayForm.querySelector('[data-photo-empty]');
+    if (fileIn) fileIn.addEventListener('change', function () {
+      var f = fileIn.files && fileIn.files[0];
+      if (!f) return;
+      var img = new Image();
+      img.onload = function () {
+        var max = 1800, w = img.naturalWidth, hh = img.naturalHeight, k = Math.min(1, max / Math.max(w, hh));
+        var cv = document.createElement('canvas');
+        cv.width = Math.round(w * k); cv.height = Math.round(hh * k);
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        var q = 0.85, url = cv.toDataURL('image/jpeg', q);
+        while (url.length > 2600000 && q > 0.45) { q -= 0.1; url = cv.toDataURL('image/jpeg', q); }
+        dataIn.value = url;
+        prev.src = url; prev.hidden = false; if (empty) empty.hidden = true;
+        URL.revokeObjectURL(img.src);
+      };
+      img.onerror = function () { alert('Não consegui abrir essa imagem. Tente tirar a foto de novo.'); };
+      img.src = URL.createObjectURL(f);
+    });
+    essayForm.addEventListener('submit', function (ev) {
+      var sel = essayForm.querySelector('input[name=mode]:checked');
+      if (sel && sel.value === 'foto' && !dataIn.value) { ev.preventDefault(); fileIn.click(); return; }
+      var b = essayForm.querySelector('button[type=submit]');
+      if (b) { b.disabled = true; b.textContent = sel && sel.value === 'foto' ? 'Lendo sua letra e corrigindo...' : 'Corrigindo...'; }
+    });
+  }
+
   var ta = document.querySelector('[data-lines]');
   if (ta) {
     var out = document.querySelector('[data-line-count]');

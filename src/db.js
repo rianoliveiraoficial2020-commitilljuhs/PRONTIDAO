@@ -231,6 +231,12 @@ const TABLES = [
     indexes: [['idx_essay_user', 'user_id']],
   },
   {
+    // Foto da redação manuscrita: fica só até a IA ler e corrigir; depois é apagada.
+    name: 'essay_photos',
+    cols: ['essay_id VARCHAR(36) PRIMARY KEY', 'mime VARCHAR(30) NOT NULL', 'data MEDIUMTEXT NOT NULL', 'created_at BIGINT NOT NULL'],
+    indexes: [],
+  },
+  {
     name: 'tutor_messages',
     cols: [
       'id VARCHAR(36) PRIMARY KEY',

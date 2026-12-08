@@ -132,9 +132,18 @@ module.exports = function (route) {
     );
     if (!lock.changes) return false;
     const e = await db.get('SELECT theme, text FROM essays WHERE id = ?', [id]);
+    const photo = await db.get('SELECT mime, data FROM essay_photos WHERE essay_id = ?', [id]);
     try {
-      const result = await ai.correctEssay(e.theme, e.text);
-      await db.run("UPDATE essays SET status = 'corrigida', result = ?, corrected_at = ? WHERE id = ?", [JSON.stringify(result), Date.now(), id]);
+      const result = await ai.correctEssay(e.theme, e.text, photo ? { mime: photo.mime, data: photo.data } : null);
+      if (result.ilegivel) {
+        await db.run("UPDATE essays SET status = 'ilegivel', corrected_at = ? WHERE id = ?", [Date.now(), id]);
+        await db.run('DELETE FROM essay_photos WHERE essay_id = ?', [id]);
+        return true;
+      }
+      const text = result.transcricao || e.text;
+      delete result.transcricao;
+      await db.run("UPDATE essays SET status = 'corrigida', text = ?, result = ?, corrected_at = ? WHERE id = ?", [text, JSON.stringify(result), Date.now(), id]);
+      await db.run('DELETE FROM essay_photos WHERE essay_id = ?', [id]);
       return true;
     } catch (err) {
       console.error('Correção falhou:', err.message);
@@ -148,7 +157,7 @@ module.exports = function (route) {
     const list = await db.all('SELECT id, theme, status, result, created_at FROM essays WHERE user_id = ? ORDER BY created_at DESC LIMIT 20', [ctx.user.id]);
     const weekIdx = Math.floor(Date.now() / (7 * stats.DAY)) % THEMES.length;
     const weekTheme = THEMES[weekIdx];
-    const used = list.filter((e) => Number(e.created_at) > Date.now() - 7 * stats.DAY).length;
+    const used = list.filter((e) => Number(e.created_at) > Date.now() - 7 * stats.DAY && e.status !== 'ilegivel').length;
     const hist = list
       .map((e) => {
         let nota = '';
@@ -156,7 +165,7 @@ module.exports = function (route) {
           const r = JSON.parse(e.result);
           nota = `${(r.conteudo + r.estrutura + r.lingua).toFixed(1).replace('.', ',')}`;
         }
-        return `<li><a href="/app/redacao/${h(e.id)}"><span><strong>${h(e.theme)}</strong><span class="tiny muted">${brDate(stats.dayKey(Number(e.created_at)))} · ${e.status === 'corrigida' ? 'corrigida' : 'aguardando correção'}</span></span><strong>${nota ? nota + '/10' : '–'}</strong></a></li>`;
+        return `<li><a href="/app/redacao/${h(e.id)}"><span><strong>${h(e.theme)}</strong><span class="tiny muted">${brDate(stats.dayKey(Number(e.created_at)))} · ${e.status === 'corrigida' ? 'corrigida' : e.status === 'ilegivel' ? 'foto ilegível' : 'aguardando correção'}</span></span><strong>${nota ? nota + '/10' : '–'}</strong></a></li>`;
       })
       .join('');
     page(ctx, {
@@ -168,8 +177,22 @@ module.exports = function (route) {
           <p class="muted tiny">Na prova da PPPE, a redação vale 10 pontos, com até 30 linhas sobre um tema de atualidade. Treine escrevendo à mão e depois digite aqui.</p>
           <form method="post" action="/app/redacao" class="form" data-essay>${csrfField(ctx.csrf)}
             <label class="field"><span>Tema</span><select name="theme">${THEMES.map((t) => `<option${t === weekTheme ? ' selected' : ''}>${h(t)}</option>`).join('')}</select></label>
-            <label class="field"><span>Seu texto</span><textarea name="text" rows="16" required minlength="400" maxlength="4000" data-lines></textarea></label>
-            <p class="tiny muted" data-line-count>Cerca de 0 de 30 linhas</p>
+            ${ai.enabled() ? `<div class="essay-mode" role="radiogroup" aria-label="Como enviar a redação">
+              <label class="essay-opt"><input type="radio" name="mode" value="foto" checked><span><strong>${icon('camera', 18)} Foto da folha</strong><small>Recomendado · igual à prova</small></span></label>
+              <label class="essay-opt"><input type="radio" name="mode" value="texto"><span><strong>${icon('pen', 18)} Digitar</strong><small>Se preferir colar o texto</small></span></label>
+            </div>
+            <div class="essay-photo" data-mode-panel="foto">
+              <label class="photo-drop"><input type="file" accept="image/*" capture="environment" data-essay-photo hidden>
+                <span data-photo-empty>${icon('camera', 28)}<strong>Tirar foto ou escolher da galeria</strong><small>Folha inteira, reta, com boa luz e sem sombra.</small></span>
+                <img alt="Prévia da foto da redação" data-photo-preview hidden>
+              </label>
+              <input type="hidden" name="photo" data-photo-data>
+              <p class="tiny muted">Escreva à mão como na prova, com letra legível. A IA lê a sua letra, transcreve o texto e corrige. Confira a transcrição na correção.</p>
+            </div>` : '<input type="hidden" name="mode" value="texto">'}
+            <div data-mode-panel="texto"${ai.enabled() ? ' hidden' : ''}>
+              <label class="field"><span>Seu texto</span><textarea name="text" rows="16" maxlength="4000" data-lines></textarea></label>
+              <p class="tiny muted" data-line-count>Cerca de 0 de 30 linhas</p>
+            </div>
             <button class="btn btn-primary block" type="submit" ${used >= ESSAY_WEEK_LIMIT ? 'disabled' : ''}>Enviar para correção</button>
             <p class="tiny muted">${used >= ESSAY_WEEK_LIMIT ? `Você já enviou ${ESSAY_WEEK_LIMIT} redações nos últimos 7 dias. Use esse tempo para reescrever a última com as correções.` : `Até ${ESSAY_WEEK_LIMIT} correções por semana. A nota é uma estimativa da IA, não a nota oficial da banca.`}</p>
           </form></section>
@@ -179,13 +202,25 @@ module.exports = function (route) {
 
   route('POST', '/app/redacao', async (ctx) => {
     if (!(await guard(ctx))) return;
-    const text = String(ctx.body.text || '').trim().slice(0, 4000);
     const theme = THEMES.includes(ctx.body.theme) ? ctx.body.theme : THEMES[0];
-    if (text.length < 400) return redirect(ctx.res, '/app/redacao?erro=' + encodeURIComponent('O texto está curto demais. Escreva pelo menos uns 7 a 8 parágrafos curtos.'));
-    const recent = await db.get('SELECT COUNT(*) AS n FROM essays WHERE user_id = ? AND created_at > ?', [ctx.user.id, Date.now() - 7 * stats.DAY]);
-    if (Number(recent.n) >= ESSAY_WEEK_LIMIT) return redirect(ctx.res, '/app/redacao?erro=' + encodeURIComponent('Limite de correções da semana atingido.'));
+    const back = (msg) => redirect(ctx.res, '/app/redacao?erro=' + encodeURIComponent(msg));
+    let photo = null;
+    let text = String(ctx.body.text || '').trim().slice(0, 4000);
+    if (ctx.body.mode === 'foto') {
+      const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(ctx.body.photo || ''));
+      if (!m) return back('Tire ou escolha a foto da redação antes de enviar.');
+      if (!ai.enabled()) return back('A leitura de foto ainda não está ativa. Digite o texto, por favor.');
+      if (m[2].length > 3.5 * 1024 * 1024) return back('A foto ficou grande demais. Tente de novo com a câmera do celular.');
+      photo = { mime: m[1], data: m[2] };
+      text = '';
+    } else if (text.length < 400) {
+      return back('O texto está curto demais. Escreva pelo menos uns 7 a 8 parágrafos curtos.');
+    }
+    const recent = await db.get("SELECT COUNT(*) AS n FROM essays WHERE user_id = ? AND created_at > ? AND status <> 'ilegivel'", [ctx.user.id, Date.now() - 7 * stats.DAY]);
+    if (Number(recent.n) >= ESSAY_WEEK_LIMIT) return back('Limite de correções da semana atingido.');
     const id = crypto.randomUUID();
     await db.insert('essays', { id, user_id: ctx.user.id, theme, text, status: 'aguardando', result: null, created_at: Date.now(), corrected_at: null });
+    if (photo) await db.insert('essay_photos', { essay_id: id, mime: photo.mime, data: photo.data, created_at: Date.now() });
     await tryCorrectEssay(id);
     redirect(ctx.res, `/app/redacao/${id}`);
   });
@@ -197,9 +232,12 @@ module.exports = function (route) {
     // Redação salva antes da IA ser ativada (ou cuja correção falhou): corrige ao abrir.
     if (!e.result && (await tryCorrectEssay(e.id))) e = await db.get('SELECT * FROM essays WHERE id = ?', [e.id]);
     let body;
-    if (!e.result) {
+    if (e.status === 'ilegivel') {
+      body = `<section class="card">${flash('A IA não conseguiu ler a sua foto. Tire outra com a folha inteira, reta, com boa luz e letra bem legível. Esta tentativa não conta no seu limite da semana.', 'error')}
+        <h2>${h(e.theme)}</h2><a class="btn btn-primary block" href="/app/redacao">Enviar outra foto</a></section>`;
+    } else if (!e.result) {
       body = `<section class="card">${flash(ai.enabled() ? 'A correção não ficou pronta agora. Recarregue a página em alguns minutos.' : 'Sua redação foi salva. A correção por IA será feita assim que for ativada.', 'info')}
-        <h2>${h(e.theme)}</h2><div class="essay-text">${h(e.text)}</div></section>`;
+        <h2>${h(e.theme)}</h2>${e.text ? `<div class="essay-text">${h(e.text)}</div>` : '<p class="muted">Foto recebida. A IA vai ler a sua letra e corrigir.</p>'}</section>`;
     } else {
       const r = JSON.parse(e.result);
       const total = r.conteudo + r.estrutura + r.lingua;
@@ -217,7 +255,7 @@ module.exports = function (route) {
         <section class="card rise essay-score"><div class="count gold-ring"><strong>${total.toFixed(1).replace('.', ',')}</strong><span>de 10</span></div>
           <div><span class="eyebrow dark">NOTA ESTIMADA PELA IA</span><h2>${h(e.theme)}</h2><p class="muted tiny">${h(r.resumo)}</p></div></section>
         <section class="card rise">${crit.map(([n, v, m]) => `<div class="sbar"><span class="sbar-top"><span>${n}</span><strong>${v.toFixed(1).replace('.', ',')} / ${m}</strong></span><span class="bar"><span class="${v / m >= 0.75 ? 'ok' : v / m >= 0.6 ? 'mid' : 'warn'}" style="width:${Math.round((v / m) * 100)}%"></span></span></div>`).join('')}</section>
-        <section class="card"><h2>Correção (${r.erros.length})</h2><p class="tiny muted">Toque nos trechos marcados para ver a correção.</p>
+        <section class="card"><h2>Correção (${r.erros.length})</h2><p class="tiny muted">${r.fromPhoto ? 'Este é o texto que a IA leu da sua foto. Se alguma palavra saiu diferente do que você escreveu, é dúvida de leitura da letra, não erro seu. ' : ''}Toque nos trechos marcados para ver a correção.</p>
           <div class="essay-text">${marked}</div>
           <div class="err-list-box">${r.erros.map((er, i) => `<div class="err-item" data-err-item="${i}"><span class="tag red">${h(er.tipo)}</span><p><s>${h(er.trecho)}</s> → <strong class="ok-text">${h(er.correcao)}</strong></p><p class="tiny">${h(er.explicacao)}</p></div>`).join('')}</div></section>
         <section class="card dark"><h2>${r.melhorias.length} ajustes para a próxima</h2><ol class="tips">${r.melhorias.map((m) => `<li>${h(m)}</li>`).join('')}</ol></section>

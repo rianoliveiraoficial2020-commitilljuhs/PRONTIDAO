@@ -863,3 +863,17 @@ a.lp-btn.block{display:flex}
 .news .promo-card p{font-size:15px;line-height:1.5}
 .news-by{font-size:13px!important;color:#9AA7BD!important;margin:10px 0 16px}
 .news-close{display:block;margin:12px auto 0;color:#C9D1E2;font-size:14px;background:none;border:0;cursor:pointer;text-decoration:underline}
+
+/* Redação: escolha entre foto e texto */
+.essay-mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 10px}
+.essay-opt{position:relative;cursor:pointer}
+.essay-opt input{position:absolute;opacity:0;pointer-events:none}
+.essay-opt>span{display:flex;flex-direction:column;gap:2px;border:2px solid #E3E8F0;border-radius:14px;padding:10px 12px;background:#fff;transition:border-color .2s,background .2s}
+.essay-opt strong{display:flex;align-items:center;gap:6px;font-size:15px}
+.essay-opt small{font-size:12px;color:#6B7689}
+.essay-opt input:checked+span{border-color:#E0A82E;background:#FFF9E8}
+.essay-opt input:focus-visible+span{outline:2px solid #E0A82E;outline-offset:2px}
+.photo-drop{display:block;border:2px dashed #D6DCE6;border-radius:14px;padding:18px;text-align:center;cursor:pointer;background:#FAFBFD}
+.photo-drop [data-photo-empty]{display:flex;flex-direction:column;align-items:center;gap:6px;color:#3A4558}
+.photo-drop small{color:#6B7689}
+.photo-drop img{display:block;max-width:100%;max-height:420px;margin:0 auto;border-radius:10px}

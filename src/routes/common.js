@@ -107,11 +107,34 @@ async function newsQuestoes(ctx) {
     </div></div>`;
 }
 
+// Aviso de que a IA foi liberada (redação por foto, tutor e explicação de erros): uma única vez por aluno.
+async function newsIA(ctx) {
+  if (!require('../services/ai').enabled()) return '';
+  const key = 'news-ia-liberada';
+  const had = await db.get('SELECT seen FROM user_badges WHERE user_id = ? AND badge = ?', [ctx.user.id, key]);
+  if (had) return '';
+  await db.insertIgnore('user_badges', { user_id: ctx.user.id, badge: key, seen: 1, created_at: Date.now() });
+  const ic = '<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.6L18 9.4l-4.2 1.8L12 16l-1.8-4.8L6 9.4l4.2-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>';
+  return `<div class="promo news" role="dialog" aria-label="Novidade no app" data-confetti="1">
+    <div class="promo-card">
+      <small>NOVIDADE NA OPERAÇÃO</small>
+      <div class="news-ic">${ic}</div>
+      <h2>A IA chegou na sua preparação!</h2>
+      <p><b>Redação corrigida em minutos:</b> escreva à mão, como na prova, tire uma foto da folha e receba nota, erros marcados e dicas.</p>
+      <p>Errou uma questão? A IA explica onde você se confundiu. E o <b>Tutor IA</b> tira suas dúvidas da matéria a qualquer hora.</p>
+      <a href="/app/redacao" class="btn btn-gold block">Corrigir minha redação</a>
+      <button type="button" class="link-btn news-close" data-close-promo>Depois</button>
+    </div></div>`;
+}
+
 // Aviso de novidade (aparece uma vez, só para quem já tinha conta antes do lançamento).
 const NEWS_TESOURA_CUTOFF = Date.parse('2026-12-07T01:00:00Z'); // 06/12/2026 22h (Brasília)
 async function newsNotice(ctx) {
   if (!ctx.user) return '';
   // Um aviso por vez: primeiro o das questões novas; o da tesoura fica para a próxima entrada.
+  // A novidade da IA vem primeiro; o aviso das questões novas aparece na entrada seguinte.
+  const ia = await newsIA(ctx);
+  if (ia) return ia;
   const q = await newsQuestoes(ctx);
   if (q) return q;
   if (!(Number(ctx.user.created_at) < NEWS_TESOURA_CUTOFF)) return '';

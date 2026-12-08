@@ -21,13 +21,13 @@ function parseCookies(req) {
   return out;
 }
 
-function readBody(req) {
+function readBody(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks = [];
     req.on('data', (c) => {
       size += c.length;
-      if (size > MAX_BODY) {
+      if (size > max) {
         reject(Object.assign(new Error('Corpo muito grande'), { status: 413 }));
         req.destroy();
         return;
@@ -39,9 +39,9 @@ function readBody(req) {
   });
 }
 
-async function parseBody(req) {
+async function parseBody(req, max) {
   if (req.method !== 'POST') return { raw: '', data: {} };
-  const raw = await readBody(req);
+  const raw = await readBody(req, max);
   const type = (req.headers['content-type'] || '').split(';')[0].trim();
   let data = {};
   if (type === 'application/json') {
