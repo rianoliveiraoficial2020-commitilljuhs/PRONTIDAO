@@ -25,24 +25,44 @@ function geminiContents(messages) {
   return out;
 }
 
+async function geminiCall(model, system, messages, { maxTokens, timeoutMs, json }) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-goog-api-key': config.ai.apiKey },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: geminiContents(messages),
+      generationConfig: { maxOutputTokens: maxTokens, ...(json ? { responseMimeType: 'application/json' } : {}) },
+    }),
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  if (!res.ok) {
+    const err = new Error(`IA (${model}) respondeu ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    err.retryable = [429, 500, 503].includes(res.status);
+    throw err;
+  }
+  const data = await res.json();
+  const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
+  return parts.filter((p) => p.text && !p.thought).map((p) => p.text).join('\n').trim();
+}
+
 // Chamada única à IA, para Gemini ou Anthropic. messages: [{ role: 'user'|'assistant', content }].
 async function chat(system, messages, { maxTokens = 500, timeoutMs = 30000, json = false } = {}) {
   if (config.ai.provider === 'gemini') {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(config.ai.model)}:generateContent`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', 'x-goog-api-key': config.ai.apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: system }] },
-        contents: geminiContents(messages),
-        generationConfig: { maxOutputTokens: maxTokens, ...(json ? { responseMimeType: 'application/json' } : {}) },
-      }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) throw new Error(`IA respondeu ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    const data = await res.json();
-    const parts = (data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts) || [];
-    return parts.filter((p) => p.text && !p.thought).map((p) => p.text).join('\n').trim();
+    // Se o modelo estiver sobrecarregado (429/500/503), tenta de novo e depois usa o modelo reserva.
+    const models = [config.ai.model, config.ai.model, config.ai.fallbackModel].filter(Boolean);
+    let lastErr;
+    for (let i = 0; i < models.length; i++) {
+      if (i > 0) await new Promise((r) => setTimeout(r, 1200));
+      try {
+        return await geminiCall(models[i], system, messages, { maxTokens, timeoutMs, json });
+      } catch (e) {
+        lastErr = e;
+        if (!e.retryable) break;
+      }
+    }
+    throw lastErr;
   }
   const res = await fetch('https://api.anthropic.com/v1/messages', {
     method: 'POST',

@@ -36,6 +36,7 @@ const config = {
     provider: (env.GEMINI_API_KEY || env.APYGEMINAI) ? 'gemini' : env.ANTHROPIC_API_KEY ? 'anthropic' : '',
     apiKey: (env.GEMINI_API_KEY || env.APYGEMINAI || env.ANTHROPIC_API_KEY || '').trim(),
     model: env.AI_MODEL || ((env.GEMINI_API_KEY || env.APYGEMINAI) ? 'gemini-3.5-flash-lite' : 'claude-haiku-5-5'),
+    fallbackModel: env.AI_FALLBACK_MODEL || ((env.GEMINI_API_KEY || env.APYGEMINAI) ? 'gemini-3.1-flash-lite' : ''),
     dailyLimit: Number(env.AI_DAILY_LIMIT || 20),
   },
 
