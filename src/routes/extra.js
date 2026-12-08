@@ -174,7 +174,7 @@ module.exports = function (route) {
       header: topbar('Redação', { back: '/app/mais' }),
       body: `${ctx.query.erro ? flash(ctx.query.erro, 'error') : ''}
         <section class="card rise"><span class="eyebrow dark">TEMA DA SEMANA</span><h2>${h(weekTheme)}</h2>
-          <p class="muted tiny">Na prova da PPPE, a redação vale 10 pontos, com até 30 linhas sobre um tema de atualidade. Treine escrevendo à mão e depois digite aqui.</p>
+          <p class="muted tiny">Na prova da PPPE, a redação vale 10 pontos, com até 30 linhas sobre um tema de atualidade. Treine escrevendo à mão, como na prova, e envie a foto da folha.</p>
           <form method="post" action="/app/redacao" class="form" data-essay>${csrfField(ctx.csrf)}
             <label class="field"><span>Tema</span><select name="theme">${THEMES.map((t) => `<option${t === weekTheme ? ' selected' : ''}>${h(t)}</option>`).join('')}</select></label>
             ${ai.enabled() ? `<div class="essay-mode" role="radiogroup" aria-label="Como enviar a redação">

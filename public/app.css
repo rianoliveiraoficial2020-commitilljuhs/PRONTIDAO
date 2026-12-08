@@ -877,3 +877,4 @@ a.lp-btn.block{display:flex}
 .photo-drop [data-photo-empty]{display:flex;flex-direction:column;align-items:center;gap:6px;color:#3A4558}
 .photo-drop small{color:#6B7689}
 .photo-drop img{display:block;max-width:100%;max-height:420px;margin:0 auto;border-radius:10px}
+.photo-drop img[hidden],.photo-drop [data-photo-empty][hidden],[data-mode-panel][hidden]{display:none}
