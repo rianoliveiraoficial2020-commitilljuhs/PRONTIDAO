@@ -9,6 +9,8 @@ const DEFAULTS = {
   // Oferta exibida na página: preço do produto principal (igual ao da oferta do link de checkout)
   // e adicionais do checkout no formato "Nome|19,90" (só aparecem se o link tiver b_offer).
   offer_price: '37',
+  // PM-SP: preço exibido na página /pm-sp (igual ao da oferta na Greenn).
+  pmsp_offer_price: '37',
   offer_bump1: 'Mapas Mentais da Aprovação|19,90',
   offer_bump2: 'Banco adicional de 300 questões|24,90',
   // WhatsApp de atendimento (só números, com DDI e DDD). Vazio: o botão não aparece.
