@@ -157,7 +157,8 @@ function pmspPage({ title, body, csrf, active, user, header, both }) {
   const item = ([key, href, ic, label]) => `<a href="${href}" class="nav-item${key === active ? ' active' : ''}"${key === active ? ' aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`;
   const side =
     PMSP_SIDE.map(item).join('') +
-    (both ? `<a href="/escolher" class="nav-item">${icon('swap')}<span>Trocar concurso</span></a>` : '') +
+    // "Trocar concurso" nunca aparece para aluno: só o admin alterna entre os dois apps.
+    (user && user.isAdmin ? `<a href="/escolher" class="nav-item">${icon('swap')}<span>Trocar concurso (admin)</span></a>` : '') +
     (user && user.isAdmin ? `<a href="/admin/concursos" class="nav-item">${icon('chart')}<span>Administração</span></a>` : '');
   return `${head(title, csrf)}
 <body class="app">
