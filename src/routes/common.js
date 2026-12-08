@@ -86,10 +86,35 @@ async function celebrate(ctx, summary) {
 }
 
 
+// Aviso do banco novo de questões: aparece uma única vez por aluno (fica registrado em user_badges).
+async function newsQuestoes(ctx) {
+  const key = 'news-questoes-lote3';
+  const had = await db.get('SELECT seen FROM user_badges WHERE user_id = ? AND badge = ?', [ctx.user.id, key]);
+  if (had) return '';
+  await db.insertIgnore('user_badges', { user_id: ctx.user.id, badge: key, seen: 1, created_at: Date.now() });
+  const total = Number((await db.get("SELECT COUNT(*) AS n FROM questions WHERE status = 'published'")).n) || 0;
+  const totalTxt = total >= 300 ? `mais de ${Math.floor(total / 10) * 10}` : 'centenas de';
+  const ic = '<svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>';
+  return `<div class="promo news" role="dialog" aria-label="Novidade no app" data-confetti="1">
+    <div class="promo-card">
+      <small>NOVIDADE NA OPERAÇÃO</small>
+      <div class="news-ic">${ic}</div>
+      <h2>+256 questões novas liberadas!</h2>
+      <p>Seu banco de questões ficou <b>quase 5 vezes maior</b>: agora são <b>${totalTxt} questões comentadas</b> no padrão Cebraspe, com reforço em Execução Penal, Direito Penal e Constitucional, já atualizadas com as leis de 2024.</p>
+      <p class="news-by">Quanto mais você resolve, mais o app entende onde você erra e ajusta o seu plano.</p>
+      <a href="/app/questoes" class="btn btn-gold block">Resolver as questões novas</a>
+      <button type="button" class="link-btn news-close" data-close-promo>Depois</button>
+    </div></div>`;
+}
+
 // Aviso de novidade (aparece uma vez, só para quem já tinha conta antes do lançamento).
 const NEWS_TESOURA_CUTOFF = Date.parse('2026-12-07T01:00:00Z'); // 06/12/2026 22h (Brasília)
 async function newsNotice(ctx) {
-  if (!ctx.user || !(Number(ctx.user.created_at) < NEWS_TESOURA_CUTOFF)) return '';
+  if (!ctx.user) return '';
+  // Um aviso por vez: primeiro o das questões novas; o da tesoura fica para a próxima entrada.
+  const q = await newsQuestoes(ctx);
+  if (q) return q;
+  if (!(Number(ctx.user.created_at) < NEWS_TESOURA_CUTOFF)) return '';
   const key = 'news-tesoura';
   const had = await db.get('SELECT seen FROM user_badges WHERE user_id = ? AND badge = ?', [ctx.user.id, key]);
   if (had) return '';
