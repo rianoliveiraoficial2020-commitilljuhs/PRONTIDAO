@@ -12,17 +12,46 @@ async function guard(ctx, { allowNoOnboarding = false } = {}) {
     redirect(ctx.res, '/entrar');
     return false;
   }
-  const ent = await auth.activeEntitlement(ctx.user.id);
+  const ent = await auth.activeEntitlement(ctx.user.id, 'pppe');
   if (!ent && !ctx.user.isAdmin) {
+    // Quem comprou só a PM-SP não entra no app da Polícia Penal: vai direto para o seu concurso.
+    if (await auth.activeEntitlement(ctx.user.id, 'pmsp')) {
+      redirect(ctx.res, '/pmsp');
+      return false;
+    }
     const had = await db.get('SELECT id FROM entitlements WHERE user_id = ? LIMIT 1', [ctx.user.id]);
     redirect(ctx.res, had ? '/planos?expirou=1' : '/planos');
     return false;
   }
   ctx.entitlement = ent;
+  // Plano Completo: ao abrir o início sem ter escolhido o concurso nesta sessão, mostra a escolha.
+  if (ctx.req.method === 'GET' && ctx.url.pathname === '/app' && !ctx.cookies.oa_concurso && !ctx.user.isAdmin && (await auth.activeEntitlement(ctx.user.id, 'pmsp'))) {
+    redirect(ctx.res, '/escolher');
+    return false;
+  }
   if (!ctx.user.onboarded && !allowNoOnboarding) {
     redirect(ctx.res, '/app/boas-vindas');
     return false;
   }
+  return true;
+}
+
+// Área da PM-SP: só para quem tem acesso à PM-SP (ou admin). Quem tem só a Polícia Penal volta para o app dele.
+async function guardPmsp(ctx) {
+  if (!ctx.user) {
+    redirect(ctx.res, '/entrar');
+    return false;
+  }
+  const ent = await auth.activeEntitlement(ctx.user.id, 'pmsp');
+  if (!ent && !ctx.user.isAdmin) {
+    if (await auth.activeEntitlement(ctx.user.id, 'pppe')) redirect(ctx.res, '/app');
+    else {
+      const had = await db.get('SELECT id FROM entitlements WHERE user_id = ? LIMIT 1', [ctx.user.id]);
+      redirect(ctx.res, had ? '/planos?expirou=1' : '/planos');
+    }
+    return false;
+  }
+  ctx.entitlement = ent;
   return true;
 }
 
@@ -155,4 +184,4 @@ async function newsNotice(ctx) {
     </div></div>`;
 }
 
-module.exports = { guard, page, recordAnswer, subjectsAll, celebrate, newsNotice };
+module.exports = { guard, guardPmsp, page, recordAnswer, subjectsAll, celebrate, newsNotice };

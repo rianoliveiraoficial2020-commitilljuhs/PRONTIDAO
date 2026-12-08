@@ -26,7 +26,7 @@ function guard(ctx) {
 }
 
 function page(ctx, title, body) {
-  const nav = `<nav class="admin-nav"><a href="/admin">Painel</a><a href="/admin/questoes">Questões</a><a href="/admin/questoes/nova">Nova</a><a href="/admin/importar">Importar CSV</a><a href="/admin/gerar">Gerar com IA</a><a href="/admin/materiais">Materiais</a><a href="/admin/depoimentos">Depoimentos</a><a href="/admin/greenn">Greenn</a><a href="/admin/usuarios">Alunos</a><a href="/admin/pedidos">Pedidos</a><a href="/app">Ver app</a></nav>`;
+  const nav = `<nav class="admin-nav"><a href="/admin">Painel</a><a href="/admin/questoes">Questões</a><a href="/admin/questoes/nova">Nova</a><a href="/admin/importar">Importar CSV</a><a href="/admin/gerar">Gerar com IA</a><a href="/admin/materiais">Materiais</a><a href="/admin/depoimentos">Depoimentos</a><a href="/admin/greenn">Greenn</a><a href="/admin/concursos">Concursos</a><a href="/admin/pmsp/questoes">Questões PM-SP</a><a href="/admin/usuarios">Alunos</a><a href="/admin/pedidos">Pedidos</a><a href="/app">Ver app</a></nav>`;
   html(ctx.res, appPage({ title, csrf: ctx.csrf, user: ctx.user, active: '', header: topbar(title), body: nav + body }));
 }
 
@@ -298,18 +298,18 @@ module.exports = function (route) {
     const rows = await db.all('SELECT id, name, email, created_at, onboarded FROM users ORDER BY created_at DESC LIMIT 300');
     const ents = await db.all("SELECT user_id, plan, ends_at FROM entitlements WHERE status = 'active' AND (ends_at IS NULL OR ends_at > ?)", [now]);
     const map = {};
-    for (const e of ents) map[e.user_id] = e;
+    for (const e of ents) (map[e.user_id] = map[e.user_id] || []).push(e);
     page(
       ctx,
       'Alunos',
       `${ctx.query.ok ? flash('Acesso liberado.', 'success') : ''}<div class="table-wrap"><table class="table"><thead><tr><th>Nome</th><th>E-mail</th><th>Cadastro</th><th>Acesso</th><th>Liberar manualmente</th></tr></thead><tbody>
       ${rows
         .map((u) => {
-          const e = map[u.id];
+          const list = map[u.id] || [];
           return `<tr><td>${h(u.name)}</td><td>${h(u.email)}</td><td>${brDate(dayKey(Number(u.created_at)))}</td>
-          <td>${e ? `<span class="tag green">${h(plans[e.plan] ? plans[e.plan].name : e.plan)}${e.ends_at ? ` até ${brDate(dayKey(Number(e.ends_at)))}` : ''}</span>` : '<span class="tag">sem acesso</span>'}</td>
+          <td>${list.length ? list.map((e) => `<span class="tag green">${h(plans[e.plan] ? plans[e.plan].name : e.plan)}${e.ends_at ? ` até ${brDate(dayKey(Number(e.ends_at)))}` : ''}</span>`).join(' ') : '<span class="tag">sem acesso</span>'}</td>
           <td><form method="post" action="/admin/liberar" class="inline-form">${csrfField(ctx.csrf)}<input type="hidden" name="user_id" value="${h(u.id)}">
-            <select name="plan"><option value="mensal">30 dias</option><option value="vitalicio">Vitalício</option></select><button class="btn btn-sm">Liberar</button></form></td></tr>`;
+            <select name="plan"><option value="mensal">PP-PE 30 dias</option><option value="vitalicio">PP-PE vitalício</option><option value="pmsp_vitalicio">PM-SP vitalício</option><option value="completo">Completo (os dois)</option></select><button class="btn btn-sm">Liberar</button></form></td></tr>`;
         })
         .join('')}</tbody></table></div>`
     );
@@ -325,6 +325,157 @@ module.exports = function (route) {
     await db.insert('orders', order);
     await grantAccess(order, `Liberado manualmente por ${ctx.user.email}`);
     redirect(ctx.res, '/admin/usuarios?ok=1');
+  });
+
+  // ---------- Concursos: edital, retificações, TAF da PM-SP e produtos da Greenn ----------
+  const contests = require('../contests');
+  route('GET', '/admin/concursos', async (ctx) => {
+    if (!guard(ctx)) return;
+    const now = Date.now();
+    const count = async (c) => {
+      const { plansFor } = require('../config');
+      const list = plansFor(c);
+      return (await db.get(`SELECT COUNT(DISTINCT user_id) AS n FROM entitlements WHERE status = 'active' AND (ends_at IS NULL OR ends_at > ?) AND plan IN (${list.map(() => '?').join(', ')})`, [now, ...list])).n;
+    };
+    const labels = { edital_nome: 'Nome do edital', edital_url: 'Link do edital oficial (https)', banca_url: 'Página do concurso na banca (https)', insc_inicio: 'Início das inscrições', insc_fim: 'Fim das inscrições', prova: 'Data da prova' };
+    let body = ctx.query.ok ? flash('Salvo.', 'success') : '';
+    body += `<section class="card"><h2>Acesso por concurso</h2><p class="muted">Cada produto libera só o seu concurso. Quem comprou a Polícia Penal não vê a PM-SP e vice-versa. O Plano Completo libera os dois e mostra a tela de escolha.</p>
+      <p><span class="tag">Polícia Penal PE: ${await count('pppe')} alunos</span> <span class="tag">PM-SP: ${await count('pmsp')} alunos</span></p></section>`;
+    for (const id of ['pppe', 'pmsp']) {
+      const c = await contests.info(id);
+      body += `<section class="card"><h2>${h(c.short)} · ${h(c.cargo)}</h2>
+        <form method="post" action="/admin/concursos/${id}" class="form">${csrfField(ctx.csrf)}
+        ${contests.FIELDS.map((f) => `<label class="field"><span>${labels[f]}</span><input name="${f}" ${/insc|prova/.test(f) ? 'type="date"' : ''} value="${h(c[f])}"></label>`).join('')}
+        <button class="btn btn-primary">Salvar dados do edital</button></form>
+        <h3 style="margin-top:18px">Retificações</h3>
+        ${c.retif.length ? c.retif.map((r, i) => `<form method="post" action="/admin/concursos/${id}/retif-remover" class="inline-form" style="padding:6px 0;border-bottom:1px solid #eee">${csrfField(ctx.csrf)}<input type="hidden" name="i" value="${i}"><span style="flex:1">${h(r.titulo)} ${r.data ? `· ${brDate(r.data)}` : ''} ${r.url ? `· <a href="${h(r.url)}" target="_blank" rel="noopener">link</a>` : ''}</span><button class="btn btn-ghost btn-sm">Remover</button></form>`).join('') : '<p class="tiny muted">Nenhuma cadastrada.</p>'}
+        <form method="post" action="/admin/concursos/${id}/retif" class="form" style="margin-top:8px">${csrfField(ctx.csrf)}
+          <label class="field"><span>Título</span><input name="titulo" required maxlength="120" placeholder="Ex.: Retificação nº 1"></label>
+          <label class="field"><span>Data</span><input name="data" type="date"></label>
+          <label class="field"><span>Link oficial (https)</span><input name="url" placeholder="https://..."></label>
+          <button class="btn btn-ghost">+ Adicionar retificação</button></form></section>`;
+    }
+    const taf = [];
+    for (const ex of contests.PMSP_TAF) for (const sx of ['M', 'F']) taf.push(`<label class="field"><span>${h(ex.name[sx])} · ${sx === 'M' ? 'masc.' : 'fem.'} (${ex.id === 'c2400' ? 'segundos totais' : ex.id === 'barra' && sx === 'F' ? 'segundos' : ex.time ? 'segundos' : 'repetições'})</span><input name="${ex.id}_${sx}" value="${h(await contests.tafIndex(ex, sx))}"></label>`);
+    body += `<section class="card"><h2>TAF da PM-SP · índices mínimos</h2><p class="tiny muted">Preenchido com o Anexo D do edital DP-4/321/26. Confira no edital e corrija se houver retificação. 2.400 m em segundos (13min = 780).</p>
+      <form method="post" action="/admin/concursos/taf" class="form">${csrfField(ctx.csrf)}${taf.join('')}<button class="btn btn-primary">Salvar índices</button></form></section>`;
+    body += `<section class="card"><h2>Produtos na Greenn</h2><p class="tiny muted">Ids do produto ou da oferta, separados por vírgula. Sem id, a venda é reconhecida pelo nome: produto com "PM-SP" no nome libera só a PM-SP; "Operação Aprovação Completo" libera os dois.</p>
+      <form method="post" action="/admin/concursos/greenn" class="form">${csrfField(ctx.csrf)}
+        <label class="field"><span>PM-SP (vitalício)</span><input name="greenn_ids_pmsp_vitalicio" value="${h(await settings.get('greenn_ids_pmsp_vitalicio'))}"></label>
+        <label class="field"><span>Plano Completo (os dois concursos)</span><input name="greenn_ids_completo" value="${h(await settings.get('greenn_ids_completo'))}"></label>
+        <button class="btn btn-primary">Salvar</button></form></section>`;
+    page(ctx, 'Concursos', body);
+  });
+
+  route('POST', '/admin/concursos/taf', async (ctx) => {
+    if (!guard(ctx)) return;
+    for (const ex of contests.PMSP_TAF)
+      for (const sx of ['M', 'F']) {
+        const v = String(ctx.body[`${ex.id}_${sx}`] || '').trim().replace(',', '.');
+        if (v && Number.isFinite(Number(v))) await settings.set(`pmsp_taf_${ex.id}_${sx}`, v);
+      }
+    redirect(ctx.res, '/admin/concursos?ok=1');
+  });
+
+  route('POST', '/admin/concursos/greenn', async (ctx) => {
+    if (!guard(ctx)) return;
+    for (const k of ['greenn_ids_pmsp_vitalicio', 'greenn_ids_completo']) await settings.set(k, String(ctx.body[k] || '').trim().slice(0, 300));
+    redirect(ctx.res, '/admin/concursos?ok=1');
+  });
+
+  route('POST', '/admin/concursos/:c', async (ctx) => {
+    if (!guard(ctx)) return;
+    const id = ctx.params.c;
+    if (!contests.CONTESTS[id]) return redirect(ctx.res, '/admin/concursos');
+    for (const f of contests.FIELDS) {
+      let v = String(ctx.body[f] || '').trim().slice(0, 300);
+      if (/url$/.test(f) && v && !/^https:\/\//.test(v)) continue;
+      if (/insc|prova/.test(f) && v && !/^\d{4}-\d{2}-\d{2}$/.test(v)) continue;
+      await settings.set(`c_${id}_${f}`, v);
+    }
+    redirect(ctx.res, '/admin/concursos?ok=1');
+  });
+
+  route('POST', '/admin/concursos/:c/retif', async (ctx) => {
+    if (!guard(ctx)) return;
+    const id = ctx.params.c;
+    if (!contests.CONTESTS[id]) return redirect(ctx.res, '/admin/concursos');
+    const c = await contests.info(id);
+    const url = String(ctx.body.url || '').trim();
+    const data = String(ctx.body.data || '').trim();
+    c.retif.push({ titulo: String(ctx.body.titulo || 'Retificação').trim().slice(0, 120), data: /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : '', url: /^https:\/\//.test(url) ? url.slice(0, 400) : '' });
+    await settings.set(`c_${id}_retif`, JSON.stringify(c.retif));
+    redirect(ctx.res, '/admin/concursos?ok=1');
+  });
+
+  route('POST', '/admin/concursos/:c/retif-remover', async (ctx) => {
+    if (!guard(ctx)) return;
+    const id = ctx.params.c;
+    if (!contests.CONTESTS[id]) return redirect(ctx.res, '/admin/concursos');
+    const c = await contests.info(id);
+    c.retif.splice(Number(ctx.body.i), 1);
+    await settings.set(`c_${id}_retif`, JSON.stringify(c.retif));
+    redirect(ctx.res, '/admin/concursos?ok=1');
+  });
+
+  // ---------- Questões da PM-SP (tabela própria) ----------
+  route('GET', '/admin/pmsp/questoes', async (ctx) => {
+    if (!guard(ctx)) return;
+    const st = ['draft', 'published'].includes(ctx.query.status) ? ctx.query.status : '';
+    const rows = await db.all(`SELECT id, subject_id, topic, status FROM pmsp_questions ${st ? 'WHERE status = ?' : ''} ORDER BY subject_id, created_at LIMIT 500`, st ? [st] : []);
+    const cnt = await db.all('SELECT subject_id AS s, status, COUNT(*) AS n FROM pmsp_questions GROUP BY subject_id, status');
+    const c = (s, stt) => Number((cnt.find((r) => r.s === s && r.status === stt) || { n: 0 }).n);
+    const name = (id) => (contests.PMSP_SUBJECTS.find((x) => x.id === id) || { name: id }).name;
+    page(
+      ctx,
+      'Questões PM-SP',
+      `${ctx.query.ok ? flash(`${ctx.query.ok} questões importadas como rascunho.`, 'success') : ''}${ctx.query.publicadas ? flash(`${ctx.query.publicadas} questões publicadas.`, 'success') : ''}${ctx.query.erro ? flash(ctx.query.erro, 'error') : ''}
+      <section class="card"><h2>Banco da PM-SP</h2><p class="tiny muted">Estas questões ficam numa tabela separada e só aparecem para alunos da PM-SP. Cadastre apenas questões inéditas, elaboradas para treino.</p>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Disciplina</th><th>Na prova</th><th>Publicadas</th><th>Rascunhos</th></tr></thead><tbody>
+        ${contests.PMSP_SUBJECTS.map((s) => `<tr><td>${h(s.name)}</td><td>${s.n}</td><td>${c(s.id, 'published')}</td><td>${c(s.id, 'draft')}</td></tr>`).join('')}</tbody></table></div>
+        <form method="post" action="/admin/pmsp/publicar" style="margin-top:10px">${csrfField(ctx.csrf)}<button class="btn btn-gold">Publicar todos os rascunhos</button></form></section>
+      <section class="card"><h2>Importar CSV</h2><pre class="code">disciplina;assunto;enunciado;A;B;C;D;E;correta;comentario;origem</pre>
+        <p class="tiny muted">Separado por ponto e vírgula, com cabeçalho. Códigos: ${contests.PMSP_SUBJECTS.map((s) => `<code>${s.id}</code>`).join(', ')}. "correta" é a letra. Tudo entra como rascunho.</p>
+        <form method="post" action="/admin/pmsp/importar" class="form">${csrfField(ctx.csrf)}<textarea name="csv" rows="10" required></textarea><button class="btn btn-primary">Importar</button></form></section>
+      <div class="filters"><a class="btn btn-ghost btn-sm" href="/admin/pmsp/questoes">Todas</a> <a class="btn btn-ghost btn-sm" href="?status=draft">Rascunhos</a> <a class="btn btn-ghost btn-sm" href="?status=published">Publicadas</a></div>
+      <div class="table-wrap"><table class="table"><thead><tr><th>Disciplina</th><th>Assunto</th><th>Situação</th><th></th></tr></thead><tbody>
+      ${rows.map((q) => `<tr><td>${h(name(q.subject_id))}</td><td>${h(q.topic)}</td><td><span class="tag ${q.status === 'published' ? 'green' : ''}">${q.status === 'published' ? 'publicada' : 'rascunho'}</span></td>
+        <td><form method="post" action="/admin/pmsp/questoes/${h(q.id)}/excluir">${csrfField(ctx.csrf)}<button class="btn btn-ghost btn-sm">Excluir</button></form></td></tr>`).join('') || '<tr><td colspan="4" class="muted">Nenhuma questão.</td></tr>'}
+      </tbody></table></div>`
+    );
+  });
+
+  route('POST', '/admin/pmsp/importar', async (ctx) => {
+    if (!guard(ctx)) return;
+    const rows = parseCsv(String(ctx.body.csv || ''));
+    const subj = new Set(contests.PMSP_SUBJECTS.map((s) => s.id));
+    if (rows.length < 2) return redirect(ctx.res, '/admin/pmsp/questoes?erro=' + encodeURIComponent('CSV vazio ou sem cabeçalho.'));
+    let n = 0;
+    const errors = [];
+    const now = Date.now();
+    for (let i = 1; i < rows.length; i++) {
+      const [disc, topic, statement, a, b, c, d, e, correta, comment, source] = rows[i].map((x) => String(x || '').trim());
+      const correct = LETTERS.indexOf(String(correta).toUpperCase());
+      if (!subj.has(disc) || !topic || !statement || ![a, b, c, d, e].every(Boolean) || correct < 0 || !comment) {
+        errors.push(i + 1);
+        continue;
+      }
+      await db.insert('pmsp_questions', { id: crypto.randomUUID(), subject_id: disc, topic: topic.slice(0, 160), statement, options: JSON.stringify([a, b, c, d, e]), correct, explanation: comment, source: (source || 'Questão inédita').slice(0, 200), status: 'draft', created_at: now + i, updated_at: now + i });
+      n++;
+    }
+    redirect(ctx.res, `/admin/pmsp/questoes?ok=${n}` + (errors.length ? `&erro=${encodeURIComponent(`Linhas ignoradas: ${errors.slice(0, 20).join(', ')}`)}` : ''));
+  });
+
+  route('POST', '/admin/pmsp/publicar', async (ctx) => {
+    if (!guard(ctx)) return;
+    const r = await db.run("UPDATE pmsp_questions SET status = 'published', updated_at = ? WHERE status = 'draft'", [Date.now()]);
+    redirect(ctx.res, `/admin/pmsp/questoes?publicadas=${r.changes}`);
+  });
+
+  route('POST', '/admin/pmsp/questoes/:id/excluir', async (ctx) => {
+    if (!guard(ctx)) return;
+    await db.run('DELETE FROM pmsp_questions WHERE id = ?', [ctx.params.id]);
+    redirect(ctx.res, '/admin/pmsp/questoes');
   });
 
   // ---------- Materiais ----------

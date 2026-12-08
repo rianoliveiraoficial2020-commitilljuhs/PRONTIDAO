@@ -44,11 +44,12 @@ module.exports = function (route) {
       ['/app/tutor', 'chat', 'Tutor IA', 'Tire dúvidas e ajuste seu estudo'],
       ['/app/redacao', 'pen', 'Redação', 'Correção com nota estimada e dicas'],
       ['/app/taf', 'run', 'Preparação TAF', 'Registre treinos e acompanhe metas'],
+      ['/app/edital', 'doc', 'Edital', 'Edital oficial, datas e retificações'],
       ['/app/perfil', 'user', 'Meu perfil', 'Rotina, data da prova e senha'],
     ];
     // Bônus do vitalício: comunidade de alunos (link configurado no admin).
     const community = await settings.get('community_url');
-    const isLifetime = ctx.user.isAdmin || (ctx.entitlement && ctx.entitlement.plan === 'vitalicio');
+    const isLifetime = ctx.user.isAdmin || (ctx.entitlement && ['vitalicio', 'completo'].includes(ctx.entitlement.plan));
     if (isLifetime && /^https:\/\//.test(community)) items.unshift([community, 'chat', 'Comunidade de alunos', 'Bônus do vitalício: entre no grupo']);
     if (ctx.user.isAdmin) items.push(['/admin', 'chart', 'Administração', 'Questões, alunos e pedidos']);
     page(ctx, {
