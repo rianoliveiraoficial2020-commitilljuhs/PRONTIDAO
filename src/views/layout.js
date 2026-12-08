@@ -38,6 +38,8 @@ const ICONS = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
   play: '<path d="M7 4l13 8-13 8z"/>',
+  doc: '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+  swap: '<path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/>',
 };
 
 function icon(name, size = 22) {
@@ -51,7 +53,7 @@ function head(title, csrf) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${h(title)} · Operação Aprovação</title>
-<meta name="description" content="Plataforma de preparação para o concurso da ${h(config.examName)}: diagnóstico, plano até a prova, questões comentadas e IA de acompanhamento.">
+<meta name="description" content="Operação Aprovação: plataforma de preparação para concursos policiais, com plano até a prova, questões comentadas e simulados.">
 <meta name="theme-color" content="#13213D">
 <meta name="csrf" content="${h(csrf || '')}">
 <link rel="manifest" href="/static/manifest.webmanifest">
@@ -105,6 +107,7 @@ const SIDE = [
   ['tutor', '/app/tutor', 'chat', 'Tutor IA'],
   ['redacao', '/app/redacao', 'pen', 'Redação'],
   ['taf', '/app/taf', 'run', 'Preparação TAF'],
+  ['edital', '/app/edital', 'doc', 'Edital'],
   ['perfil', '/app/perfil', 'user', 'Meu perfil'],
 ];
 
@@ -133,6 +136,46 @@ function appPage({ title, body, csrf, active, user, header }) {
 </body></html>`;
 }
 
+// App da PM-SP: mesmo visual, menu próprio. Nenhum link leva ao app da Polícia Penal.
+const PMSP_NAV = [
+  ['inicio', '/pmsp', 'home', 'Início'],
+  ['disciplinas', '/pmsp/disciplinas', 'book', 'Matérias'],
+  ['questoes', '/pmsp/questoes', 'questions', 'Questões'],
+  ['simulado', '/pmsp/simulado', 'timer', 'Simulado'],
+  ['taf', '/pmsp/taf', 'run', 'TAF'],
+];
+const PMSP_SIDE = [
+  ['inicio', '/pmsp', 'home', 'Início'],
+  ['disciplinas', '/pmsp/disciplinas', 'book', 'Disciplinas'],
+  ['questoes', '/pmsp/questoes', 'questions', 'Questões'],
+  ['simulado', '/pmsp/simulado', 'timer', 'Simulado'],
+  ['taf', '/pmsp/taf', 'run', 'TAF'],
+  ['edital', '/pmsp/edital', 'doc', 'Edital'],
+];
+
+function pmspPage({ title, body, csrf, active, user, header, both }) {
+  const item = ([key, href, ic, label]) => `<a href="${href}" class="nav-item${key === active ? ' active' : ''}"${key === active ? ' aria-current="page"' : ''}>${icon(ic)}<span>${label}</span></a>`;
+  const side =
+    PMSP_SIDE.map(item).join('') +
+    (both ? `<a href="/escolher" class="nav-item">${icon('swap')}<span>Trocar concurso</span></a>` : '') +
+    (user && user.isAdmin ? `<a href="/admin/concursos" class="nav-item">${icon('chart')}<span>Administração</span></a>` : '');
+  return `${head(title, csrf)}
+<body class="app">
+<div class="shell">
+  <aside class="sidebar" aria-label="Menu">
+    <a href="/pmsp" class="brand side-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="200" height="75"></a>
+    <nav>${side}</nav>
+    <form method="post" action="/sair" class="logout"><input type="hidden" name="_csrf" value="${h(csrf)}"><button type="submit" class="link-btn">Sair</button></form>
+  </aside>
+  <div class="main">
+    ${header || ''}
+    <main class="content">${body}</main>
+  </div>
+</div>
+<nav class="tabbar" aria-label="Menu principal">${PMSP_NAV.map(item).join('')}</nav>
+</body></html>`;
+}
+
 function topbar(title, opts = {}) {
   return `<header class="topbar">
     ${opts.back ? `<a href="${h(opts.back)}" class="icon-btn" aria-label="Voltar">${icon('back')}</a>` : ''}
@@ -150,4 +193,4 @@ function brDate(key) {
   return `${d}/${m}/${y}`;
 }
 
-module.exports = { head, h, icon, publicPage, appPage, topbar, flash, csrfField, brDate };
+module.exports = { head, h, icon, publicPage, appPage, pmspPage, topbar, flash, csrfField, brDate };
