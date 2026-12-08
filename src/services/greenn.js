@@ -31,13 +31,14 @@ function candidates(body) {
 
 // Identificadores conhecidos dos produtos na Greenn (id público, id da oferta e hash da oferta).
 const KNOWN = {
+  pmsp_vitalicio: ['211438', 'ssfbwq'],
   vitalicio: ['a65amjd', '210137', '502313', '5v5gfg'],
   mensal: ['z4at92r', '210140', '502316', 'g4imp4', 'ymvygec', '502314', 'tygftv'],
 };
 
 async function planFor(body) {
   const c = candidates(body);
-  for (const plan of ['vitalicio', 'mensal']) if (c.some((x) => KNOWN[plan].includes(x))) return { plan, how: 'id' };
+  for (const plan of ['pmsp_vitalicio', 'vitalicio', 'mensal']) if (c.some((x) => KNOWN[plan].includes(x))) return { plan, how: 'id' };
   for (const plan of ['completo', 'pmsp_vitalicio', 'vitalicio', 'mensal']) {
     const list = ids(await settings.get(`greenn_ids_${plan}`));
     if (c.some((x) => list.includes(x))) return { plan, how: 'id' };
@@ -46,7 +47,7 @@ async function planFor(body) {
   // para uma venda da PM-SP nunca liberar o app da Polícia Penal (e vice-versa).
   const name = String((body.product && body.product.name) || '');
   if (/complet|combo|2 concursos|dois concursos/i.test(name) && /opera[cç][aã]o\s*aprova/i.test(name)) return { plan: 'completo', how: 'nome' };
-  if (/\bpm[\s-]*sp\b|pol[ií]cia militar|soldado/i.test(name)) return { plan: 'pmsp_vitalicio', how: 'nome' };
+  if (/\bpm[\s-]*(de\s+)?(sp|s[aã]o\s*paulo)\b|pol[ií]cia militar|soldado/i.test(name)) return { plan: 'pmsp_vitalicio', how: 'nome' };
   if (/opera[cç][aã]o\s*aprova/i.test(name)) {
     const amount = Number((body.sale && (body.sale.total || body.sale.amount)) || 0);
     return { plan: amount >= 60 ? 'vitalicio' : 'mensal', how: 'nome+valor' };
