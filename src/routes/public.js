@@ -172,13 +172,17 @@ module.exports = function (route) {
     redirect(ctx.res, `/planos${plano}`);
   });
 
+  // ?c=pmsp: depois de entrar, vai direto para o app da PM-SP.
+  const dest = (ctx) => (ctx.query.c === 'pmsp' ? '/pmsp' : '/app');
+  const cq = (ctx) => (ctx.query.c === 'pmsp' ? '?c=pmsp' : '');
+
   route('GET', '/entrar', async (ctx) => {
-    if (ctx.user) return redirect(ctx.res, '/app');
+    if (ctx.user) return redirect(ctx.res, dest(ctx));
     html(
       ctx.res,
       authForm({
         title: 'Entrar',
-        action: '/entrar',
+        action: `/entrar${cq(ctx)}`,
         csrf: ctx.csrf,
         message: ctx.query.ok ? 'Senha alterada. Entre com a nova senha.' : '',
         kind: 'success',
@@ -196,7 +200,7 @@ module.exports = function (route) {
         ctx.res,
         authForm({
           title: 'Entrar',
-          action: '/entrar',
+          action: `/entrar${cq(ctx)}`,
           csrf: ctx.csrf,
           message: msg,
           kind: 'error',
@@ -210,7 +214,7 @@ module.exports = function (route) {
     const user = await db.get('SELECT * FROM users WHERE email = ?', [email]);
     if (!user || !auth.verifyPassword(String(ctx.body.password || ''), user.password_hash)) return fail('E-mail ou senha incorretos.');
     auth.createSession(ctx.res, user.id);
-    redirect(ctx.res, '/app');
+    redirect(ctx.res, dest(ctx));
   });
 
   route('POST', '/sair', async (ctx) => {
@@ -397,7 +401,7 @@ module.exports = function (route) {
     )
   );
 
-  const firstFields = (ctx, v = {}) => `<form method="post" action="/primeiro-acesso" class="form">${csrfField(ctx.csrf)}
+  const firstFields = (ctx, v = {}) => `<form method="post" action="/primeiro-acesso${cq(ctx)}" class="form">${csrfField(ctx.csrf)}
           ${field('email', 'E-mail usado na compra', 'email', v.email || ctx.query.email || '', 'required autocomplete="email"')}
           ${field('chave', 'CPF usado na compra', 'text', v.chave || '', 'required inputmode="numeric" autocomplete="off" placeholder="Só números"')}
           <p class="tiny muted" style="margin-top:-6px">Também vale o celular informado na compra ou o número do pedido da Greenn.</p>
@@ -407,8 +411,8 @@ module.exports = function (route) {
 
   const firstForm = (ctx, msg, kind, v = {}) =>
     authForm({
-      title: 'Primeiro acesso',
-      action: '/primeiro-acesso',
+      title: ctx.query.c === 'pmsp' ? 'Primeiro acesso · PM-SP' : 'Primeiro acesso',
+      action: `/primeiro-acesso${cq(ctx)}`,
       csrf: ctx.csrf,
       message: msg,
       kind,
@@ -419,7 +423,7 @@ module.exports = function (route) {
         `<p class="tiny muted" style="margin-top:-6px">Também vale o celular informado na compra ou o número do pedido da Greenn.</p>` +
         field('password', 'Crie sua senha (mínimo 8 caracteres)', 'password', '', 'required minlength="8" autocomplete="new-password"'),
       submit: 'Criar senha e entrar',
-      footer: '<p class="muted center"><a href="/entrar">Já tenho senha</a> · <a href="/esqueci">Esqueci minha senha</a></p>',
+      footer: `<p class="muted center"><a href="/entrar${cq(ctx)}">Já tenho senha</a> · <a href="/esqueci">Esqueci minha senha</a></p>`,
     });
 
   route('GET', '/primeiro-acesso', async (ctx) => html(ctx.res, firstForm(ctx)));
@@ -432,11 +436,31 @@ module.exports = function (route) {
     if (password.length < 8) return html(ctx.res, firstForm(ctx, 'A senha precisa ter pelo menos 8 caracteres.', 'error', { email, chave }), 400);
     const user = await db.get('SELECT id, password_hash FROM users WHERE email = ?', [email]);
     if (!user) return html(ctx.res, firstForm(ctx, 'Ainda não recebemos a confirmação do pagamento para esse e-mail. Confira se é o mesmo e-mail da compra. Se pagou agora, aguarde um minuto e tente de novo.', 'error', { email, chave }), 400);
-    if (user.password_hash !== greenn.NO_PASSWORD) return html(ctx.res, firstForm(ctx, 'Essa conta já tem senha. Entre normalmente ou use "Esqueci minha senha".', 'info', { email }), 400);
+    if (user.password_hash !== greenn.NO_PASSWORD) return html(ctx.res, firstForm(ctx, `Essa conta já tem senha. Entre normalmente${ctx.query.c === 'pmsp' ? ': a PM-SP já está liberada nela' : ''}, ou use "Esqueci minha senha".`, 'info', { email }), 400);
     if (!(await greenn.matchesKey(user.id, chave))) return html(ctx.res, firstForm(ctx, 'O CPF (ou celular/pedido) não confere com a compra desse e-mail. Use os mesmos dados que você informou no pagamento.', 'error', { email, chave }), 400);
     await db.run('UPDATE users SET password_hash = ?, reset_token_hash = NULL, reset_expires = NULL WHERE id = ?', [auth.hashPassword(password), user.id]);
     auth.createSession(ctx.res, user.id);
-    redirect(ctx.res, '/app');
+    redirect(ctx.res, dest(ctx));
+  });
+
+  // Página de obrigado da PM-SP (configurada no link do checkout da Greenn): cria a senha e entra direto no app da PM-SP.
+  route('GET', '/pm-sp/acesso-liberado', async (ctx) => {
+    ctx.query.c = 'pmsp';
+    if (ctx.user && (ctx.user.isAdmin || (await auth.activeEntitlement(ctx.user.id, 'pmsp')))) return redirect(ctx.res, '/pmsp');
+    html(
+      ctx.res,
+      publicPage({
+        title: 'Compra confirmada · PM-SP',
+        body: `<main class="auth-page"><a href="/pm-sp" class="brand-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="180" height="68"></a>
+        <div class="auth-card">
+          <p class="eyebrow" style="margin:0 0 4px">PM-SP · SOLDADO PM DE 2ª CLASSE</p>
+          <h1>Compra recebida!</h1>
+          <p>Falta só criar sua senha para entrar no app da PM-SP. Use o <strong>mesmo e-mail</strong> e o <strong>CPF</strong> que você informou no pagamento.</p>
+          ${firstFields(ctx)}
+          <p class="muted center tiny" style="margin-top:12px">No Pix a confirmação leva poucos segundos. Já tem conta na Operação Aprovação? <a href="/entrar?c=pmsp">Entre com sua senha</a> e a PM-SP já estará liberada.</p>
+        </div></main>`,
+      })
+    );
   });
 
   route('GET', '/termos', async (ctx) =>
