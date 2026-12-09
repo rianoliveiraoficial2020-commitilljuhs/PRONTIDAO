@@ -115,7 +115,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
         <h1>Faltam <em>${days} dias</em>. Treine todo dia, pelo celular, para a prova de Soldado da PM-SP.</h1>
         <ul class="lp-hero-bullets">
           <li>${ic('target', 18)}Questões inéditas no formato da prova, com comentário</li>
-          <li>${ic('timer', 18)}Simulado de 60 questões + <b>100 questões novas toda semana</b></li>
+          <li>${ic('timer', 18)}<span>Simulado de 60 questões + <b>100 questões novas toda semana</b></span></li>
           <li>${ic('run', 18)}TAF com os índices mínimos do edital</li>
         </ul>
       </div>
