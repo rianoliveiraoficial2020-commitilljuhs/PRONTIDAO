@@ -22,6 +22,7 @@ function route(method, pattern, handler, opts = {}) {
 
 require('./src/routes/public')(route);
 require('./src/routes/pmsp')(route);
+require('./src/routes/pmsp-extra')(route);
 require('./src/routes/app')(route);
 require('./src/routes/study')(route);
 require('./src/routes/extra')(route);
