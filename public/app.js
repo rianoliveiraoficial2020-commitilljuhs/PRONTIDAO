@@ -39,7 +39,7 @@
       dots.innerHTML = '<i></i><i></i><i></i>';
       out.appendChild(el('span', null, 'A IA está analisando sua resposta '));
       out.appendChild(dots);
-      post('/api/explicar', { id: box.getAttribute('data-ai-explain'), chosen: Number(box.getAttribute('data-chosen')) })
+      post(box.getAttribute('data-endpoint') || '/api/explicar', { id: box.getAttribute('data-ai-explain'), chosen: Number(box.getAttribute('data-chosen')) })
         .then(function (r) {
           out.textContent = r.text || r.error || 'Não foi possível gerar a explicação agora.';
           if (r.text) {
