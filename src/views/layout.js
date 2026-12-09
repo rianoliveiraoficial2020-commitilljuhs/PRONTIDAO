@@ -139,14 +139,15 @@ function appPage({ title, body, csrf, active, user, header }) {
 // App da PM-SP: mesmo visual, menu próprio. Nenhum link leva ao app da Polícia Penal.
 const PMSP_NAV = [
   ['inicio', '/pmsp', 'home', 'Início'],
-  ['disciplinas', '/pmsp/disciplinas', 'book', 'Matérias'],
+  ['resumos', '/pmsp/resumos', 'book', 'Estudar'],
   ['questoes', '/pmsp/questoes', 'questions', 'Questões'],
   ['simulado', '/pmsp/simulado', 'timer', 'Simulado'],
   ['mais', '/pmsp/mais', 'more', 'Mais'],
 ];
 const PMSP_SIDE = [
   ['inicio', '/pmsp', 'home', 'Início'],
-  ['disciplinas', '/pmsp/disciplinas', 'book', 'Disciplinas'],
+  ['resumos', '/pmsp/resumos', 'book', 'Resumos'],
+  ['disciplinas', '/pmsp/disciplinas', 'doc', 'Conteúdo do edital'],
   ['questoes', '/pmsp/questoes', 'questions', 'Questões'],
   ['simulado', '/pmsp/simulado', 'timer', 'Simulado'],
   ['plano', '/pmsp/plano', 'plan', 'Meu plano'],
