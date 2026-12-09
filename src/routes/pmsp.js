@@ -146,6 +146,7 @@ module.exports = function (route) {
       { t: `Resolver ${goal} questões`, sub: `${Math.min(today, goal)} de ${goal} hoje`, href: '/pmsp/questoes', done: today >= goal },
       { t: `Reforçar ${weak.name}`, sub: `${weak.n} questões na prova`, href: `/pmsp/questoes?d=${weak.id}`, done: false },
       { t: 'Registrar um treino do TAF', sub: 'Corrida, barra ou abdominal', href: '/pmsp/taf', done: Boolean(tafToday) },
+      { t: 'Refazer o caderno de erros', sub: 'Revise o que você errou', href: '/pmsp/caderno', done: false },
     ];
     const inscOpen = daysUntil(c.insc_fim) > 0 || dayKey() === c.insc_fim;
     await render(ctx, {
@@ -167,6 +168,7 @@ module.exports = function (route) {
           <a class="quick-tile q-red rise" href="/pmsp/simulado"><span class="qi">${icon('timer', 24)}</span><strong>Simulado</strong><span>60 questões</span></a>
           <a class="quick-tile q-green rise" href="/pmsp/taf"><span class="qi">${icon('run', 24)}</span><strong>TAF</strong><span>Índices do edital</span></a>
         </div>
+        <a class="subj-card rise" style="--c:#13213D" href="/pmsp/tutor"><span class="subj-ic">${icon('chat', 22)}</span><span class="subj-body"><strong>Tutor IA</strong><span class="muted tiny">Tire dúvidas da matéria, da redação e do TAF</span></span><span class="subj-count">${icon('arrow', 18)}</span></a>
         <section class="card stats-card rise"><div class="kpis">
           <div><strong data-count="${n}">${n}</strong><span>questões feitas</span></div>
           <div><strong>${acc === null ? '–' : acc + '%'}</strong><span>acerto geral</span></div>
@@ -247,7 +249,8 @@ module.exports = function (route) {
       ${answered ? `<div class="options">${optHtml}</div>` : `<form method="post" action="/pmsp/questoes/responder${d}" class="options">${csrfField(ctx.csrf)}<input type="hidden" name="qid" value="${h(q.id)}">${optHtml}</form>`}
       ${
         answered
-          ? `<section class="card feedback ${right ? 'ok' : 'bad shake'} reveal"><div class="fb-top"><h2>${right ? 'Isso aí, você acertou!' : 'Não foi dessa vez'}</h2></div><p>${h(q.explanation)}</p></section>
+          ? `<section class="card feedback ${right ? 'ok' : 'bad shake'} reveal"><div class="fb-top"><h2>${right ? 'Isso aí, você acertou!' : 'Não foi dessa vez'}</h2></div><p>${h(q.explanation)}</p>
+             ${right ? '' : `<div class="ai-box" data-ai-explain="${h(q.id)}" data-chosen="${opts.chosen}" data-endpoint="/api/pmsp/explicar"><button type="button" class="btn btn-dark btn-sm" data-ai-btn>${icon('star', 18)} Explicar meu erro com IA</button><div class="ai-text" hidden></div></div>`}</section>
              <div class="q-actions"><a class="btn btn-primary" href="/pmsp/questoes${d}">Próxima questão ${icon('arrow', 18)}</a></div>`
           : ''
       }
@@ -279,6 +282,13 @@ module.exports = function (route) {
       body: `${subjectFilter(d)}${again ? flash('Você já resolveu todas desta seleção. Agora são as que você errou.', 'info') : ''}
         ${q ? questionHtml(ctx, q, { d }) : `<section class="card empty"><h2>Sem questões aqui por enquanto</h2><p class="muted">${d ? 'Esta disciplina ainda não tem questões publicadas.' : 'O banco de questões da PM-SP está sendo cadastrado.'} Volte em breve.</p><a class="btn btn-ghost" href="/pmsp/disciplinas">Ver conteúdo do edital</a></section>`}`,
     });
+  });
+
+  route('GET', '/pmsp/questoes/q/:id', async (ctx) => {
+    if (!(await guardPmsp(ctx))) return;
+    const q = await db.get("SELECT * FROM pmsp_questions WHERE id = ? AND status = 'published'", [ctx.params.id]);
+    if (!q) return redirect(ctx.res, '/pmsp/caderno');
+    await render(ctx, { title: 'Refazer questão', active: 'questoes', header: topbar('Refazer questão', { back: '/pmsp/caderno' }), body: questionHtml(ctx, q, {}) });
   });
 
   route('POST', '/pmsp/questoes/responder', async (ctx) => {
