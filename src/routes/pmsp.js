@@ -142,10 +142,13 @@ module.exports = function (route) {
       const pb = b.r && b.r.n >= 5 ? b.r.ok / b.r.n : -1 + b.s.n / 100;
       return pa - pb;
     })[0].s;
+    const readMats = new Set((await db.all("SELECT material_id FROM material_reads WHERE user_id = ? AND material_id LIKE 'pmsp-%'", [uid])).map((r) => r.material_id));
+    const nextMat = require('./pmsp-resumos').MATS.find((m) => !readMats.has(m.id) && m.subject !== 'estrategia');
     const tasks = [
       { t: `Resolver ${goal} questões`, sub: `${Math.min(today, goal)} de ${goal} hoje`, href: '/pmsp/questoes', done: today >= goal },
       { t: `Reforçar ${weak.name}`, sub: `${weak.n} questões na prova`, href: `/pmsp/questoes?d=${weak.id}`, done: false },
       { t: 'Registrar um treino do TAF', sub: 'Corrida, barra ou abdominal', href: '/pmsp/taf', done: Boolean(tafToday) },
+      nextMat ? { t: `Ler: ${nextMat.title}`, sub: `Resumo · ${nextMat.minutes} min`, href: `/pmsp/resumos/ler/${nextMat.id}`, done: false } : { t: 'Revisar um resumo', sub: 'Você já leu todos', href: '/pmsp/resumos', done: true },
       { t: 'Refazer o caderno de erros', sub: 'Revise o que você errou', href: '/pmsp/caderno', done: false },
     ];
     const inscOpen = daysUntil(c.insc_fim) > 0 || dayKey() === c.insc_fim;
@@ -163,7 +166,7 @@ module.exports = function (route) {
       body: `${inscOpen ? flash(`Inscrições abertas até ${brDate(c.insc_fim)} no site da VUNESP. Já fez a sua?`, 'info') : ''}
         ${published ? '' : `<section class="card"><h2>Banco de questões em preparação</h2><p class="muted">As questões inéditas da PM-SP estão sendo cadastradas por disciplina. Enquanto isso, veja o conteúdo do edital e comece o TAF.</p></section>`}
         <div class="quick">
-          <a class="quick-tile q-blue rise" href="/pmsp/disciplinas"><span class="qi">${icon('book', 24)}</span><strong>Disciplinas</strong><span>Conteúdo do edital</span></a>
+          <a class="quick-tile q-blue rise" href="/pmsp/resumos"><span class="qi">${icon('book', 24)}</span><strong>Resumos</strong><span>34 resumos do edital</span></a>
           <a class="quick-tile q-gold rise" href="/pmsp/questoes"><span class="qi">${icon('target', 24)}</span><strong>Questões</strong><span>${today} hoje</span></a>
           <a class="quick-tile q-red rise" href="/pmsp/simulado"><span class="qi">${icon('timer', 24)}</span><strong>Simulado</strong><span>60 questões</span></a>
           <a class="quick-tile q-green rise" href="/pmsp/taf"><span class="qi">${icon('run', 24)}</span><strong>TAF</strong><span>Índices do edital</span></a>
@@ -215,7 +218,7 @@ module.exports = function (route) {
             <div class="card-head"><h2>${h(s.name)}</h2><span class="tag">${s.n} questões</span></div>
             <p class="tiny muted">${r ? `Seu acerto: ${p}% em ${r.n} questões` : 'Você ainda não treinou esta disciplina'} · ${bank[s.id] || 0} questões no banco</p>${bar(p, COLORS[s.id])}
             <details style="margin:10px 0"><summary class="tiny" style="cursor:pointer;font-weight:600">Ver os ${s.topics.length} assuntos do edital</summary><ul class="tiny" style="margin:8px 0 0;padding-left:18px">${s.topics.map((t) => `<li>${h(t)}</li>`).join('')}</ul></details>
-            <a class="btn btn-primary btn-sm" href="/pmsp/questoes?d=${s.id}">Praticar ${h(s.name)} ${icon('arrow', 16)}</a></section>`;
+            <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-ghost btn-sm" href="/pmsp/resumos/d/${s.id}">${icon('book', 16)} Ler resumos</a><a class="btn btn-primary btn-sm" href="/pmsp/questoes?d=${s.id}">Praticar ${h(s.name)} ${icon('arrow', 16)}</a></div></section>`;
         }).join('')}
         <section class="card"><h2>Redação</h2><p class="muted tiny">Texto dissertativo-argumentativo a partir de textos de apoio, até 30 linhas. Critérios: tema, estrutura, língua e coesão. Nota zero em fuga ao tema, menos de 8 linhas autorais ou cópia dos textos de apoio.</p></section>${disclaimer}`,
     });

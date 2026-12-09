@@ -67,13 +67,14 @@ module.exports = function (route) {
   route('GET', '/pmsp/mais', async (ctx) => {
     if (!(await guardPmsp(ctx))) return;
     const items = [
+      ['/pmsp/resumos', 'book', 'Resumos', '34 resumos de todas as disciplinas'],
       ['/pmsp/plano', 'plan', 'Meu plano', 'Fases e horas por matéria até a prova'],
       ['/pmsp/desempenho', 'chart', 'Meu desempenho', 'Acerto por disciplina e simulados'],
       ['/pmsp/caderno', 'errors', 'Caderno de erros', 'Tudo o que você errou, para refazer'],
       ['/pmsp/tutor', 'chat', 'Tutor IA', 'Tire dúvidas e ajuste seu estudo'],
       ['/pmsp/redacao', 'pen', 'Redação', 'Correção com nota estimada de 0 a 40'],
       ['/pmsp/taf', 'run', 'TAF', 'Treinos e índices mínimos do edital'],
-      ['/pmsp/disciplinas', 'book', 'Disciplinas', 'Conteúdo programático do edital'],
+      ['/pmsp/disciplinas', 'doc', 'Conteúdo do edital', 'Assuntos cobrados em cada disciplina'],
       ['/pmsp/edital', 'doc', 'Edital', 'Edital oficial, datas e retificações'],
     ];
     if (ctx.user.isAdmin) items.push(['/admin/concursos', 'chart', 'Administração', 'Concursos e questões']);
