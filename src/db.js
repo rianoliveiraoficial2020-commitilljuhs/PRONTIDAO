@@ -351,6 +351,26 @@ const TABLES = [
     indexes: [],
   },
   {
+    name: 'pmsp_tutor',
+    cols: ['id VARCHAR(36) PRIMARY KEY', 'user_id VARCHAR(36) NOT NULL', 'role VARCHAR(10) NOT NULL', 'content TEXT NOT NULL', 'created_at BIGINT NOT NULL'],
+    indexes: [['idx_ptu_user', 'user_id']],
+  },
+  {
+    name: 'pmsp_essays',
+    cols: [
+      'id VARCHAR(36) PRIMARY KEY',
+      'user_id VARCHAR(36) NOT NULL',
+      'theme VARCHAR(200) NOT NULL',
+      'text TEXT NOT NULL',
+      'photo MEDIUMTEXT',
+      "status VARCHAR(20) NOT NULL DEFAULT 'aguardando'",
+      'result TEXT',
+      'created_at BIGINT NOT NULL',
+      'corrected_at BIGINT',
+    ],
+    indexes: [['idx_pes_user', 'user_id']],
+  },
+  {
     name: 'pmsp_taf',
     cols: [
       'id VARCHAR(36) PRIMARY KEY',
