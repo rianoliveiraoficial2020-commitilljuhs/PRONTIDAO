@@ -41,11 +41,8 @@ function videoBlock(url) {
   const yt = String(url || '').match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/);
   if (yt) return `<div class="lp-video"><iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0&playsinline=1" title="Vídeo de apresentação" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="border:0;width:100%;height:100%"></iframe></div>`;
   if (/^https:\/\/.+\.mp4(\?.*)?$/i.test(url || '')) return `<div class="lp-video"><video src="${h(url)}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video></div>`;
-  return `<div class="lp-video" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;background:linear-gradient(160deg,#13213D,#0B1424);cursor:default" aria-label="Espaço do vídeo de apresentação">
-      <span style="width:76px;height:76px;border-radius:50%;background:#F2C94C;color:#0B1424;display:flex;align-items:center;justify-content:center;opacity:.9">${ic('play', 32)}</span>
-      <strong style="color:#fff;font-size:17px">Vídeo de apresentação</strong>
-      <span style="color:#9AA6BD;font-size:13px">em breve</span>
-    </div>`;
+  // Sem vídeo cadastrado: VSL animado da PM-SP (mesmo formato do VSL da Polícia Penal), narração em /media/vsl-pmsp.mp3.
+  return `<div class="lp-video"><div id="vsl" data-src="/media/vsl-pmsp.mp3" data-rate="1.07"></div></div><script src="/static/vsl-pmsp.js?v=1" defer></script>`;
 }
 
 function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl }) {
@@ -124,6 +121,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
       </div>
       <div class="lp-vsl-video">
         ${videoBlock(videoUrl)}
+        ${videoUrl ? '' : '<p class="lp-tiny lp-video-note">2 min 51 s · imagens reais do app</p>'}
       </div>
       <div class="lp-vsl-cta">
         ${cta('Quero me preparar para a PM-SP', 'lp-btn-xl')}
