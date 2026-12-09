@@ -209,4 +209,96 @@ async function correctEssay(theme, text, photo) {
   };
 }
 
-module.exports = { enabled, explainError, draftQuestion, usageToday, tutorReply, correctEssay, LETTERS };
+// ---------- PM-SP (Soldado PM de 2ª Classe, VUNESP): mesmas funções, com o contexto deste concurso ----------
+const PMSP_CONTEXT =
+  'Concurso: Soldado PM de 2ª Classe da Polícia Militar do Estado de São Paulo, banca VUNESP, edital DP-4/321/26. ' +
+  'Prova objetiva com 60 questões de 5 alternativas: Língua Portuguesa (20), Matemática (15), Conhecimentos Gerais (15), ' +
+  'Noções Básicas de Informática (5) e Noções de Administração Pública (5: Constituição Federal, Constituição do Estado de SP e Lei de Acesso à Informação). ' +
+  'Mínimo de 30 pontos na objetiva. Redação dissertativo-argumentativa de até 30 linhas, nota de 0 a 40, mínimo 20. Depois vêm exames de saúde, TAF e outras etapas.';
+
+async function explainErrorPmsp(userId, q, chosen) {
+  const cached = await db.get('SELECT text FROM ai_explanations WHERE question_id = ? AND chosen = ?', [q.id, chosen]);
+  if (cached) return { text: cached.text, cached: true };
+  if (!enabled()) return { error: 'A explicação personalizada da IA ainda não foi ativada.' };
+  if ((await usageToday(userId)) >= config.ai.dailyLimit) {
+    return { error: `Você usou as ${config.ai.dailyLimit} explicações da IA de hoje. Amanhã tem mais.` };
+  }
+  const opts = JSON.parse(q.options);
+  const system =
+    'Você é um professor de concursos da PM-SP (banca VUNESP). Explique em português simples, em no máximo 120 palavras, ' +
+    'por que a alternativa marcada pelo aluno está errada e por que o gabarito está certo. Em matemática, mostre a conta passo a passo. ' +
+    'Cite artigo de lei só se tiver certeza. Termine com uma dica curta de prova. Sem markdown. ' + PMSP_CONTEXT;
+  const prompt =
+    `Questão (${q.topic}):\n${q.statement}\n\n` +
+    opts.map((o, i) => `${LETTERS[i]}) ${o}`).join('\n') +
+    `\n\nGabarito do banco: ${LETTERS[q.correct]}.\nComentário do professor: ${q.explanation}\nO aluno marcou: ${LETTERS[chosen]}.`;
+  try {
+    const text = await callModel(system, prompt, 400);
+    await bumpUsage(userId);
+    if (text) await db.insertIgnore('ai_explanations', { question_id: q.id, chosen, text, created_at: Date.now() });
+    return { text, cached: false };
+  } catch (e) {
+    console.error('IA falhou:', e.message);
+    return { error: 'A IA não respondeu agora. Tente de novo em instantes.' };
+  }
+}
+
+async function tutorReplyPmsp(userId, contextText, history) {
+  if (!enabled()) return { error: 'O tutor com IA ainda não foi ativado pela administração.' };
+  if ((await usageToday(userId)) >= config.ai.dailyLimit) {
+    return { error: `Você usou as ${config.ai.dailyLimit} interações com a IA de hoje. Amanhã tem mais.` };
+  }
+  const system =
+    'Você é o tutor da Operação Aprovação PM-SP, plataforma de preparação para o concurso de Soldado da Polícia Militar de São Paulo. ' +
+    'Fale em português do Brasil, de forma direta, acolhedora e curta (no máximo 150 palavras). ' +
+    'Explique as matérias do edital, resolva contas passo a passo, dê dicas de redação e de TAF, e ajude o aluno a organizar o estudo usando os dados abaixo. ' +
+    'Não invente datas, notas de corte nem regras do edital que não estejam aqui; se não souber, diga que não tem certeza e indique conferir o edital. ' +
+    'Se o aluno demonstrar sofrimento emocional sério, acolha e sugira procurar alguém de confiança ou o CVV (188). Sem markdown. ' +
+    PMSP_CONTEXT + '\n\nDados do aluno:\n' + contextText;
+  const messages = history.map((m) => ({ role: m.role === 'user' ? 'user' : 'assistant', content: m.content }));
+  try {
+    const text = await chat(system, messages, { maxTokens: 500 });
+    await bumpUsage(userId);
+    return { text };
+  } catch (e) {
+    console.error('Tutor PM-SP falhou:', e.message);
+    return { error: 'O tutor não respondeu agora. Tente de novo em instantes.' };
+  }
+}
+
+// Redação PM-SP: quatro critérios de 0 a 10 (total de 0 a 40), como estimativa.
+async function correctEssayPmsp(theme, text, photo) {
+  if (!enabled()) throw new Error('IA desativada');
+  const fromPhoto = Boolean(photo);
+  const system =
+    'Você corrige redações dissertativo-argumentativas do concurso de Soldado da PM-SP (banca VUNESP, até 30 linhas, nota de 0 a 40). ' +
+    'Avalie com rigor e justiça, em português do Brasil. Fuga total ao tema, menos de 8 linhas autorais ou cópia dos textos de apoio levam nota zero. ' +
+    (fromPhoto
+      ? 'A redação vem em FOTO de texto escrito à mão. Primeiro transcreva o texto exatamente como está escrito, sem corrigir nada, mantendo os erros e os parágrafos. ' +
+        'Palavra que não der para ler vira [ilegível]. Se a foto não mostrar uma redação ou estiver ilegível na maior parte, responda {"ilegivel": true}. '
+      : '') +
+    'Responda SOMENTE com JSON válido no formato: ' +
+    (fromPhoto ? '{"transcricao": string, ' : '{') +
+    '"tema": número de 0 a 10, "estrutura": número de 0 a 10, "coesao": número de 0 a 10, "lingua": número de 0 a 10, "resumo": string curta, ' +
+    '"erros": [{"trecho": string copiada do texto' + (fromPhoto ? ' transcrito' : '') + ', "correcao": string, "tipo": "Gramática"|"Ortografia"|"Concordância"|"Regência"|"Pontuação"|"Coesão", "explicacao": string}], ' +
+    '"melhorias": [3 strings com ajustes concretos para a próxima redação]}. ' +
+    'tema = adequação ao tema e à proposta; estrutura = tipo dissertativo-argumentativo e organização em parágrafos; coesao = coesão e coerência; lingua = norma-padrão. ' +
+    'Liste até 8 erros reais; não invente erros' + (fromPhoto ? ' e não marque como erro o que for só dúvida de leitura da letra' : '') + '.';
+  const prompt = fromPhoto ? `Tema: ${theme}\n\nA foto da redação do aluno está anexada.` : `Tema: ${theme}\n\nTexto do aluno:\n${text}`;
+  const out = await callModel(system, prompt, fromPhoto ? 6000 : 4000, 90000, true, fromPhoto ? [photo] : []);
+  const data = JSON.parse(out.slice(out.indexOf('{'), out.lastIndexOf('}') + 1));
+  if (fromPhoto && (data.ilegivel || !String(data.transcricao || '').trim())) return { ilegivel: true };
+  const clamp = (v) => Math.max(0, Math.min(10, Number(v) || 0));
+  return {
+    ...(fromPhoto ? { transcricao: String(data.transcricao).trim().slice(0, 6000), fromPhoto: true } : {}),
+    tema: clamp(data.tema),
+    estrutura: clamp(data.estrutura),
+    coesao: clamp(data.coesao),
+    lingua: clamp(data.lingua),
+    resumo: String(data.resumo || ''),
+    erros: Array.isArray(data.erros) ? data.erros.slice(0, 8).map((e) => ({ trecho: String(e.trecho || ''), correcao: String(e.correcao || ''), tipo: String(e.tipo || ''), explicacao: String(e.explicacao || '') })) : [],
+    melhorias: Array.isArray(data.melhorias) ? data.melhorias.slice(0, 3).map(String) : [],
+  };
+}
+
+module.exports = { enabled, explainError, draftQuestion, usageToday, tutorReply, correctEssay, explainErrorPmsp, tutorReplyPmsp, correctEssayPmsp, LETTERS };
