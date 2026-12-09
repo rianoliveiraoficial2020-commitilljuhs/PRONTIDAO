@@ -63,7 +63,7 @@ function head(title, csrf) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/static/app.css?v=37">
-<script src="/static/app.js?v=8" defer></script>
+<script src="/static/app.js?v=9" defer></script>
 </head>`;
 }
 
@@ -142,13 +142,18 @@ const PMSP_NAV = [
   ['disciplinas', '/pmsp/disciplinas', 'book', 'Matérias'],
   ['questoes', '/pmsp/questoes', 'questions', 'Questões'],
   ['simulado', '/pmsp/simulado', 'timer', 'Simulado'],
-  ['taf', '/pmsp/taf', 'run', 'TAF'],
+  ['mais', '/pmsp/mais', 'more', 'Mais'],
 ];
 const PMSP_SIDE = [
   ['inicio', '/pmsp', 'home', 'Início'],
   ['disciplinas', '/pmsp/disciplinas', 'book', 'Disciplinas'],
   ['questoes', '/pmsp/questoes', 'questions', 'Questões'],
   ['simulado', '/pmsp/simulado', 'timer', 'Simulado'],
+  ['plano', '/pmsp/plano', 'plan', 'Meu plano'],
+  ['caderno', '/pmsp/caderno', 'errors', 'Caderno de erros'],
+  ['desempenho', '/pmsp/desempenho', 'chart', 'Desempenho'],
+  ['tutor', '/pmsp/tutor', 'chat', 'Tutor IA'],
+  ['redacao', '/pmsp/redacao', 'pen', 'Redação'],
   ['taf', '/pmsp/taf', 'run', 'TAF'],
   ['edital', '/pmsp/edital', 'doc', 'Edital'],
 ];

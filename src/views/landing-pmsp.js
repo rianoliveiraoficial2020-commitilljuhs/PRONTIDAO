@@ -107,7 +107,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
   <div class="lp-wrap">
     <nav class="lp-nav">
       <a href="/pm-sp" class="lp-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="220" height="83"></a>
-      <div class="lp-nav-r"><a href="#planos" class="lp-nav-cta">Ver oferta</a><a href="/entrar" class="lp-login">Entrar</a></div>
+      <div class="lp-nav-r"><a href="#planos" class="lp-nav-cta">Ver oferta</a><a href="/entrar?c=pmsp" class="lp-login">Entrar</a></div>
     </nav>
     <div class="lp-vsl">
       <div class="lp-vsl-text">
@@ -125,7 +125,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
       </div>
       <div class="lp-vsl-cta">
         ${cta('Quero me preparar para a PM-SP', 'lp-btn-xl')}
-        <p class="lp-micro">${ic('shield', 16)}<span><s class="lp-anchor">R$ ${stackTotal}</s> <b class="lp-anchor-now">R$ ${money(p)}</b> · pagamento único · acesso vitalício · garantia de 30 dias</span></p>
+        <p class="lp-micro">${ic('shield', 16)}<span><s class="lp-anchor">R$ ${stackTotal}</s> <b class="lp-anchor-now">12x de R$ 3,80</b> ou R$ ${money(p)} à vista · acesso vitalício · garantia de 30 dias</span></p>
       </div>
     </div>
   </div>
@@ -166,7 +166,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
     <h2 class="lp-center">Nada genérico. <em>Tudo pensado para esta prova.</em></h2>
     <div class="lp-fit">
       <div><b>5</b><span>disciplinas do edital, com o peso de cada uma</span></div>
-      <div><b>60</b><span>questões no simulado, no formato da prova, e <b>+100 questões novas toda semana</b>, elaboradas a partir do edital e do padrão da VUNESP</span></div>
+      <div><b>60</b><span>questões no simulado, no formato da prova, e <strong style="color:#fff">+100 questões novas toda semana</strong>, elaboradas a partir do edital e do padrão da VUNESP</span></div>
       <div><b>40</b><span>pontos de redação: o app mostra os critérios da banca</span></div>
       <div><b>TAF</b><span>barra, abdominal, 50 m e 2.400 m com os índices mínimos</span></div>
     </div>
@@ -198,8 +198,8 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
         </ul>
         <div class="lp-vs-total"><span>Valor total</span><s>R$ ${stackTotal}</s></div>
         <p class="lp-inst">hoje, tudo isso por apenas</p>
-        <p class="lp-price"><small>R$</small>${money(p)}</p>
-        <p class="lp-once"><b>pagamento único</b> · Pix à vista ou em até 12x no cartão</p>
+        <p class="lp-price"><small>12x de R$</small>3,80</p>
+        <p class="lp-once">ou <b>R$ ${money(p)} à vista</b> · pagamento único · Pix ou cartão</p>
         <p class="lp-perday">Menos de <b>${salaryPct}% do primeiro salário</b> de R$ ${money(SALARY)}${perDay && perDay < 5 ? `<br>ou <b>R$ ${money(perDay)} por dia</b> até a prova` : ''}</p>
         ${buy(`Quero garantir meu acesso por R$ ${money(p)}`)}
         <p class="lp-guar-mini">${ic('shield', 16)} <b>Risco zero:</b> 30 dias de garantia. Não gostou, devolvemos 100%.</p>
@@ -241,7 +241,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
 ${wa ? `<a class="lp-wa" href="${wa}" target="_blank" rel="noopener" data-wa aria-label="Tirar dúvida com o Rian no WhatsApp"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg></a>` : ''}
 <footer class="lp-footer"><div class="lp-wrap">
   <span>OPERAÇÃO APROVAÇÃO · Preparação para o concurso de Soldado PM de 2ª Classe da PM-SP. Não temos vínculo com a Polícia Militar do Estado de São Paulo, com a VUNESP nem com o governo do estado. A aprovação depende do desempenho de cada candidato.</span>
-  <nav><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a> · <a href="/entrar">Entrar</a></nav>
+  <nav><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a> · <a href="/entrar?c=pmsp">Entrar</a></nav>
 </div></footer>
 <script>
 (function(){
