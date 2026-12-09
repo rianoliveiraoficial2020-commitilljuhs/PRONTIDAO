@@ -12,6 +12,9 @@ const https = require('node:https');
 const MEDIA_DIR = process.env.MEDIA_DIR || path.join(os.homedir(), 'oa-media');
 
 const SOURCES = {
+  // Narração do VSL da PM-SP (ElevenLabs, voz "Mateus - Announcement, News & Explanation", 182,5 s).
+  'vsl-pmsp.mp3':
+    'https://elevenlabsusercontent.com/database/workspace/e7098eadc8484c75965e5e2bdee015b9/content_generation/vxR2gmt2Vb4iXe1uNhjV/UdpnM6NySz6d9hH569Hn/content.mp3?Expires=1796788800&KeyName=assets-cdn-key-1&Signature=jOczGASGF9YV7ACqpJ9-1xWd7UY=',
   // Narração do vídeo do app (ElevenLabs, voz "Mateus", 41,9 s). Link temporário: só é usado
   // enquanto o arquivo ainda não existe no servidor.
   'narracao-tour.mp3':
