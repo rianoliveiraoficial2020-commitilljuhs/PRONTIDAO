@@ -11,6 +11,7 @@ const { html, json, redirect } = require('../http');
 const { pmspPage, h, icon, flash, csrfField, brDate, topbar } = require('../views/layout');
 const { guardPmsp } = require('./common');
 const contests = require('../contests');
+const trial = require('../services/trial');
 const { dayKey, startOfDay } = require('../services/stats');
 
 const { PMSP_SUBJECTS } = contests;
@@ -25,6 +26,9 @@ const THEMES = [
   'Os impactos das redes sociais na disseminação de notícias falsas',
   'Juventude, educação e prevenção da criminalidade',
 ];
+const EXAMPLE = require('../content/pmsp-essay-example');
+const TURBO = 'pmsp_redacao_turbo';
+const hasTurbo = async (uid) => Boolean(await db.get("SELECT id FROM entitlements WHERE user_id = ? AND plan = ? AND status = 'active' AND (ends_at IS NULL OR ends_at > ?) LIMIT 1", [uid, TURBO, Date.now()]));
 const subjName = (id) => (PMSP_SUBJECTS.find((s) => s.id === id) || { name: id }).name;
 const pct = (ok, n) => (n ? Math.round((ok / n) * 100) : 0);
 const bar = (p, c) => `<div class="pbar"><i data-pct="${p}" style="--c:${c}"></i></div>`;
@@ -89,11 +93,16 @@ module.exports = function (route) {
 
   // ---------- Explicação do erro com IA ----------
   route('POST', '/api/pmsp/explicar', async (ctx) => {
-    if (!ctx.user || !(ctx.user.isAdmin || (await auth.activeEntitlement(ctx.user.id, 'pmsp')))) return json(ctx.res, { error: 'Acesso necessário' }, 401);
+    const ent = ctx.user ? await auth.activeEntitlement(ctx.user.id, 'pmsp') : null;
+    if (!ctx.user || !(ctx.user.isAdmin || ent)) return json(ctx.res, { error: 'Acesso necessário' }, 401);
     const q = await db.get("SELECT * FROM pmsp_questions WHERE id = ? AND status = 'published'", [ctx.body.id]);
     const chosen = Number(ctx.body.chosen);
     if (!q || !(chosen >= 0 && chosen <= 4) || chosen === q.correct) return json(ctx.res, { error: 'Pedido inválido' }, 400);
-    json(ctx.res, await ai.explainErrorPmsp(ctx.user.id, q, chosen));
+    const isTrial = ent && ent.plan === trial.PLAN && !ctx.user.isAdmin;
+    if (isTrial && !(await trial.useCredit(ctx.user.id, 'explain'))) return json(ctx.res, { error: `Você usou as ${trial.trialLimits.explain} explicações do teste.`, locked: true });
+    const r = await ai.explainErrorPmsp(ctx.user.id, q, chosen);
+    if (isTrial && !r.text) await trial.refundCredit(ctx.user.id, 'explain');
+    json(ctx.res, r);
   });
 
   // ---------- Tutor IA ----------
@@ -117,7 +126,7 @@ module.exports = function (route) {
           <div class="chips">${chips.map((c) => `<button class="chip-btn" type="submit" name="msg" value="${h(c)}" ${ai.enabled() ? '' : 'disabled'}>${h(c)}</button>`).join('')}</div>
           <div class="chat-input"><label class="sr" for="msg">Mensagem</label><input id="msg" name="texto" maxlength="600" placeholder="Pergunte sobre a matéria ou seu plano" ${ai.enabled() ? '' : 'disabled'} autocomplete="off">
           <button class="btn btn-primary" type="submit" ${ai.enabled() ? '' : 'disabled'} aria-label="Enviar">${icon('arrow', 20)}</button></div>
-          <p class="tiny muted center">Respostas geradas por IA a partir dos seus dados. Hoje: ${used} de ${config.ai.dailyLimit} interações.</p>
+          <p class="tiny muted center">Respostas geradas por IA a partir dos seus dados. ${ctx.trial ? `Teste grátis: ${ctx.trial.tutor_used} de ${trial.trialLimits.tutor} perguntas usadas.` : `Hoje: ${used} de ${config.ai.dailyLimit} interações.`}</p>
         </form>`,
     });
   });
@@ -141,8 +150,12 @@ module.exports = function (route) {
       `Últimos simulados: ${mocks.map((m) => `${m.score}/${m.total}`).join(', ') || 'nenhum'}`,
     ].join('\n');
     const hist = (await db.all('SELECT role, content FROM pmsp_tutor WHERE user_id = ? ORDER BY created_at DESC LIMIT 10', [ctx.user.id])).reverse();
+    if (ctx.trial && !(await trial.useCredit(ctx.user.id, 'tutor'))) return redirect(ctx.res, '/pmsp/tutor?oferta=tutor');
     const r = await ai.tutorReplyPmsp(ctx.user.id, context, hist.concat({ role: 'user', content: msg }));
-    if (r.error) return redirect(ctx.res, '/pmsp/tutor?erro=' + encodeURIComponent(r.error));
+    if (r.error) {
+      if (ctx.trial) await trial.refundCredit(ctx.user.id, 'tutor');
+      return redirect(ctx.res, '/pmsp/tutor?erro=' + encodeURIComponent(r.error));
+    }
     const now = Date.now();
     await db.insert('pmsp_tutor', { id: crypto.randomUUID(), user_id: ctx.user.id, role: 'user', content: msg, created_at: now });
     await db.insert('pmsp_tutor', { id: crypto.randomUUID(), user_id: ctx.user.id, role: 'assistant', content: r.text, created_at: now + 1 });
@@ -193,7 +206,9 @@ module.exports = function (route) {
           <div><strong>${Number(week.n) || 0}</strong><span>nos últimos 7 dias</span></div>
         </div></section>
         <section class="card"><h2>Projeção na prova objetiva</h2>${
-          est === null
+          ctx.trial
+            ? `<button type="button" class="kind-card locked" data-lock><span><strong>Sua nota projetada</strong><span class="tiny muted">Disponível no acesso completo</span></span>${icon('lock', 18)}</button>`
+            : est === null
             ? '<p class="muted tiny">Resolva pelo menos 5 questões de cada disciplina para ver sua projeção.</p>'
             : `<p><strong style="font-size:28px">${est} de 60</strong> <span class="tag ${est >= 30 ? 'green' : 'red'}">${est >= 30 ? 'acima do mínimo de 30' : 'abaixo do mínimo de 30'}</span></p><p class="tiny muted">Estimativa pelo seu acerto em cada disciplina e o número de questões dela na prova. Não é previsão de nota.</p>`
         }</section>
@@ -234,7 +249,7 @@ module.exports = function (route) {
       body: `${ctx.query.ok ? flash('Rotina atualizada. O plano foi refeito.', 'success') : ''}
         <section class="card"><span class="eyebrow dark">FASE ATUAL · ${days} DIAS ATÉ ${brDate(c.prova)}</span><h2>${plan.phase.name}</h2><p class="muted">${plan.phase.desc}</p>
           <div style="display:flex;gap:6px;margin-top:10px">${phases.map(([id, n, d]) => `<div style="flex:1;padding:8px;border-radius:10px;background:${id === plan.phase.id ? '#13213D' : '#EEF1F6'};color:${id === plan.phase.id ? '#fff' : '#5A6478'}"><strong style="font-size:13px">${n}</strong><div style="font-size:11px">${d}</div></div>`).join('')}</div></section>
-        <section class="card"><div class="card-head"><h2>Sua semana</h2><span class="tiny muted">${plan.hours}h por dia · ${plan.week} dias</span></div>
+        <section class="card"><div class="card-head"><h2>${ctx.trial ? 'Semana 1' : 'Sua semana'}</h2><span class="tiny muted">${plan.hours}h por dia · ${plan.week} dias</span></div>
           <p class="tiny muted">O tempo de cada matéria segue o peso dela na prova e aumenta onde você mais erra.</p>
           ${plan.dist.map((d) => `<div style="margin:10px 0"><span style="display:flex;justify-content:space-between"><strong style="font-size:14px">${h(d.s.name)}</strong><span class="tiny">${fmt(d.min)} por semana</span></span>${bar(Math.min(100, Math.round((d.min / plan.dist.reduce((a, x) => Math.max(a, x.min), 0)) * 100)), COLORS[d.s.id])}</div>`).join('')}
           <ul class="tiny" style="padding-left:18px;margin:12px 0 0">
@@ -242,6 +257,11 @@ module.exports = function (route) {
             <li>${plan.essayPerWeek} redação${plan.essayPerWeek > 1 ? 'ões' : ''} por semana, escrita à mão</li>
             <li>TAF: 3 treinos por semana, alternando corrida, barra e abdominal</li>
           </ul></section>
+        ${
+          ctx.trial
+            ? `<div class="kind-list">${Array.from({ length: Math.max(0, Math.min(12, Math.ceil(days / 7)) - trial.trialLimits.planWeeks) }, (_, i) => `<button type="button" class="kind-card locked" data-lock><span><strong>Semana ${i + 1 + trial.trialLimits.planWeeks}</strong><span class="tiny muted">Disponível no acesso completo</span></span>${icon('lock', 18)}</button>`).join('')}</div>`
+            : ''
+        }
         <section class="card"><h2>Ajustar minha rotina</h2>
           <form method="post" action="/pmsp/plano" class="form">${csrfField(ctx.csrf)}
             <label class="field"><span>Horas de estudo por dia</span><select name="hours">${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${n === plan.hours ? ' selected' : ''}>${n}h</option>`).join('')}</select></label>
@@ -292,7 +312,19 @@ module.exports = function (route) {
     if (!(await guardPmsp(ctx))) return;
     const list = await db.all('SELECT id, theme, status, result, created_at FROM pmsp_essays WHERE user_id = ? ORDER BY created_at DESC LIMIT 20', [ctx.user.id]);
     const weekTheme = THEMES[Math.floor(Date.now() / (7 * DAY)) % THEMES.length];
-    const used = list.filter((e) => Number(e.created_at) > Date.now() - 7 * DAY && e.status !== 'ilegivel').length;
+    const turbo = await hasTurbo(ctx.user.id);
+    const used = turbo ? 0 : list.filter((e) => Number(e.created_at) > Date.now() - 7 * DAY && e.status !== 'ilegivel').length;
+    if (ctx.trial) {
+      return render(ctx, {
+        title: 'Redação',
+        active: 'redacao',
+        header: topbar('Redação', { back: '/pmsp/mais' }),
+        body: `<section class="card rise"><span class="eyebrow dark">TEMA DA SEMANA</span><h2>${h(weekTheme)}</h2>
+            <p class="muted tiny">Na prova da PM-SP, a redação vale 40 pontos (mínimo de 20), com até 30 linhas.</p>
+            <button type="button" class="btn btn-gold block" data-lock>${icon('lock', 18)} Enviar minha redação para correção</button></section>
+          ${EXAMPLE.html(h)}`,
+      });
+    }
     const hist = list
       .map((e) => {
         const nota = e.result ? total(JSON.parse(e.result)).toFixed(1).replace('.', ',').replace(',0', '') : '';
@@ -325,7 +357,7 @@ module.exports = function (route) {
               <p class="tiny muted" data-line-count>Cerca de 0 de 30 linhas</p>
             </div>
             <button class="btn btn-primary block" type="submit" ${used >= ESSAY_WEEK_LIMIT ? 'disabled' : ''}>Enviar para correção</button>
-            <p class="tiny muted">${used >= ESSAY_WEEK_LIMIT ? `Você já enviou ${ESSAY_WEEK_LIMIT} redações nos últimos 7 dias. Use esse tempo para reescrever a última com as correções.` : `Até ${ESSAY_WEEK_LIMIT} correções por semana. A nota é uma estimativa da IA, não a nota oficial da banca.`}</p>
+            <p class="tiny muted">${turbo ? 'Redação Turbo ativa: correções ilimitadas. A nota é uma estimativa da IA, não a nota oficial da banca.' : used >= ESSAY_WEEK_LIMIT ? `Você já enviou ${ESSAY_WEEK_LIMIT} redações nos últimos 7 dias. Use esse tempo para reescrever a última com as correções.` : `Até ${ESSAY_WEEK_LIMIT} correções por semana. A nota é uma estimativa da IA, não a nota oficial da banca.`}</p>
           </form></section>
         <section class="card"><h2>Minhas redações</h2>${hist ? `<ul class="hist">${hist}</ul>` : '<p class="muted">Suas redações corrigidas aparecem aqui.</p>'}</section>`,
     });
@@ -333,10 +365,11 @@ module.exports = function (route) {
 
   route('POST', '/pmsp/redacao', async (ctx) => {
     if (!(await guardPmsp(ctx))) return;
+    if (ctx.trial) return redirect(ctx.res, '/pmsp/redacao?oferta=redacao');
     const back = (msg) => redirect(ctx.res, '/pmsp/redacao?erro=' + encodeURIComponent(msg));
     const theme = THEMES.includes(ctx.body.theme) ? ctx.body.theme : THEMES[0];
     const recent = await db.get("SELECT COUNT(*) AS n FROM pmsp_essays WHERE user_id = ? AND created_at > ? AND status <> 'ilegivel'", [ctx.user.id, Date.now() - 7 * DAY]);
-    if (Number(recent.n) >= ESSAY_WEEK_LIMIT) return back(`Limite de ${ESSAY_WEEK_LIMIT} correções por semana atingido.`);
+    if (Number(recent.n) >= ESSAY_WEEK_LIMIT && !(await hasTurbo(ctx.user.id))) return back(`Limite de ${ESSAY_WEEK_LIMIT} correções por semana atingido.`);
     let photo = null;
     let text = String(ctx.body.text || '').trim().slice(0, 4000);
     if (ctx.body.mode === 'foto') {

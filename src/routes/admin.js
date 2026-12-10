@@ -26,7 +26,7 @@ function guard(ctx) {
 }
 
 function page(ctx, title, body) {
-  const nav = `<nav class="admin-nav"><a href="/admin">Painel</a><a href="/admin/questoes">Questões</a><a href="/admin/questoes/nova">Nova</a><a href="/admin/importar">Importar CSV</a><a href="/admin/gerar">Gerar com IA</a><a href="/admin/materiais">Materiais</a><a href="/admin/depoimentos">Depoimentos</a><a href="/admin/greenn">Greenn</a><a href="/admin/concursos">Concursos</a><a href="/admin/pmsp/questoes">Questões PM-SP</a><a href="/admin/usuarios">Alunos</a><a href="/admin/pedidos">Pedidos</a><a href="/app">Ver app</a></nav>`;
+  const nav = `<nav class="admin-nav"><a href="/admin">Painel</a><a href="/admin/questoes">Questões</a><a href="/admin/questoes/nova">Nova</a><a href="/admin/importar">Importar CSV</a><a href="/admin/gerar">Gerar com IA</a><a href="/admin/materiais">Materiais</a><a href="/admin/depoimentos">Depoimentos</a><a href="/admin/greenn">Greenn</a><a href="/admin/concursos">Concursos</a><a href="/admin/pmsp/questoes">Questões PM-SP</a><a href="/admin/testes">Testes 24h</a><a href="/admin/usuarios">Alunos</a><a href="/admin/pedidos">Pedidos</a><a href="/app">Ver app</a></nav>`;
   html(ctx.res, appPage({ title, csrf: ctx.csrf, user: ctx.user, active: '', header: topbar(title), body: nav + body }));
 }
 
@@ -103,7 +103,7 @@ module.exports = function (route) {
     const now = Date.now();
     const cards = [
       ['Alunos cadastrados', await n('SELECT COUNT(*) AS n FROM users')],
-      ['Acessos ativos', await n("SELECT COUNT(DISTINCT user_id) AS n FROM entitlements WHERE status = 'active' AND (ends_at IS NULL OR ends_at > ?)", [now])],
+      ['Acessos ativos', await n("SELECT COUNT(DISTINCT user_id) AS n FROM entitlements WHERE status = 'active' AND (ends_at IS NULL OR ends_at > ?) AND plan <> 'pmsp_trial'", [now])],
       ['Pedidos aprovados', await n("SELECT COUNT(*) AS n FROM orders WHERE status = 'approved'")],
       ['Receita aprovada (R$)', ((await n("SELECT SUM(amount_cents) AS n FROM orders WHERE status = 'approved'")) / 100).toFixed(2).replace('.', ',')],
       ['Questões publicadas', await n("SELECT COUNT(*) AS n FROM questions WHERE status = 'published'")],
@@ -319,12 +319,60 @@ module.exports = function (route) {
     if (!guard(ctx)) return;
     const user = await db.get('SELECT id FROM users WHERE id = ?', [ctx.body.user_id]);
     const plan = plans[ctx.body.plan];
-    if (!user || !plan) return redirect(ctx.res, '/admin/usuarios');
+    if (!user || !plan || plan.trial) return redirect(ctx.res, '/admin/usuarios');
     const now = Date.now();
     const order = { id: crypto.randomUUID(), user_id: user.id, plan: plan.id, amount_cents: 0, status: 'approved', mp_preference_id: null, mp_payment_id: 'manual', created_at: now, updated_at: now };
     await db.insert('orders', order);
     await grantAccess(order, `Liberado manualmente por ${ctx.user.email}`);
     redirect(ctx.res, '/admin/usuarios?ok=1');
+  });
+
+  // ---------- Testes grátis de 24h da PM-SP (remarketing e conversão) ----------
+  route('GET', '/admin/testes', async (ctx) => {
+    if (!guard(ctx)) return;
+    const now = Date.now();
+    const rows = await db.all(
+      `SELECT t.user_id, t.whatsapp, t.started_at, t.ends_at, t.utm, u.name, u.email,
+         (SELECT COUNT(*) FROM pmsp_answers a WHERE a.user_id = t.user_id) AS n,
+         (SELECT SUM(a.correct) FROM pmsp_answers a WHERE a.user_id = t.user_id) AS ok,
+         (SELECT COUNT(*) FROM entitlements e WHERE e.user_id = t.user_id AND e.status = 'active' AND e.plan IN ('pmsp_vitalicio', 'completo')) AS paid
+       FROM pmsp_trials t JOIN users u ON u.id = t.user_id ORDER BY t.started_at DESC LIMIT 1000`
+    );
+    const total = await db.get("SELECT COUNT(*) AS n, SUM(CASE WHEN EXISTS (SELECT 1 FROM entitlements e WHERE e.user_id = t.user_id AND e.status = 'active' AND e.plan IN ('pmsp_vitalicio', 'completo')) THEN 1 ELSE 0 END) AS paid FROM pmsp_trials t");
+    const n = Number(total.n) || 0;
+    const paid = Number(total.paid) || 0;
+    const when = (ms) => new Date(Number(ms)).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const site = `${config.baseUrl}/pmsp/oferta`;
+    const message = (r, status) => {
+      const first = String(r.name).split(' ')[0];
+      if (status === 'ativo') return `Oi, ${first}! Aqui é o Rian, da Operação Aprovação. Vi que você começou o teste da PM-SP. Conseguiu fazer o diagnóstico? Se tiver qualquer dúvida, me chama.`;
+      if (status === 'comprou') return `Oi, ${first}! Aqui é o Rian, da Operação Aprovação. Obrigado pela compra! Precisa de ajuda para começar?`;
+      return `Oi, ${first}! Aqui é o Rian, da Operação Aprovação. Seu teste da PM-SP terminou, mas seu progresso está salvo. Para liberar tudo: ${site}`;
+    };
+    const list = rows
+      .map((r) => {
+        const status = Number(r.paid) ? 'comprou' : Number(r.ends_at) > now ? 'ativo' : 'expirado';
+        const done = Number(r.n) || 0;
+        const campaign = new URLSearchParams(r.utm || '').get('utm_campaign');
+        return `<tr><td>${h(r.name)}</td><td>${h(r.email)}</td><td>${h(r.whatsapp)}${campaign ? `<br><span class="tiny muted">${h(campaign)}</span>` : ''}</td><td>${when(r.started_at)}</td><td>${when(r.ends_at)}</td>
+          <td><span class="tag ${status === 'comprou' ? 'green' : status === 'ativo' ? 'gold' : 'red'}">${status}</span></td><td>${done}</td><td>${done ? Math.round((Number(r.ok) / done) * 100) + '%' : '–'}</td>
+          <td><a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/55${h(r.whatsapp)}?text=${encodeURIComponent(message(r, status))}">WhatsApp</a></td></tr>`;
+      })
+      .join('');
+    page(
+      ctx,
+      'Testes grátis 24h · PM-SP',
+      `<section class="card stats-card"><div class="kpis">
+          <div><strong>${n}</strong><span>testes criados</span></div>
+          <div><strong>${paid}</strong><span>compraram</span></div>
+          <div><strong>${n ? ((paid / n) * 100).toFixed(1).replace('.', ',') : '0'}%</strong><span>conversão teste → compra</span></div>
+        </div></section>
+        <section class="card" style="overflow-x:auto">${
+          rows.length
+            ? `<table class="table"><thead><tr><th>Nome</th><th>E-mail</th><th>WhatsApp</th><th>Início</th><th>Expira</th><th>Status</th><th>Questões</th><th>Acerto</th><th></th></tr></thead><tbody>${list}</tbody></table>`
+            : '<p class="muted">Ninguém começou o teste ainda. O endereço é /pm-sp/teste.</p>'
+        }</section>`
+    );
   });
 
   // ---------- Concursos: edital, retificações, TAF da PM-SP e produtos da Greenn ----------
@@ -335,7 +383,7 @@ module.exports = function (route) {
     const count = async (c) => {
       const { plansFor } = require('../config');
       const list = plansFor(c);
-      return (await db.get(`SELECT COUNT(DISTINCT user_id) AS n FROM entitlements WHERE status = 'active' AND (ends_at IS NULL OR ends_at > ?) AND plan IN (${list.map(() => '?').join(', ')})`, [now, ...list])).n;
+      return (await db.get(`SELECT COUNT(DISTINCT user_id) AS n FROM entitlements WHERE status = 'active' AND (ends_at IS NULL OR ends_at > ?) AND plan <> 'pmsp_trial' AND plan IN (${list.map(() => '?').join(', ')})`, [now, ...list])).n;
     };
     const labels = { edital_nome: 'Nome do edital', edital_url: 'Link do edital oficial (https)', banca_url: 'Página do concurso na banca (https)', insc_inicio: 'Início das inscrições', insc_fim: 'Fim das inscrições', prova: 'Data da prova' };
     let body = ctx.query.ok ? flash('Salvo.', 'success') : '';
@@ -363,6 +411,7 @@ module.exports = function (route) {
       <form method="post" action="/admin/concursos/greenn" class="form">${csrfField(ctx.csrf)}
         <label class="field"><span>PM-SP (vitalício)</span><input name="greenn_ids_pmsp_vitalicio" value="${h(await settings.get('greenn_ids_pmsp_vitalicio'))}"></label>
         <label class="field"><span>Plano Completo (os dois concursos)</span><input name="greenn_ids_completo" value="${h(await settings.get('greenn_ids_completo'))}"></label>
+        <label class="field"><span>Order bump Redação Turbo (PM-SP) · o nome "Redação Turbo" também é reconhecido</span><input name="greenn_ids_pmsp_redacao_turbo" value="${h(await settings.get('greenn_ids_pmsp_redacao_turbo'))}"></label>
         <button class="btn btn-primary">Salvar</button></form></section>`;
     body += `<section class="card"><h2>Página de vendas da PM-SP</h2><p class="tiny muted">Endereço: <a href="/pm-sp" target="_blank">/pm-sp</a>. Sem link de checkout, o botão de compra leva para o WhatsApp.</p>
       <form method="post" action="/admin/concursos/vendas-pmsp" class="form">${csrfField(ctx.csrf)}
@@ -386,7 +435,7 @@ module.exports = function (route) {
 
   route('POST', '/admin/concursos/greenn', async (ctx) => {
     if (!guard(ctx)) return;
-    for (const k of ['greenn_ids_pmsp_vitalicio', 'greenn_ids_completo']) await settings.set(k, String(ctx.body[k] || '').trim().slice(0, 300));
+    for (const k of ['greenn_ids_pmsp_vitalicio', 'greenn_ids_completo', 'greenn_ids_pmsp_redacao_turbo']) await settings.set(k, String(ctx.body[k] || '').trim().slice(0, 300));
     redirect(ctx.res, '/admin/concursos?ok=1');
   });
 

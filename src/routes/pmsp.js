@@ -9,6 +9,8 @@ const { html, redirect } = require('../http');
 const { publicPage, pmspPage, h, icon, flash, csrfField, brDate, topbar } = require('../views/layout');
 const { guard, guardPmsp, page } = require('./common');
 const contests = require('../contests');
+const trial = require('../services/trial');
+const mocksvc = require('../services/mock');
 const { dayKey, startOfDay } = require('../services/stats');
 
 const { PMSP_SUBJECTS, PMSP_TAF } = contests;
@@ -16,6 +18,7 @@ const LETTERS = ['A', 'B', 'C', 'D', 'E'];
 const DAY = 86400000;
 const COLORS = { portugues: '#2846B8', matematica: '#1E8E5A', gerais: '#B25E00', informatica: '#7A3FB8', administracao: '#A93226' };
 const subjName = (id) => (PMSP_SUBJECTS.find((s) => s.id === id) || { name: id }).name;
+const { LEVELS, KINDS } = mocksvc;
 
 function daysUntil(key) {
   const t = Date.parse(`${key}T12:00:00Z`);
@@ -130,12 +133,13 @@ module.exports = function (route) {
     const published = Number((await db.get("SELECT COUNT(*) AS n FROM pmsp_questions WHERE status = 'published'")).n) || 0;
     const tot = await db.get('SELECT COUNT(*) AS n, SUM(correct) AS ok FROM pmsp_answers WHERE user_id = ?', [uid]);
     const today = Number((await db.get('SELECT COUNT(*) AS n FROM pmsp_answers WHERE user_id = ? AND created_at >= ?', [uid, startOfDay()])).n) || 0;
-    const mocks = Number((await db.get('SELECT COUNT(*) AS n FROM pmsp_mocks WHERE user_id = ? AND finished_at IS NOT NULL', [uid])).n) || 0;
+    const mocks = Number((await db.get('SELECT COUNT(*) AS n FROM pmsp_mocks WHERE user_id = ? AND finished_at IS NOT NULL AND COALESCE(kind, \'\') <> \'diagnostico\'', [uid])).n) || 0;
     const tafToday = await db.get('SELECT id FROM pmsp_taf WHERE user_id = ? AND day = ? LIMIT 1', [uid, dayKey()]);
     const per = Object.fromEntries((await db.all('SELECT q.subject_id AS s, COUNT(*) AS n, SUM(a.correct) AS ok FROM pmsp_answers a JOIN pmsp_questions q ON q.id = a.question_id WHERE a.user_id = ? GROUP BY q.subject_id', [uid])).map((r) => [r.s, r]));
     const n = Number(tot.n) || 0;
     const acc = n ? Math.round((Number(tot.ok) / n) * 100) : null;
-    const goal = 20;
+    const goal = ctx.trial ? trial.trialLimits.questions : 20;
+    const diagnosed = await db.get("SELECT id FROM pmsp_mocks WHERE user_id = ? AND kind = 'diagnostico' AND finished_at IS NOT NULL LIMIT 1", [uid]);
     // Disciplina que mais pede atenção: menor acerto com pelo menos 5 respostas, ou a de maior peso ainda sem treino.
     const weak = PMSP_SUBJECTS.map((s) => ({ s, r: per[s.id] })).sort((a, b) => {
       const pa = a.r && a.r.n >= 5 ? a.r.ok / a.r.n : -1 + a.s.n / 100;
@@ -143,7 +147,8 @@ module.exports = function (route) {
       return pa - pb;
     })[0].s;
     const readMats = new Set((await db.all("SELECT material_id FROM material_reads WHERE user_id = ? AND material_id LIKE 'pmsp-%'", [uid])).map((r) => r.material_id));
-    const nextMat = require('./pmsp-resumos').MATS.find((m) => !readMats.has(m.id) && m.subject !== 'estrategia');
+    const allMats = require('./pmsp-resumos').MATS;
+    const nextMat = allMats.find((m) => !readMats.has(m.id) && m.subject !== 'estrategia' && (!ctx.trial || trial.materialOpen(m, allMats)));
     const tasks = [
       { t: `Resolver ${goal} questões`, sub: `${Math.min(today, goal)} de ${goal} hoje`, href: '/pmsp/questoes', done: today >= goal },
       { t: `Reforçar ${weak.name}`, sub: `${weak.n} questões na prova`, href: `/pmsp/questoes?d=${weak.id}`, done: false },
@@ -165,10 +170,11 @@ module.exports = function (route) {
       </header>`,
       body: `${inscOpen ? flash(`Inscrições abertas até ${brDate(c.insc_fim)} no site da VUNESP. Já fez a sua?`, 'info') : ''}
         ${published ? '' : `<section class="card"><h2>Banco de questões em preparação</h2><p class="muted">As questões inéditas da PM-SP estão sendo cadastradas por disciplina. Enquanto isso, veja o conteúdo do edital e comece o TAF.</p></section>`}
+        ${diagnosed ? '' : `<a class="subj-card rise" style="--c:#8A5A00" href="/pmsp/diagnostico"><span class="subj-ic">${icon('star', 22)}</span><span class="subj-body"><strong>Comece pelo diagnóstico</strong><span class="muted tiny">20 questões para saber onde focar primeiro</span></span><span class="subj-count">${icon('arrow', 18)}</span></a>`}
         <div class="quick">
           <a class="quick-tile q-blue rise" href="/pmsp/resumos"><span class="qi">${icon('book', 24)}</span><strong>Resumos</strong><span>34 resumos do edital</span></a>
           <a class="quick-tile q-gold rise" href="/pmsp/questoes"><span class="qi">${icon('target', 24)}</span><strong>Questões</strong><span>${today} hoje</span></a>
-          <a class="quick-tile q-red rise" href="/pmsp/simulado"><span class="qi">${icon('timer', 24)}</span><strong>Simulado</strong><span>60 questões</span></a>
+          <a class="quick-tile q-red rise" href="/pmsp/simulado"><span class="qi">${icon('timer', 24)}</span><strong>Simulado</strong><span>Por nível e completo</span></a>
           <a class="quick-tile q-green rise" href="/pmsp/taf"><span class="qi">${icon('run', 24)}</span><strong>TAF</strong><span>Índices do edital</span></a>
         </div>
         <a class="subj-card rise" style="--c:#13213D" href="/pmsp/tutor"><span class="subj-ic">${icon('chat', 22)}</span><span class="subj-body"><strong>Tutor IA</strong><span class="muted tiny">Tire dúvidas da matéria, da redação e do TAF</span></span><span class="subj-count">${icon('arrow', 18)}</span></a>
@@ -225,6 +231,15 @@ module.exports = function (route) {
   });
 
   // ---------- PM-SP: questões ----------
+  const qsOf = (d, n) => {
+    const s = new URLSearchParams();
+    if (d) s.set('d', d);
+    if (n) s.set('n', String(n));
+    return s.toString() ? `?${s}` : '';
+  };
+  const validSubject = (v) => (PMSP_SUBJECTS.some((s) => s.id === v) ? v : '');
+  const validLevel = (v) => (LEVELS[Number(v)] ? Number(v) : 0);
+
   function questionHtml(ctx, q, opts = {}) {
     const options = JSON.parse(q.options);
     const answered = opts.chosen !== undefined;
@@ -244,15 +259,15 @@ module.exports = function (route) {
         return `<div class="${cls}"><span class="letter">${LETTERS[i]}</span><span>${h(o)} ${tag}</span></div>`;
       })
       .join('');
-    const d = opts.d ? `?d=${encodeURIComponent(opts.d)}` : '';
+    const d = qsOf(opts.d, opts.n);
     return `<article class="q-card">
-      <div class="q-meta"><span class="tag">${h(subjName(q.subject_id))}</span><span class="muted">${h(q.topic)}</span></div>
+      <div class="q-meta"><span class="tag">${h(subjName(q.subject_id))}</span><span class="tag">${h(LEVELS[q.level] || '')}</span><span class="muted">${h(q.topic)}</span></div>
       <p class="tiny muted" style="margin:0 0 6px">Questão inédita · elaborada para treino</p>
-      <p class="q-statement">${h(q.statement)}</p>
+      <p class="q-statement pm-statement">${h(q.statement)}</p>
       ${answered ? `<div class="options">${optHtml}</div>` : `<form method="post" action="/pmsp/questoes/responder${d}" class="options">${csrfField(ctx.csrf)}<input type="hidden" name="qid" value="${h(q.id)}">${optHtml}</form>`}
       ${
         answered
-          ? `<section class="card feedback ${right ? 'ok' : 'bad shake'} reveal"><div class="fb-top"><h2>${right ? 'Isso aí, você acertou!' : 'Não foi dessa vez'}</h2></div><p>${h(q.explanation)}</p>
+          ? `<section class="card feedback ${right ? 'ok' : 'bad shake'} reveal"><div class="fb-top"><h2>${right ? 'Isso aí, você acertou!' : 'Não foi dessa vez'}</h2></div><p class="pm-statement">${h(q.explanation)}</p>
              ${right ? '' : `<div class="ai-box" data-ai-explain="${h(q.id)}" data-chosen="${opts.chosen}" data-endpoint="/api/pmsp/explicar"><button type="button" class="btn btn-dark btn-sm" data-ai-btn>${icon('star', 18)} Explicar meu erro com IA</button><div class="ai-text" hidden></div></div>`}</section>
              <div class="q-actions"><a class="btn btn-primary" href="/pmsp/questoes${d}">Próxima questão ${icon('arrow', 18)}</a></div>`
           : ''
@@ -260,17 +275,27 @@ module.exports = function (route) {
     </article>`;
   }
 
-  function subjectFilter(cur) {
+  function subjectFilter(cur, level) {
     return `<form method="get" class="inline-form filters"><label class="sr" for="d">Disciplina</label>
       <select id="d" name="d" data-autosubmit><option value="">Todas as disciplinas</option>${PMSP_SUBJECTS.map((s) => `<option value="${s.id}"${s.id === cur ? ' selected' : ''}>${h(s.name)}</option>`).join('')}</select>
+      <label class="sr" for="n">Nível</label>
+      <select id="n" name="n" data-autosubmit><option value="">Todos os níveis</option>${Object.entries(LEVELS).map(([v, name]) => `<option value="${v}"${Number(v) === level ? ' selected' : ''}>${name}</option>`).join('')}</select>
       <noscript><button class="btn btn-sm">Filtrar</button></noscript></form>`;
   }
 
+  const lockedQuestions = () => `<section class="card empty"><div class="offer-lock">${icon('lock', 32)}</div><h2>Você usou as ${trial.trialLimits.questions} questões do teste</h2>
+      <p class="muted">As demais questões comentadas fazem parte do acesso completo. Seu progresso continua salvo.</p><button type="button" class="btn btn-gold block" data-lock>Liberar todas as questões</button></section>`;
+
   route('GET', '/pmsp/questoes', async (ctx) => {
     if (!(await guardPmsp(ctx))) return;
-    const d = PMSP_SUBJECTS.some((s) => s.id === ctx.query.d) ? ctx.query.d : '';
-    const where = "q.status = 'published'" + (d ? ' AND q.subject_id = ?' : '');
-    const params = d ? [d] : [];
+    const d = validSubject(ctx.query.d);
+    const n = validLevel(ctx.query.n);
+    const used = ctx.trial ? await trial.questionsUsed(ctx.user.id) : 0;
+    if (ctx.trial && used >= trial.trialLimits.questions) {
+      return render(ctx, { title: 'Questões PM-SP', active: 'questoes', header: topbar('Questões PM-SP'), body: lockedQuestions() });
+    }
+    const where = "q.status = 'published'" + (d ? ' AND q.subject_id = ?' : '') + (n ? ' AND q.level = ?' : '');
+    const params = [...(d ? [d] : []), ...(n ? [n] : [])];
     let q = await db.get(`SELECT q.* FROM pmsp_questions q WHERE ${where} AND q.id NOT IN (SELECT question_id FROM pmsp_answers WHERE user_id = ?) ORDER BY q.created_at LIMIT 1`, [...params, ctx.user.id]);
     let again = false;
     if (!q) {
@@ -282,8 +307,8 @@ module.exports = function (route) {
       title: 'Questões PM-SP',
       active: 'questoes',
       header: topbar('Questões PM-SP'),
-      body: `${subjectFilter(d)}${again ? flash('Você já resolveu todas desta seleção. Agora são as que você errou.', 'info') : ''}
-        ${q ? questionHtml(ctx, q, { d }) : `<section class="card empty"><h2>Sem questões aqui por enquanto</h2><p class="muted">${d ? 'Esta disciplina ainda não tem questões publicadas.' : 'O banco de questões da PM-SP está sendo cadastrado.'} Volte em breve.</p><a class="btn btn-ghost" href="/pmsp/disciplinas">Ver conteúdo do edital</a></section>`}`,
+      body: `${subjectFilter(d, n)}${ctx.trial ? `<p class="tiny muted">Teste grátis: ${used} de ${trial.trialLimits.questions} questões usadas.</p>` : ''}${again ? flash('Você já resolveu todas desta seleção. Agora são as que você errou.', 'info') : ''}
+        ${q ? questionHtml(ctx, q, { d, n }) : `<section class="card empty"><h2>Sem questões aqui por enquanto</h2><p class="muted">Não há questão pendente nesta seleção. Troque a disciplina ou o nível.</p><a class="btn btn-ghost" href="/pmsp/disciplinas">Ver conteúdo do edital</a></section>`}`,
     });
   });
 
@@ -291,60 +316,122 @@ module.exports = function (route) {
     if (!(await guardPmsp(ctx))) return;
     const q = await db.get("SELECT * FROM pmsp_questions WHERE id = ? AND status = 'published'", [ctx.params.id]);
     if (!q) return redirect(ctx.res, '/pmsp/caderno');
-    await render(ctx, { title: 'Refazer questão', active: 'questoes', header: topbar('Refazer questão', { back: '/pmsp/caderno' }), body: questionHtml(ctx, q, {}) });
+    const blocked = ctx.trial && (await trial.questionsUsed(ctx.user.id)) >= trial.trialLimits.questions;
+    await render(ctx, { title: 'Refazer questão', active: 'questoes', header: topbar('Refazer questão', { back: '/pmsp/caderno' }), body: blocked ? lockedQuestions() : questionHtml(ctx, q, {}) });
   });
 
   route('POST', '/pmsp/questoes/responder', async (ctx) => {
     if (!(await guardPmsp(ctx))) return;
     const q = await db.get("SELECT * FROM pmsp_questions WHERE id = ? AND status = 'published'", [ctx.body.qid]);
     const chosen = Number(ctx.body.chosen);
-    const d = PMSP_SUBJECTS.some((s) => s.id === ctx.query.d) ? ctx.query.d : '';
+    const d = validSubject(ctx.query.d);
+    const n = validLevel(ctx.query.n);
     if (!q || !(chosen >= 0 && chosen <= 4)) return redirect(ctx.res, '/pmsp/questoes');
+    if (ctx.trial && (await trial.questionsUsed(ctx.user.id)) >= trial.trialLimits.questions) return redirect(ctx.res, '/pmsp/questoes?oferta=questoes');
     await db.insert('pmsp_answers', { id: crypto.randomUUID(), user_id: ctx.user.id, question_id: q.id, chosen, correct: chosen === q.correct ? 1 : 0, context: 'practice', created_at: Date.now() });
-    await render(ctx, { title: 'Questões PM-SP', active: 'questoes', header: topbar('Questões PM-SP'), body: questionHtml(ctx, q, { chosen, d }) });
+    await render(ctx, { title: 'Questões PM-SP', active: 'questoes', header: topbar('Questões PM-SP'), body: questionHtml(ctx, q, { chosen, d, n }) });
   });
 
-  // ---------- PM-SP: simulado no formato da prova ----------
+  // ---------- PM-SP: diagnóstico e simulados ----------
+  const openMock = (uid) => db.get('SELECT * FROM pmsp_mocks WHERE user_id = ? AND finished_at IS NULL ORDER BY started_at DESC LIMIT 1', [uid]);
+  const mockName = (m) => (m.kind === 'disciplina' ? `Simulado de ${subjName(m.subject_id)}` : (KINDS[m.kind] || KINDS.completo).name);
+
+  async function questionsByIds(ids) {
+    const rows = ids.length ? await db.all(`SELECT * FROM pmsp_questions WHERE id IN (${ids.map(() => '?').join(', ')})`, ids) : [];
+    const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+    return ids.map((id) => byId[id] || null);
+  }
+
+  async function renderOpenMock(ctx, m) {
+    const qs = (await questionsByIds(JSON.parse(m.question_ids)));
+    const left = m.duration_min ? Math.max(0, Math.floor((Number(m.started_at) + m.duration_min * 60000 - Date.now()) / 1000)) : null;
+    return render(ctx, {
+      title: mockName(m),
+      active: m.kind === 'diagnostico' ? 'diagnostico' : 'simulado',
+      header: topbar(mockName(m)),
+      body: `${left === null ? '<p class="muted tiny">Sem limite de tempo. Responda sem consultar, para o resultado mostrar onde você está de verdade.</p>' : `<div class="mock-timer"><span>${qs.length} questões</span><span>Tempo: <b data-mock-left="${left}">${Math.floor(left / 3600)}:${String(Math.floor((left % 3600) / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}</b></span></div>${left ? '' : flash('O tempo acabou. Entregue o simulado.', 'info')}`}
+        <form method="post" action="/pmsp/simulado/${h(m.id)}/finalizar" class="form" data-pm-mock>${csrfField(ctx.csrf)}
+        ${qs
+          .map((q, i) =>
+            q
+              ? `<fieldset class="q-card" style="border:0;margin:0 0 14px"><legend class="q-meta"><span class="tag">${i + 1}. ${h(subjName(q.subject_id))}</span></legend>
+            <p class="q-statement pm-statement">${h(q.statement)}</p>
+            <div class="options">${JSON.parse(q.options).map((o, k) => `<label class="option" style="cursor:pointer"><input type="radio" name="r_${i}" value="${k}" style="margin-right:8px"><span class="letter">${LETTERS[k]}</span><span>${h(o)}</span></label>`).join('')}</div></fieldset>`
+              : ''
+          )
+          .join('')}
+        <button class="btn btn-gold block" type="submit">Entregar</button></form>
+        ${ctx.trial ? '' : `<form method="post" action="/pmsp/simulado/${h(m.id)}/descartar" class="center">${csrfField(ctx.csrf)}<button class="btn btn-ghost btn-sm" type="submit">Descartar e voltar</button></form>`}`,
+    });
+  }
+
+  async function startMock(ctx, kind, subjectId, back) {
+    if (await openMock(ctx.user.id)) return redirect(ctx.res, '/pmsp/simulado');
+    if (ctx.trial) {
+      if (kind !== trial.trialLimits.mockKind && kind !== 'diagnostico') return redirect(ctx.res, '/pmsp/simulado?oferta=simulado');
+      const done = Number((await db.get('SELECT COUNT(*) AS n FROM pmsp_mocks WHERE user_id = ? AND kind = ?', [ctx.user.id, kind])).n);
+      if (done >= trial.trialLimits.mocks) return redirect(ctx.res, `${back}?oferta=simulado`);
+    }
+    const ids = await mocksvc.pick(ctx.user.id, kind, subjectId);
+    if (ids.length < 5) return redirect(ctx.res, '/pmsp/simulado?erro=' + encodeURIComponent('Ainda não há questões suficientes para este simulado.'));
+    await db.insert('pmsp_mocks', { id: crypto.randomUUID(), user_id: ctx.user.id, question_ids: JSON.stringify(ids), answers: null, started_at: Date.now(), finished_at: null, score: null, total: ids.length, kind, duration_min: KINDS[kind].minutes, subject_id: subjectId || null });
+    redirect(ctx.res, back);
+  }
+
+  route('GET', '/pmsp/diagnostico', async (ctx) => {
+    if (!(await guardPmsp(ctx))) return;
+    const open = await openMock(ctx.user.id);
+    if (open && open.kind === 'diagnostico') return renderOpenMock(ctx, open);
+    const done = await db.get("SELECT id FROM pmsp_mocks WHERE user_id = ? AND kind = 'diagnostico' AND finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 1", [ctx.user.id]);
+    await render(ctx, {
+      title: 'Diagnóstico',
+      active: 'diagnostico',
+      header: topbar('Diagnóstico', { back: '/pmsp' }),
+      body: `<section class="card rise"><span class="eyebrow dark">COMECE POR AQUI</span><h2>Descubra onde focar primeiro</h2>
+          <p class="muted">20 questões das 5 disciplinas, na proporção da prova. Sem cronômetro. No final você vê seu acerto por matéria e o que revisar.</p>
+          ${
+            done
+              ? `<a class="btn btn-primary block" href="/pmsp/simulado/${h(done.id)}/resultado">Ver meu resultado</a>`
+              : open
+                ? '<a class="btn btn-primary block" href="/pmsp/simulado">Termine o simulado aberto primeiro</a>'
+                : `<form method="post" action="/pmsp/simulado/iniciar">${csrfField(ctx.csrf)}<input type="hidden" name="kind" value="diagnostico"><button class="btn btn-gold block" type="submit">Começar diagnóstico</button></form>`
+          }
+          <a class="btn btn-ghost block" style="margin-top:8px" href="/pmsp">Ir para o início</a></section>`,
+    });
+  });
+
   route('GET', '/pmsp/simulado', async (ctx) => {
     if (!(await guardPmsp(ctx))) return;
-    const open = await db.get('SELECT * FROM pmsp_mocks WHERE user_id = ? AND finished_at IS NULL ORDER BY started_at DESC LIMIT 1', [ctx.user.id]);
-    if (open) {
-      const ids = JSON.parse(open.question_ids);
-      const rows = ids.length ? await db.all(`SELECT * FROM pmsp_questions WHERE id IN (${ids.map(() => '?').join(', ')})`, ids) : [];
-      const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
-      const qs = ids.map((id) => byId[id]).filter(Boolean);
-      return render(ctx, {
-        title: 'Simulado PM-SP',
-        active: 'simulado',
-        header: topbar(`Simulado · ${qs.length} questões`),
-        body: `<p class="muted tiny">Na prova real são 5 horas para as 60 questões e a redação. Marque uma alternativa por questão e envie no final.</p>
-          <form method="post" action="/pmsp/simulado/${h(open.id)}/finalizar" class="form">${csrfField(ctx.csrf)}
-          ${qs
-            .map(
-              (q, i) => `<fieldset class="q-card" style="border:0;margin:0 0 14px"><legend class="q-meta"><span class="tag">${i + 1}. ${h(subjName(q.subject_id))}</span></legend>
-              <p class="q-statement">${h(q.statement)}</p>
-              <div class="options">${JSON.parse(q.options).map((o, k) => `<label class="option" style="cursor:pointer"><input type="radio" name="r_${i}" value="${k}" style="margin-right:8px"><span class="letter">${LETTERS[k]}</span><span>${h(o)}</span></label>`).join('')}</div></fieldset>`
-            )
-            .join('')}
-          <button class="btn btn-gold block" type="submit">Entregar simulado</button></form>`,
-      });
-    }
-    const counts = Object.fromEntries((await db.all("SELECT subject_id AS s, COUNT(*) AS n FROM pmsp_questions WHERE status = 'published' GROUP BY subject_id")).map((r) => [r.s, Number(r.n)]));
-    const avail = PMSP_SUBJECTS.reduce((a, s) => a + Math.min(s.n, counts[s.id] || 0), 0);
-    const hist = await db.all('SELECT * FROM pmsp_mocks WHERE user_id = ? AND finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 10', [ctx.user.id]);
+    const open = await openMock(ctx.user.id);
+    if (open) return renderOpenMock(ctx, open);
+    const hist = await db.all('SELECT * FROM pmsp_mocks WHERE user_id = ? AND finished_at IS NOT NULL ORDER BY finished_at DESC LIMIT 15', [ctx.user.id]);
+    const start = (kind, title, sub) => `<form method="post" action="/pmsp/simulado/iniciar">${csrfField(ctx.csrf)}<input type="hidden" name="kind" value="${kind}">
+        <button class="kind-card" type="submit"><span><strong>${title}</strong><span class="tiny muted">${sub}</span></span>${icon('arrow', 18)}</button></form>`;
+    const locked = (title, sub) => `<button type="button" class="kind-card locked" data-lock><span><strong>${title}</strong><span class="tiny muted">${sub}</span></span>${icon('lock', 18)}</button>`;
+    const list = [
+      ['nivel1', 'Nível 1 · Básico', '20 questões fáceis · 50 min'],
+      ['nivel2', 'Nível 2 · Intermediário', '30 questões fáceis e médias · 1h15'],
+      ['nivel3', 'Nível 3 · Avançado', '30 questões médias e difíceis · 1h15'],
+      ['completo', 'Simulado completo VUNESP', '60 questões na proporção do edital · 3h'],
+    ];
+    const cards = ctx.trial
+      ? start(trial.trialLimits.mockKind, 'Nível 1 · Básico (teste grátis)', '10 questões fáceis · 25 min') + list.slice(1).map(([, t, s]) => locked(t, s)).join('')
+      : list.map(([k, t, s]) => start(k, t, s)).join('');
+    const bySubject = ctx.trial
+      ? locked('Simulado por disciplina', '20 questões de uma matéria · 1h')
+      : `<form method="post" action="/pmsp/simulado/iniciar" class="form card">${csrfField(ctx.csrf)}<input type="hidden" name="kind" value="disciplina">
+          <label class="field"><span>Simulado por disciplina · 20 questões · 1h</span><select name="subject">${PMSP_SUBJECTS.map((s) => `<option value="${s.id}">${h(s.name)}</option>`).join('')}</select></label>
+          <button class="btn btn-primary block" type="submit">Começar</button></form>`;
     await render(ctx, {
-      title: 'Simulado PM-SP',
+      title: 'Simulados PM-SP',
       active: 'simulado',
-      header: topbar('Simulado PM-SP'),
+      header: topbar('Simulados PM-SP'),
       body: `${ctx.query.erro ? flash(ctx.query.erro, 'error') : ''}
-        <section class="card"><h2>Simulado no formato da prova</h2>
-          <p class="muted">60 questões na mesma divisão do edital: ${PMSP_SUBJECTS.map((s) => `${s.n} de ${s.name}`).join(', ')}.</p>
-          <p class="tiny muted">Para seguir no concurso é preciso fazer pelo menos 30 de 60 pontos na objetiva.</p>
-          ${avail >= 20 ? `<form method="post" action="/pmsp/simulado/iniciar">${csrfField(ctx.csrf)}<button class="btn btn-gold block" type="submit">Começar simulado${avail < 60 ? ` (${avail} questões disponíveis)` : ''}</button></form>` : `<p class="tiny"><b>O simulado libera quando o banco tiver pelo menos 20 questões.</b> Hoje: ${avail}.</p>`}
-        </section>
-        <section class="card"><h2>Seus simulados</h2>${
+        <div class="kind-list">${cards}${bySubject}</div>
+        <p class="tiny muted">Para seguir no concurso é preciso fazer pelo menos 30 de 60 pontos na objetiva.</p>
+        <section class="card"><h2>Seus resultados</h2>${
           hist.length
-            ? hist.map((m) => `<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #F1F3F8"><span>${brDate(dayKey(Number(m.finished_at)))}</span><strong>${m.score}/${m.total} · ${Math.round((m.score / m.total) * 100)}%</strong></div>`).join('')
+            ? hist.map((m) => `<a href="/pmsp/simulado/${h(m.id)}/resultado" style="display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #F1F3F8;color:inherit;text-decoration:none"><span>${h(mockName(m))}<br><span class="tiny muted">${brDate(dayKey(Number(m.finished_at)))}</span></span><strong>${m.score}/${m.total} · ${Math.round((m.score / m.total) * 100)}%</strong></a>`).join('')
             : '<p class="muted tiny">Nenhum simulado feito ainda.</p>'
         }</section>`,
     });
@@ -352,15 +439,16 @@ module.exports = function (route) {
 
   route('POST', '/pmsp/simulado/iniciar', async (ctx) => {
     if (!(await guardPmsp(ctx))) return;
-    const open = await db.get('SELECT id FROM pmsp_mocks WHERE user_id = ? AND finished_at IS NULL LIMIT 1', [ctx.user.id]);
-    if (open) return redirect(ctx.res, '/pmsp/simulado');
-    let ids = [];
-    for (const s of PMSP_SUBJECTS) {
-      const rows = await db.all("SELECT id FROM pmsp_questions WHERE status = 'published' AND subject_id = ?", [s.id]);
-      ids = ids.concat(rows.map((r) => r.id).sort(() => Math.random() - 0.5).slice(0, s.n));
-    }
-    if (ids.length < 20) return redirect(ctx.res, '/pmsp/simulado?erro=' + encodeURIComponent('Ainda não há questões suficientes para o simulado.'));
-    await db.insert('pmsp_mocks', { id: crypto.randomUUID(), user_id: ctx.user.id, question_ids: JSON.stringify(ids), answers: null, started_at: Date.now(), finished_at: null, score: null, total: ids.length });
+    const kind = KINDS[ctx.body.kind] ? ctx.body.kind : 'completo';
+    const subject = kind === 'disciplina' ? validSubject(ctx.body.subject) : '';
+    if (kind === 'disciplina' && !subject) return redirect(ctx.res, '/pmsp/simulado');
+    return startMock(ctx, kind, subject, kind === 'diagnostico' ? '/pmsp/diagnostico' : '/pmsp/simulado');
+  });
+
+  route('POST', '/pmsp/simulado/:id/descartar', async (ctx) => {
+    if (!(await guardPmsp(ctx))) return;
+    // No teste grátis não dá para descartar e sortear outro.
+    if (!ctx.trial) await db.run('DELETE FROM pmsp_mocks WHERE id = ? AND user_id = ? AND finished_at IS NULL', [ctx.params.id, ctx.user.id]);
     redirect(ctx.res, '/pmsp/simulado');
   });
 
@@ -368,42 +456,73 @@ module.exports = function (route) {
     if (!(await guardPmsp(ctx))) return;
     const m = await db.get('SELECT * FROM pmsp_mocks WHERE id = ? AND user_id = ? AND finished_at IS NULL', [ctx.params.id, ctx.user.id]);
     if (!m) return redirect(ctx.res, '/pmsp/simulado');
-    const ids = JSON.parse(m.question_ids);
-    const rows = await db.all(`SELECT * FROM pmsp_questions WHERE id IN (${ids.map(() => '?').join(', ')})`, ids);
-    const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
-    const answers = [];
-    const per = {};
-    let score = 0;
+    const qs = await questionsByIds(JSON.parse(m.question_ids));
     const now = Date.now();
-    for (let i = 0; i < ids.length; i++) {
-      const q = byId[ids[i]];
-      if (!q) continue;
+    const answers = qs.map((q, i) => {
       const v = ctx.body[`r_${i}`];
       const chosen = v === undefined || v === '' ? null : Number(v);
-      const ok = chosen !== null && chosen === q.correct ? 1 : 0;
-      score += ok;
-      answers.push(chosen);
-      per[q.subject_id] = per[q.subject_id] || { n: 0, ok: 0 };
-      per[q.subject_id].n++;
-      per[q.subject_id].ok += ok;
-      if (chosen !== null && chosen >= 0 && chosen <= 4) await db.insert('pmsp_answers', { id: crypto.randomUUID(), user_id: ctx.user.id, question_id: q.id, chosen, correct: ok, context: 'mock', created_at: now + i });
+      return q && chosen !== null && chosen >= 0 && chosen <= 4 ? chosen : null;
+    });
+    const score = qs.filter((q, i) => q && answers[i] === q.correct).length;
+    // Fecha antes de gravar as respostas: um segundo envio do mesmo formulário não conta duas vezes.
+    const closed = await db.run('UPDATE pmsp_mocks SET answers = ?, finished_at = ?, score = ? WHERE id = ? AND finished_at IS NULL', [JSON.stringify(answers), now, score, m.id]);
+    if (closed.changes) {
+      for (let i = 0; i < qs.length; i++) {
+        if (!qs[i] || answers[i] === null) continue;
+        await db.insert('pmsp_answers', { id: crypto.randomUUID(), user_id: ctx.user.id, question_id: qs[i].id, chosen: answers[i], correct: answers[i] === qs[i].correct ? 1 : 0, context: 'mock', created_at: now + i });
+      }
     }
-    await db.run('UPDATE pmsp_mocks SET answers = ?, finished_at = ?, score = ? WHERE id = ?', [JSON.stringify(answers), now, score, m.id]);
-    const total = ids.length;
-    const pct = Math.round((score / total) * 100);
+    redirect(ctx.res, `/pmsp/simulado/${m.id}/resultado`);
+  });
+
+  route('GET', '/pmsp/simulado/:id/resultado', async (ctx) => {
+    if (!(await guardPmsp(ctx))) return;
+    const m = await db.get('SELECT * FROM pmsp_mocks WHERE id = ? AND user_id = ? AND finished_at IS NOT NULL', [ctx.params.id, ctx.user.id]);
+    if (!m) return redirect(ctx.res, '/pmsp/simulado');
+    const qs = await questionsByIds(JSON.parse(m.question_ids));
+    const answers = JSON.parse(m.answers || '[]');
+    const per = {};
+    const wrong = [];
+    qs.forEach((q, i) => {
+      if (!q) return;
+      per[q.subject_id] = per[q.subject_id] || { n: 0, ok: 0, topics: new Set() };
+      per[q.subject_id].n++;
+      if (answers[i] === q.correct) per[q.subject_id].ok++;
+      else {
+        per[q.subject_id].topics.add(q.topic);
+        wrong.push({ q, i, chosen: answers[i] });
+      }
+    });
+    const pct = Math.round((m.score / m.total) * 100);
+    const weak = PMSP_SUBJECTS.filter((s) => per[s.id] && per[s.id].ok < per[s.id].n).sort((a, b) => per[a.id].ok / per[a.id].n - per[b.id].ok / per[b.id].n);
+    const diag = m.kind === 'diagnostico';
     await render(ctx, {
-      title: 'Resultado do simulado',
-      active: 'simulado',
-      header: topbar('Resultado do simulado', { back: '/pmsp/simulado' }),
-      body: `<section class="card result-hero"><h2>${score} de ${total} · ${pct}%</h2>
-          <p class="muted">${pct >= 50 ? 'Acima do mínimo de 50% exigido na objetiva. Agora é subir a margem.' : 'Abaixo do mínimo de 50% exigido na objetiva. Reforce as disciplinas com menor acerto.'}</p></section>
-        <section class="card"><h2>Por disciplina</h2>${PMSP_SUBJECTS.filter((s) => per[s.id])
-          .map((s) => {
-            const p = Math.round((per[s.id].ok / per[s.id].n) * 100);
-            return `<div style="margin:10px 0"><span style="display:flex;justify-content:space-between"><strong style="font-size:14px">${h(s.name)}</strong><span class="tiny">${per[s.id].ok}/${per[s.id].n}</span></span>${bar(p, COLORS[s.id])}</div>`;
-          })
+      title: diag ? 'Resultado do diagnóstico' : 'Resultado do simulado',
+      active: diag ? 'diagnostico' : 'simulado',
+      header: topbar(diag ? 'Seu diagnóstico' : mockName(m), { back: diag ? '/pmsp' : '/pmsp/simulado' }),
+      body: `<section class="card result-hero"><h2>${m.score} de ${m.total} · ${pct}%</h2>
+          <p class="muted">${pct >= 50 ? 'Acima dos 50% exigidos na prova objetiva. Agora é subir a margem.' : 'Abaixo dos 50% exigidos na prova objetiva. Comece pelas disciplinas com menor acerto.'}</p></section>
+        <section class="card"><h2>Acertos por disciplina</h2>${PMSP_SUBJECTS.filter((s) => per[s.id])
+          .map((s) => `<div style="margin:10px 0"><span style="display:flex;justify-content:space-between"><strong style="font-size:14px">${h(s.name)}</strong><span class="tiny">${per[s.id].ok}/${per[s.id].n}</span></span>${bar(Math.round((per[s.id].ok / per[s.id].n) * 100), COLORS[s.id])}</div>`)
           .join('')}</section>
-        <a class="btn btn-primary block" href="/pmsp/questoes">Treinar questões</a>`,
+        ${
+          weak.length
+            ? `<section class="card"><h2>O que revisar</h2>${weak
+                .slice(0, 3)
+                .map((s, k) => `<p style="margin:10px 0"><strong>${k + 1}. ${h(s.name)}</strong><br><span class="tiny muted">${h([...per[s.id].topics].join(' · '))}</span><br><a class="tiny" href="/pmsp/resumos/d/${s.id}">Ler resumos</a> · <a class="tiny" href="/pmsp/questoes?d=${s.id}">Treinar</a></p>`)
+                .join('')}</section>
+              <section class="card"><h2>Questões que você errou ou pulou (${wrong.length})</h2>${wrong
+                .map(({ q, i, chosen }) => {
+                  const o = JSON.parse(q.options);
+                  return `<details style="margin:8px 0;border-bottom:1px solid #F1F3F8;padding-bottom:8px"><summary style="cursor:pointer">${i + 1}. ${h(subjName(q.subject_id))} · ${h(q.topic)}</summary>
+                    <p class="pm-statement">${h(q.statement)}</p>
+                    <p class="tiny">${chosen === null || chosen === undefined ? 'Você não respondeu.' : `Sua resposta: ${LETTERS[chosen]}) ${h(o[chosen])}`}<br><strong>Correta: ${LETTERS[q.correct]}) ${h(o[q.correct])}</strong></p>
+                    <p class="tiny pm-statement">${h(q.explanation)}</p></details>`;
+                })
+                .join('')}</section>`
+            : '<section class="card success-banner">Você acertou tudo. Suba de nível.</section>'
+        }
+        ${diag ? '<a class="btn btn-gold block" href="/pmsp">Ir para o meu início</a>' : '<a class="btn btn-primary block" href="/pmsp/simulado">Voltar aos simulados</a>'}`,
     });
   });
 
@@ -451,6 +570,17 @@ module.exports = function (route) {
         </div>
         <p class="muted tiny">Para ser considerado apto é preciso atingir o índice mínimo em cada teste. Altura mínima: 1,60 m (homens) e 1,55 m (mulheres).</p>
         ${cards.join('')}
+        ${
+          ctx.trial
+            ? `<button type="button" class="kind-card locked" data-lock style="margin-bottom:14px"><span><strong>Plano de treino do TAF</strong><span class="tiny muted">Semana a semana para barra, abdominal e corridas</span></span>${icon('lock', 18)}</button>`
+            : `<section class="card"><h2>Plano de treino do TAF</h2><p class="tiny muted">Três treinos por semana, em dias alternados. Faça exame médico antes de começar e pare se sentir dor ou tontura.</p>
+              <ul class="tiny" style="padding-left:18px;display:grid;gap:6px">
+                <li><b>Treino A (barra e abdominal):</b> 4 séries com cerca de 60% do seu máximo, descanso de 90 s. Sem conseguir barra, faça descidas lentas ou sustentação.</li>
+                <li><b>Treino B (velocidade):</b> aquecimento de 10 min e 6 tiros de 50 m, com caminhada na volta.</li>
+                <li><b>Treino C (resistência):</b> 20 a 30 min de corrida leve; a cada duas semanas, teste os 2.400 m e registre aqui.</li>
+                <li>A cada semana, some uma repetição por série ou alguns minutos de corrida. Na 4ª semana, reduza o volume para recuperar.</li>
+              </ul></section>`
+        }
         <p class="tiny muted center">Índices do Anexo D do edital DP-4/321/26. Confira sempre no edital oficial.</p>${disclaimer}`,
     });
   });

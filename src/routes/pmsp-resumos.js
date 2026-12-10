@@ -26,13 +26,15 @@ async function render(ctx, opts) {
   html(ctx.res, pmspPage({ csrf: ctx.csrf, user: ctx.user, both, active: 'resumos', ...opts }));
 }
 
+const trial = require('../services/trial');
+
 module.exports = function (route) {
   route('GET', '/pmsp/resumos', async (ctx) => {
     if (!(await guardPmsp(ctx))) return;
     const read = await readsOf(ctx.user.id);
     const done = MATS.filter((m) => read.has(m.id)).length;
     const pct = Math.round((done / MATS.length) * 100);
-    const next = MATS.find((m) => !read.has(m.id));
+    const next = MATS.find((m) => !read.has(m.id) && (!ctx.trial || trial.materialOpen(m, MATS)));
     const nextSub = next && SUBJECTS.find((s) => s.id === next.subject);
     const cards = SUBJECTS.map((s, i) => {
       const list = MATS.filter((m) => m.subject === s.id);
@@ -59,7 +61,9 @@ module.exports = function (route) {
               <span class="play">${icon('play', 20)}</span>
               <span><small>${done ? 'Continue de onde parou' : 'Comece por aqui'}</small><strong>${h(next.title)}</strong><span class="muted tiny">${h(nextSub ? nextSub.name : '')} · ${next.minutes} min de leitura</span></span>
             </a>`
-          : `<div class="card success-banner pop">${icon('trophy', 20)} Você estudou todos os resumos. Agora é treinar questões e simulados!</div>`
+          : ctx.trial
+            ? ''
+            : `<div class="card success-banner pop">${icon('trophy', 20)} Você estudou todos os resumos. Agora é treinar questões e simulados!</div>`
       }
       <div class="subj-grid">${cards}</div>
       <p class="tiny muted center">Resumos de apoio feitos a partir do edital DP-4/321/26. Confira sempre o texto da lei e o edital.</p>`,
@@ -75,7 +79,9 @@ module.exports = function (route) {
     const r = list.filter((m) => read.has(m.id)).length;
     const items = list
       .map(
-        (m, i) => `<a class="topic rise${read.has(m.id) ? ' done' : ''}" style="animation-delay:${i * 0.05}s" href="/pmsp/resumos/ler/${h(m.id)}">
+        (m, i) => ctx.trial && !trial.materialOpen(m, MATS)
+          ? `<button type="button" class="topic locked" data-lock style="width:100%;text-align:left"><span class="topic-n">${icon('lock', 16)}</span><span class="topic-body"><strong>${h(m.title)}</strong><span class="muted tiny">Disponível no acesso completo</span></span></button>`
+          : `<a class="topic rise${read.has(m.id) ? ' done' : ''}" style="animation-delay:${i * 0.05}s" href="/pmsp/resumos/ler/${h(m.id)}">
           <span class="topic-n">${read.has(m.id) ? icon('check', 16) : i + 1}</span>
           <span class="topic-body"><strong>${h(m.title)}</strong><span class="muted tiny">${m.minutes} min</span></span>
           ${icon('arrow', 18)}
@@ -98,6 +104,7 @@ module.exports = function (route) {
     if (!(await guardPmsp(ctx))) return;
     const m = MATS.find((x) => x.id === ctx.params.id);
     if (!m) return redirect(ctx.res, '/pmsp/resumos');
+    if (ctx.trial && !trial.materialOpen(m, MATS)) return redirect(ctx.res, `/pmsp/resumos/d/${encodeURIComponent(m.subject)}?oferta=resumo`);
     const s = SUBJECTS.find((x) => x.id === m.subject);
     const sib = MATS.filter((x) => x.subject === m.subject);
     const idx = sib.indexOf(m);
@@ -131,7 +138,7 @@ module.exports = function (route) {
   route('POST', '/pmsp/resumos/lido', async (ctx) => {
     if (!(await guardPmsp(ctx))) return;
     const m = MATS.find((x) => x.id === ctx.body.id);
-    if (!m) return redirect(ctx.res, '/pmsp/resumos');
+    if (!m || (ctx.trial && !trial.materialOpen(m, MATS))) return redirect(ctx.res, '/pmsp/resumos');
     await db.insertIgnore('material_reads', { user_id: ctx.user.id, material_id: m.id, created_at: Date.now() });
     redirect(ctx.res, `/pmsp/resumos/ler/${encodeURIComponent(m.id)}?ok=1`);
   });

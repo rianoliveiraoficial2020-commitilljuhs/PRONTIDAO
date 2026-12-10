@@ -310,7 +310,9 @@ module.exports = function (route) {
   });
 
   route('POST', '/checkout', async (ctx) => {
-    const planId = plans[ctx.body.plan] ? ctx.body.plan : null;
+    const wanted = plans[ctx.body.plan];
+    // Teste grátis e adicionais não são vendidos por aqui.
+    const planId = wanted && !wanted.trial && wanted.contests.length ? wanted.id : null;
     if (!planId) return redirect(ctx.res, '/planos');
     const gUrl = await settings.get(`greenn_checkout_${planId}`);
     if (/^https:\/\//.test(gUrl) && !config.allowFakePayments) return redirect(ctx.res, gUrl); // venda pelo checkout da Greenn

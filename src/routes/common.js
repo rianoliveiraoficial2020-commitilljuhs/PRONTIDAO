@@ -6,6 +6,7 @@ const auth = require('../auth');
 const { html, redirect } = require('../http');
 const { appPage, h, icon } = require('../views/layout');
 const progress = require('../services/progress');
+const trial = require('../services/trial');
 
 async function guard(ctx, { allowNoOnboarding = false } = {}) {
   if (!ctx.user) {
@@ -17,6 +18,11 @@ async function guard(ctx, { allowNoOnboarding = false } = {}) {
     // Quem comprou só a PM-SP não entra no app da Polícia Penal: vai direto para o seu concurso.
     if (await auth.activeEntitlement(ctx.user.id, 'pmsp')) {
       redirect(ctx.res, '/pmsp');
+      return false;
+    }
+    // Só quem fez o teste e nunca comprou nada vai para a oferta; ex-alunos da PP seguem para os planos.
+    if ((await trial.isExpired(ctx.user.id)) && !(await db.get("SELECT id FROM entitlements WHERE user_id = ? AND plan NOT IN ('pmsp_trial', 'pmsp_redacao_turbo') LIMIT 1", [ctx.user.id]))) {
+      redirect(ctx.res, '/pmsp/oferta');
       return false;
     }
     const had = await db.get('SELECT id FROM entitlements WHERE user_id = ? LIMIT 1', [ctx.user.id]);
@@ -44,7 +50,8 @@ async function guardPmsp(ctx) {
   }
   const ent = await auth.activeEntitlement(ctx.user.id, 'pmsp');
   if (!ent && !ctx.user.isAdmin) {
-    if (await auth.activeEntitlement(ctx.user.id, 'pppe')) redirect(ctx.res, '/app');
+    if (await trial.isExpired(ctx.user.id)) redirect(ctx.res, '/pmsp/oferta');
+    else if (await auth.activeEntitlement(ctx.user.id, 'pppe')) redirect(ctx.res, '/app');
     else {
       const had = await db.get('SELECT id FROM entitlements WHERE user_id = ? LIMIT 1', [ctx.user.id]);
       redirect(ctx.res, had ? '/planos?expirou=1' : '/planos');
@@ -52,6 +59,25 @@ async function guardPmsp(ctx) {
     return false;
   }
   ctx.entitlement = ent;
+  ctx.trial = null;
+  if (ent && ent.plan === trial.PLAN && !ctx.user.isAdmin) {
+    ctx.trial = await trial.get(ctx.user.id);
+    if (ctx.trial) {
+      // O layout usa estes dados para a barra do teste e a janela de oferta.
+      ctx.user.trial = {
+        left: Math.max(0, Math.floor((Number(ctx.trial.ends_at) - Date.now()) / 1000)),
+        events: [],
+        checkout: await trial.checkoutUrl(ctx.user, ctx.trial.utm),
+        price: await trial.price(),
+        pixelId: await trial.pixelId(),
+      };
+      // Evento "Lead" do Meta: uma única vez, na primeira tela depois do cadastro.
+      if (ctx.req.method === 'GET' && ctx.query.novo === '1' && !Number(ctx.trial.lead_sent)) {
+        const r = await db.run('UPDATE pmsp_trials SET lead_sent = 1 WHERE user_id = ? AND lead_sent = 0', [ctx.user.id]);
+        if (r.changes) ctx.user.trial.events = ['Lead'];
+      }
+    }
+  }
   return true;
 }
 
