@@ -32,6 +32,10 @@ const money = (v) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 
 const br = (key) => key.split('-').reverse().join('/');
 const SALARY = 5482.51;
 
+function trialCta(cls = '') {
+  return `<a class="lp-btn ${cls}" href="/pm-sp/teste" data-trial>${ic('rocket', 22)}<span>Testar grátis por 24h</span>${ic('arrow', 20)}</a>`;
+}
+
 function cta(label, cls = '') {
   return `<a class="lp-btn ${cls}" href="#planos">${ic('rocket', 22)}<span>${h(label)}</span>${ic('arrow', 20)}</a>`;
 }
@@ -87,6 +91,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
   ];
   const stackTotal = stackItems.reduce((s, x) => s + x[1], 0);
   const faq = [
+    ['Como funciona o teste grátis?', 'Você cria sua conta com nome, e-mail, WhatsApp e senha e usa por 24 horas, sem cartão: diagnóstico, 15 questões comentadas, um simulado básico, o primeiro resumo de cada matéria e o tutor com limite. Se comprar depois, o progresso continua na mesma conta.'],
     ['Serve para quem está começando do zero?', 'Sim. O app mostra o conteúdo de cada disciplina conforme o edital e a missão do dia guia o que fazer. O acerto por disciplina mostra onde você precisa reforçar.'],
     ['Preciso baixar algum aplicativo?', 'Não. O app abre direto no navegador do celular (Android ou iPhone), sem ocupar memória. Se quiser, você coloca o ícone na tela inicial e ele abre como um aplicativo. Também funciona no computador.'],
     ['Trabalho o dia todo. Consigo usar?', 'Sim. Tudo funciona no celular, em blocos curtos. Dá para resolver questões no intervalo, no ônibus ou à noite.'],
@@ -124,7 +129,8 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
         ${videoUrl ? '' : '<p class="lp-tiny lp-video-note">2 min 51 s · imagens reais do app</p>'}
       </div>
       <div class="lp-vsl-cta">
-        ${cta('Quero me preparar para a PM-SP', 'lp-btn-xl')}
+        ${trialCta('lp-btn-xl')}
+        <p class="lp-micro" style="justify-content:center"><a ${/^https:\/\//.test(checkout || '') ? `href="${h(checkout)}" data-checkout` : 'href="#planos"'} style="color:inherit;text-decoration:underline">Já quero o acesso completo por R$ ${money(p).replace(',00', '')}</a></p>
         <p class="lp-micro">${ic('shield', 16)}<span><s class="lp-anchor">R$ ${stackTotal}</s> <b class="lp-anchor-now">12x de R$ 3,80</b> ou R$ ${money(p)} à vista · acesso vitalício · garantia de 30 dias</span></p>
       </div>
     </div>
@@ -202,6 +208,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
         <p class="lp-once">ou <b>R$ ${money(p)} à vista</b> · pagamento único · Pix ou cartão</p>
         <p class="lp-perday">Menos de <b>${salaryPct}% do primeiro salário</b> de R$ ${money(SALARY)}${perDay && perDay < 5 ? `<br>ou <b>R$ ${money(perDay)} por dia</b> até a prova` : ''}</p>
         ${buy(`Quero garantir meu acesso por R$ ${money(p)}`)}
+        <p class="lp-once"><a href="/pm-sp/teste" data-trial style="color:inherit;text-decoration:underline">Prefiro testar grátis por 24h antes</a></p>
         <p class="lp-guar-mini">${ic('shield', 16)} <b>Risco zero:</b> 30 dias de garantia. Não gostou, devolvemos 100%.</p>
         <p class="lp-paysafe">${ic('lock', 14)} Sem mensalidade · sem renovação automática · acesso na hora</p>
       </div>
@@ -232,7 +239,8 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
     <h2>Daqui a ${days} dias, a prova acontece <em>com ou sem você preparado.</em></h2>
     <p>O tempo vai passar de qualquer jeito. A diferença é começar hoje, com método.</p>
     ${cd}
-    ${cta(`Quero meu acesso por R$ ${money(p)}`, 'lp-btn-xl')}
+    ${trialCta('lp-btn-xl')}
+    <p class="lp-small light"><a href="#planos" style="color:inherit;text-decoration:underline">Quero o acesso completo por R$ ${money(p)}</a></p>
     <p class="lp-small light">Pagamento único · sem mensalidade · acesso imediato · garantia de 30 dias</p>
     <p class="lp-motto"><img src="/static/logo.png" alt="Operação Aprovação" width="300" height="113" loading="lazy"><br>Sua missão é estudar. Sua meta é conquistar a vaga.</p>
   </div>
@@ -250,9 +258,10 @@ ${wa ? `<a class="lp-wa" href="${wa}" target="_blank" rel="noopener" data-wa ari
     var tick=function(){var s=Math.floor(Math.max(0,t-Date.now())/1000);var v={d:Math.floor(s/86400),h:p(Math.floor(s%86400/3600)),m:p(Math.floor(s%3600/60)),s:p(s%60)};
       el.forEach(function(c){c.querySelectorAll('[data-cd]').forEach(function(b){b.textContent=v[b.getAttribute('data-cd')]})})};
     tick();setInterval(tick,1000);}
-  if(${utmifyId ? 'true' : 'false'})return;
   var q=new URLSearchParams(location.search),keep=new URLSearchParams();
   q.forEach(function(val,k){if(/^(utm_|src$|sck$|fbclid$|gclid$)/.test(k))keep.set(k,val)});
+  if(Array.from(keep.keys()).length){document.querySelectorAll('[data-trial]').forEach(function(a){a.href='/pm-sp/teste?'+keep.toString()})}
+  if(${utmifyId ? 'true' : 'false'})return;
   if(Array.from(keep.keys()).length){document.querySelectorAll('[data-checkout]').forEach(function(a){var u=new URL(a.href);keep.forEach(function(val,k){u.searchParams.set(k,val)});a.href=u.toString()})}
 })();
 </script>

@@ -62,8 +62,8 @@ function head(title, csrf) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css?v=37">
-<script src="/static/app.js?v=9" defer></script>
+<link rel="stylesheet" href="/static/app.css?v=38">
+<script src="/static/app.js?v=10" defer></script>
 </head>`;
 }
 
@@ -136,6 +136,46 @@ function appPage({ title, body, csrf, active, user, header }) {
 </body></html>`;
 }
 
+// Teste grátis da PM-SP: barra fixa com contagem, janela de oferta e pixel.
+const clock = (s) => [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map((n) => String(n).padStart(2, '0')).join(':');
+
+function pixelSnippet(pixelId, events = []) {
+  const id = String(pixelId || '').replace(/\D/g, '');
+  if (!id) return '';
+  return `<script>!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+fbq('init','${id}');fbq('track','PageView');${events.map((e) => `fbq('track','${e}');`).join('')}
+document.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.closest('[data-checkout]'))fbq('track','InitiateCheckout',{content_name:'PM-SP acesso vitalício',currency:'BRL'})});</script>`;
+}
+
+const OFFER_ITEMS = [
+  '360 questões comentadas, em três níveis',
+  'Simulados por nível, por disciplina e o completo de 60 questões',
+  'Todos os resumos e o plano semana a semana até a prova',
+  'Tutor IA e explicação dos erros (com limite diário)',
+  'Correção de redação com nota estimada (2 por semana)',
+  'Plano de treino para o TAF',
+];
+
+function offerBlock(checkout, price) {
+  const v = Number(price).toFixed(2).replace('.', ',').replace(',00', '');
+  return `<ul class="offer-list">${OFFER_ITEMS.map((t) => `<li>${icon('check', 16)}<span>${t}</span></li>`).join('')}</ul>
+    <p class="offer-price"><strong>R$ ${v}</strong> ${Number(price) === 37 ? 'à vista ou 12x de R$ 3,80' : 'em pagamento único'}</p>
+    <p class="tiny">Pagamento único · garantia de 30 dias</p>
+    <a class="btn btn-gold block" href="${h(checkout)}" data-checkout>Liberar tudo agora</a>`;
+}
+
+function trialUi(trial) {
+  if (!trial) return { bar: '', modal: '' };
+  const v = Number(trial.price).toFixed(2).replace('.', ',').replace(',00', '');
+  return {
+    bar: `<div class="trial-bar"><span>Seu teste acaba em <b data-trial-left="${trial.left}">${clock(trial.left)}</b></span><a href="${h(trial.checkout)}" data-checkout>Liberar tudo por R$ ${v}</a></div>`,
+    modal: `<div class="offer-modal" data-offer hidden role="dialog" aria-modal="true" aria-label="Liberar o acesso completo">
+      <div class="offer-card"><button type="button" class="offer-close" data-offer-close aria-label="Fechar">×</button>
+        <div class="offer-lock">${icon('lock', 28)}</div><h2>Isso faz parte do acesso completo</h2>
+        <p class="tiny">Seu progresso do teste continua na mesma conta. O que libera:</p>${offerBlock(trial.checkout, trial.price)}</div></div>${pixelSnippet(trial.pixelId, trial.events)}`,
+  };
+}
+
 // App da PM-SP: mesmo visual, menu próprio. Nenhum link leva ao app da Polícia Penal.
 const PMSP_NAV = [
   ['inicio', '/pmsp', 'home', 'Início'],
@@ -146,6 +186,7 @@ const PMSP_NAV = [
 ];
 const PMSP_SIDE = [
   ['inicio', '/pmsp', 'home', 'Início'],
+  ['diagnostico', '/pmsp/diagnostico', 'star', 'Diagnóstico'],
   ['resumos', '/pmsp/resumos', 'book', 'Resumos'],
   ['disciplinas', '/pmsp/disciplinas', 'doc', 'Conteúdo do edital'],
   ['questoes', '/pmsp/questoes', 'questions', 'Questões'],
@@ -166,8 +207,10 @@ function pmspPage({ title, body, csrf, active, user, header, both }) {
     // "Trocar concurso" nunca aparece para aluno: só o admin alterna entre os dois apps.
     (user && user.isAdmin ? `<a href="/escolher" class="nav-item">${icon('swap')}<span>Trocar concurso (admin)</span></a>` : '') +
     (user && user.isAdmin ? `<a href="/admin/concursos" class="nav-item">${icon('chart')}<span>Administração</span></a>` : '');
+  const trial = trialUi(user && user.trial);
   return `${head(title, csrf)}
-<body class="app">
+<body class="app${trial.bar ? ' in-trial' : ''}">
+${trial.bar}
 <div class="shell">
   <aside class="sidebar" aria-label="Menu">
     <a href="/pmsp" class="brand side-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="200" height="75"></a>
@@ -180,6 +223,7 @@ function pmspPage({ title, body, csrf, active, user, header, both }) {
   </div>
 </div>
 <nav class="tabbar" aria-label="Menu principal">${PMSP_NAV.map(item).join('')}</nav>
+${trial.modal}
 </body></html>`;
 }
 
@@ -200,4 +244,4 @@ function brDate(key) {
   return `${d}/${m}/${y}`;
 }
 
-module.exports = { head, h, icon, publicPage, appPage, pmspPage, topbar, flash, csrfField, brDate };
+module.exports = { head, h, icon, publicPage, appPage, pmspPage, topbar, flash, csrfField, brDate, pixelSnippet, offerBlock };
