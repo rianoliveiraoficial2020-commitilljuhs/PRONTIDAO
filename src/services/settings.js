@@ -13,6 +13,8 @@ const DEFAULTS = {
   pmsp_offer_price: '37',
   // Produto "Operação Aprovação PM de SP" na Greenn (id do produto e hash da oferta) e link do checkout.
   greenn_ids_pmsp_vitalicio: '211438, ssFBWQ',
+  // Order bump "Redação Turbo": preencher depois de criar o produto na Greenn (o nome do produto também vale).
+  greenn_ids_pmsp_redacao_turbo: '',
   greenn_checkout_pmsp_vitalicio: 'https://payfast.greenn.com.br/211438/offer/ssFBWQ?ch_id=146230',
   offer_bump1: 'Mapas Mentais da Aprovação|19,90',
   offer_bump2: 'Banco adicional de 300 questões|24,90',

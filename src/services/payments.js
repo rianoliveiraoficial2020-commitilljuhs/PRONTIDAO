@@ -87,7 +87,7 @@ async function grantAccess(order, note) {
   let endsAt = null;
   if (plan.days) {
     const cur = await db.get(
-      "SELECT MAX(ends_at) AS m FROM entitlements WHERE user_id = ? AND status = 'active' AND ends_at IS NOT NULL",
+      "SELECT MAX(ends_at) AS m FROM entitlements WHERE user_id = ? AND status = 'active' AND ends_at IS NOT NULL AND plan <> 'pmsp_trial'",
       [order.user_id]
     );
     const base = Math.max(now, Number(cur && cur.m ? cur.m : 0));

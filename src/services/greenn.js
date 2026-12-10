@@ -55,6 +55,15 @@ async function planFor(body) {
   return null;
 }
 
+// Order bump "Redação Turbo": reconhecido pelo nome do produto ou pelos ids cadastrados em Admin > Concursos.
+async function isTurbo(body) {
+  if (/reda[cç][aã]o\s*turbo/i.test(String((body.product && body.product.name) || ''))) return true;
+  const list = ids(await settings.get('greenn_ids_pmsp_redacao_turbo'));
+  const c = candidates(body);
+  // A venda do produto principal nunca é tratada como adicional, mesmo com id cadastrado errado.
+  return !c.some((x) => KNOWN.pmsp_vitalicio.includes(x)) && c.some((x) => list.includes(x));
+}
+
 async function log(id, payload) {
   await db.insertIgnore('webhook_events', { id: id.slice(0, 160), provider: 'greenn', payload: JSON.stringify(payload).slice(0, 4000), created_at: Date.now() });
 }
@@ -123,12 +132,14 @@ async function handle(body) {
     await log(`greenn:sem-id:${Date.now()}`, { ...summary, result: 'ignorado (sem id da venda)' });
     return { ignored: true };
   }
-  const orderId = `greenn-${saleId}`.slice(0, 36);
-  const eventId = `greenn:${saleId}:${status}`;
+  // O adicional tem pedido e evento próprios, mesmo se a Greenn repetir o id da venda principal.
+  const turbo = await isTurbo(body);
+  const orderId = `greenn-${turbo ? 'rt-' : ''}${saleId}`.slice(0, 36);
+  const eventId = `greenn:${saleId}:${status}${turbo ? ':turbo' : ''}`;
   if (await db.get('SELECT id FROM webhook_events WHERE id = ?', [eventId])) return { duplicate: true };
 
   if (status === 'paid') {
-    const p = await planFor(body);
+    const p = turbo ? { plan: 'pmsp_redacao_turbo', how: 'adicional' } : await planFor(body);
     if (!p) {
       await log(`greenn:produto:${saleId}:${Date.now()}`, { ...summary, result: 'produto não reconhecido: configure os ids em Admin > Greenn' });
       return { ignored: true, reason: 'produto não reconhecido' };
@@ -146,7 +157,7 @@ async function handle(body) {
     else await db.insert('orders', { id: orderId, user_id: r.user.id, plan: p.plan, amount_cents: amount, status: 'approved', mp_preference_id: null, mp_payment_id: `greenn:${saleId}`, created_at: now, updated_at: now });
     await db.run("UPDATE entitlements SET status = 'active', note = 'Greenn' WHERE order_id = ? AND status = 'revoked'", [orderId]);
     const granted = await grantAccess({ id: orderId, user_id: r.user.id, plan: p.plan }, 'Greenn');
-    if (granted) await welcome(r.user, r.created || r.user.password_hash === NO_PASSWORD, p.plan, saleId);
+    if (granted && !turbo) await welcome(r.user, r.created || r.user.password_hash === NO_PASSWORD, p.plan, saleId);
     await log(eventId, { ...summary, plan: p.plan, by: p.how, result: granted ? (r.created ? 'conta criada e acesso liberado' : 'acesso liberado') : 'acesso já existia' });
     return { ok: true };
   }
