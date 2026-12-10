@@ -284,6 +284,7 @@ async function seed() {
   const n = await seedBase();
   await seedExtra(); // depois da base: a base só entra em banco vazio
   await seedQuestions3();
+  await require('./services/pmsp-bank').seedPmspQuestions();
   return n;
 }
 

@@ -55,6 +55,9 @@ const plans = {
   vitalicio: { id: 'vitalicio', name: 'Acesso vitalício', price: 37.0, days: null, installments: 12, contests: ['pppe'] },
   pmsp_vitalicio: { id: 'pmsp_vitalicio', name: 'PM-SP · acesso vitalício', price: 0, days: null, installments: 12, contests: ['pmsp'] },
   completo: { id: 'completo', name: 'Plano Completo (PP-PE + PM-SP)', price: 0, days: null, installments: 12, contests: ['pppe', 'pmsp'] },
+  // Teste grátis de 24h (criado pelo próprio cadastro em /pm-sp/teste) e adicional de redação (não libera concurso sozinho).
+  pmsp_trial: { id: 'pmsp_trial', name: 'PM-SP · teste grátis 24h', price: 0, days: 1, installments: 1, contests: ['pmsp'], trial: true },
+  pmsp_redacao_turbo: { id: 'pmsp_redacao_turbo', name: 'Redação Turbo (PM-SP)', price: 19.9, days: null, installments: 1, contests: [] },
 };
 
 function plansFor(contest) {

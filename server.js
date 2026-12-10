@@ -24,6 +24,7 @@ require('./src/routes/public')(route);
 require('./src/routes/pmsp')(route);
 require('./src/routes/pmsp-extra')(route);
 require('./src/routes/pmsp-resumos')(route);
+require('./src/routes/pmsp-trial')(route);
 require('./src/routes/app')(route);
 require('./src/routes/study')(route);
 require('./src/routes/extra')(route);
@@ -68,7 +69,7 @@ async function handle(req, res) {
   const csrfSeed = session ? session.token : auth.ensureAnonCookie(req, res, cookies);
   const csrf = auth.csrfFor(csrfSeed);
   // A redação pode vir com foto (até ~3 MB em base64); o resto do app fica com o limite padrão.
-  const { raw, data } = await parseBody(req, pathname === '/app/redacao' ? 4 * 1024 * 1024 : undefined);
+  const { raw, data } = await parseBody(req, pathname === '/app/redacao' || pathname === '/pmsp/redacao' ? 4 * 1024 * 1024 : undefined);
 
   if (req.method === 'POST' && !match.opts.noCsrf) {
     const sent = data._csrf || req.headers['x-csrf'];

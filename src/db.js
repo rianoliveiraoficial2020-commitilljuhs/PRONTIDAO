@@ -315,6 +315,7 @@ const TABLES = [
       "status VARCHAR(20) NOT NULL DEFAULT 'draft'",
       'created_at BIGINT NOT NULL',
       'updated_at BIGINT NOT NULL',
+      'level INT NOT NULL DEFAULT 2',
     ],
     indexes: [['idx_pq_subject', 'subject_id'], ['idx_pq_status', 'status']],
   },
@@ -342,8 +343,27 @@ const TABLES = [
       'finished_at BIGINT',
       'score INT',
       'total INT NOT NULL',
+      'kind VARCHAR(20)',
+      'duration_min INT',
+      'subject_id VARCHAR(40)',
     ],
     indexes: [['idx_pm_user', 'user_id']],
+  },
+  {
+    // Teste grátis de 24h da PM-SP: um por conta e por WhatsApp.
+    name: 'pmsp_trials',
+    cols: [
+      'user_id VARCHAR(36) PRIMARY KEY',
+      'whatsapp VARCHAR(20) NOT NULL UNIQUE',
+      'ip_hash VARCHAR(64)',
+      'utm VARCHAR(500)',
+      'started_at BIGINT NOT NULL',
+      'ends_at BIGINT NOT NULL',
+      'explain_used INT NOT NULL DEFAULT 0',
+      'tutor_used INT NOT NULL DEFAULT 0',
+      'lead_sent INT NOT NULL DEFAULT 0',
+    ],
+    indexes: [],
   },
   {
     name: 'pmsp_profile',
@@ -389,6 +409,24 @@ const TABLES = [
   },
 ];
 
+// Colunas criadas depois que a tabela já existia em produção (ALTER compatível com SQLite e MySQL).
+const NEW_COLUMNS = [
+  ['pmsp_questions', 'level', 'INT NOT NULL DEFAULT 2'],
+  ['pmsp_mocks', 'kind', 'VARCHAR(20)'],
+  ['pmsp_mocks', 'duration_min', 'INT'],
+  ['pmsp_mocks', 'subject_id', 'VARCHAR(40)'],
+];
+
+async function migrate() {
+  for (const [table, col, def] of NEW_COLUMNS) {
+    try {
+      await all(`SELECT ${col} FROM ${table} LIMIT 1`);
+    } catch {
+      await run(`ALTER TABLE ${table} ADD COLUMN ${col} ${def}`);
+    }
+  }
+}
+
 function createSql(t) {
   if (dialect === 'mysql') {
     const idx = t.indexes.map(([n, c]) => `INDEX ${n} (${c})`);
@@ -416,6 +454,7 @@ async function connect() {
     sqlite.exec('PRAGMA journal_mode = WAL');
   }
   for (const t of TABLES) for (const sql of createSql(t)) await run(sql);
+  await migrate();
   return dialect;
 }
 
