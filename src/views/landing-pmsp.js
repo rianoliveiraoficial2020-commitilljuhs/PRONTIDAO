@@ -76,7 +76,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
     ['timer', 'Pouco tempo para estudar?', 'Missão do dia pronta no celular: questões, reforço da matéria mais fraca e treino físico.'],
     ['target', 'Não sabe por onde começar?', 'O conteúdo do edital organizado por disciplina, com o peso de cada uma na prova.'],
     ['chart', 'Não sabe se está evoluindo?', 'Acerto por disciplina atualizado a cada questão. Você vê onde está perdendo pontos.'],
-    ['bolt', 'Medo de acabar as questões?', 'Toda semana entram +100 questões inéditas no app, estudadas a partir do edital e do padrão das provas da VUNESP. Sempre tem treino novo até a prova.'],
+    ['bolt', 'Medo de acabar as questões?', 'Toda semana entram +100 questões inéditas no app, estudadas a partir do edital e do formato da prova. Sempre tem treino novo até a prova.'],
     ['timer', 'Trava no dia da prova?', 'Simulado com 60 questões na mesma divisão do edital, para treinar ritmo e resistência.'],
     ['run', 'Medo de ser cortado no TAF?', 'Registro de treinos com os índices mínimos do edital, por sexo. Você sabe se já atinge cada um.'],
     ['doc', 'Perde as mudanças do edital?', 'Edital oficial, datas e retificações em um toque, dentro do app.'],
@@ -98,7 +98,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
     ['Trabalho o dia todo. Consigo usar?', 'Sim. Tudo funciona no celular, em blocos curtos. Dá para resolver questões no intervalo, no ônibus ou à noite.'],
     ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), você recebe o acesso no e-mail da compra: cria sua senha e já entra no app da PM-SP.'],
     ['É assinatura? Vou ser cobrado todo mês?', `Não. É pagamento único de R$ ${money(p)}: você paga uma vez e o acesso é vitalício. Não existe mensalidade nem renovação automática.`],
-    ['As questões são da VUNESP?', 'Não. São questões inéditas, elaboradas para treino no formato da prova (5 alternativas), seguindo o conteúdo do edital. Assim você treina o que vai ser cobrado sem decorar gabarito de prova antiga. Toda semana entram +100 questões novas, até a prova.'],
+    ['As questões são da prova oficial?', 'Não. São questões inéditas, elaboradas para treino no formato da prova (5 alternativas), seguindo o conteúdo do edital. Assim você treina o que vai ser cobrado sem decorar gabarito de prova antiga. Toda semana entram +100 questões novas, até a prova.'],
     ['Como é a prova?', `60 questões objetivas (${PMSP_SUBJECTS.map((s) => `${s.n} de ${s.name}`).join(', ')}) e uma prova dissertativa, no mesmo dia, em 5 horas. É preciso fazer pelo menos 30 pontos na objetiva e 20 de 40 na dissertativa.`],
     ['E se eu não gostar?', 'Você tem 30 dias de garantia. Use o app e, se não for para você, peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
     ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e uma rotina diária de estudo organizada para esta prova.'],
@@ -108,27 +108,25 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
 
   return `
 <header class="pmh">
-  <div class="pmh-bar">Prova ${br(examIso)} · Faltam ${days} dias${inscOpen ? ` · Inscrições até ${br(c.insc_fim)}` : ''}</div>
   <div class="pmh-copy">
-    <h1>A Vunesp estuda como te fazer errar. <em>Agora você estuda a Vunesp.</em></h1>
-    <p class="pmh-sub">Treine todo dia, pelo celular, para a prova de Soldado da PM-SP. Questões inéditas no formato da prova, com comentário, simulado de 60 questões + 100 questões novas toda semana, e TAF com os índices mínimos do edital.</p>
-    <a class="pmh-btn" href="/pm-sp/teste" data-trial>QUERO ME PREPARAR PARA A PM-SP</a>
-    <p class="pmh-micro">2.000 vagas · Banca Vunesp · 60 questões · R$ ${money(p).replace(',00', '')} pagamento único · Garantia de 30 dias</p>
+    <p class="pmh-kicker">CONCURSO PM-SP · PROVA 28/02/2027</p>
+    <h1>2.000 vão vestir a farda. <em>Você vai ser um deles?</em></h1>
+    <p class="pmh-sub">Questões comentadas e simulados para a prova de Soldado. Salário inicial de R$ ${money(SALARY).split(',')[0]}, com ensino médio.</p>
+    <a class="pmh-btn" href="/pm-sp/teste" data-trial>Quero vestir a farda ${ic('arrow', 20)}</a>
+    <a class="pmh-play" href="#video">▶&nbsp; Assistir ao vídeo</a>
+    <p class="pmh-micro">R$ ${money(p).replace(',00', '')} uma única vez · 30 dias de garantia</p>
   </div>
   <div class="pmh-art">
     <img src="/static/hero-pmsp.png" alt="" width="941" height="1672" fetchpriority="high">
-    <span class="pmh-tag">Essa vaga pode ser sua</span>
+    <span class="pmh-tag">Essa vaga<br>pode ser sua</span>
   </div>
 </header>
 
-<section class="lp-dark lp-tight pmh-video">
+<section class="pmh-video" id="video">
   <div class="lp-wrap">
-    <nav class="lp-nav">
-      <a href="/pm-sp" class="lp-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="220" height="83"></a>
-      <div class="lp-nav-r"><a href="#planos" class="lp-nav-cta">Ver oferta</a><a href="/entrar?c=pmsp" class="lp-login">Entrar</a></div>
-    </nav>
     ${videoBlock(videoUrl)}
-    ${videoUrl ? '' : '<p class="lp-tiny lp-video-note">2 min 51 s · imagens reais do app</p>'}
+    <a class="pmh-btn" href="/pm-sp/teste" data-trial>Quero vestir a farda ${ic('arrow', 20)}</a>
+    <p class="pmh-login"><a href="/entrar?c=pmsp">Já sou aluno: entrar</a></p>
   </div>
 </section>
 
@@ -167,7 +165,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
     <h2 class="lp-center">Nada genérico. <em>Tudo pensado para esta prova.</em></h2>
     <div class="lp-fit">
       <div><b>5</b><span>disciplinas do edital, com o peso de cada uma</span></div>
-      <div><b>60</b><span>questões no simulado, no formato da prova, e <strong style="color:#fff">+100 questões novas toda semana</strong>, elaboradas a partir do edital e do padrão da VUNESP</span></div>
+      <div><b>60</b><span>questões no simulado, no formato da prova, e <strong style="color:#fff">+100 questões novas toda semana</strong>, elaboradas a partir do edital e do formato da prova</span></div>
       <div><b>40</b><span>pontos na dissertativa: o app mostra os critérios da banca</span></div>
       <div><b>TAF</b><span>barra, abdominal, 50 m e 2.400 m com os índices mínimos</span></div>
     </div>

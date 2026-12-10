@@ -905,23 +905,26 @@ a.lp-btn.block{display:flex}
 [data-pm-mock] .option:has(input:checked) .letter{background:var(--navy);color:#fff}
 [data-pm-mock] .option:has(input:focus-visible){outline:3px solid var(--gold)}
 
-/* Hero PM-SP: imagem original; só a faixa vazia do topo fica fora do quadro. */
-.pmh{display:flex;flex-direction:column;min-height:100vh;min-height:100svh;background:linear-gradient(180deg,#0a1c32 0%,#04172d 100%);text-align:center;overflow:hidden}
-.pmh-bar{background:#14233D;color:#E9C45C;border-bottom:1px solid rgba(233,196,92,.35);font-size:12px;font-weight:700;padding:8px 10px}
-.pmh-copy{max-width:860px;margin:0 auto;padding:20px 18px 6px}
-.lp .pmh h1{font:800 2rem/1.1 'Space Grotesk',sans-serif;color:#fff;margin:0 0 12px}
+/* Hero PM-SP: headline, foto e vídeo. A imagem é a original; só a faixa vazia do topo fica fora do quadro. */
+.pmh{background:radial-gradient(90% 38% at 50% 62%,rgba(233,196,92,.13),transparent 70%),#04172d;text-align:center;overflow:hidden}
+.pmh-kicker{color:#C9D1E2;font-size:12px;font-weight:600;letter-spacing:.16em;margin:0 0 18px}
+.pmh-copy{max-width:760px;margin:0 auto;padding:30px 22px 0}
+.lp .pmh h1{font:800 clamp(2.3rem,10.4vw,2.75rem)/1.06 Inter,system-ui,sans-serif;letter-spacing:-.025em;color:#fff;margin:0 0 20px;text-wrap:balance}
 .lp .pmh h1 em{color:#E9C45C;display:block}
-.pmh-sub{color:#fff;font-size:14.5px;line-height:1.45;margin:0 auto 16px;max-width:620px}
-.pmh-btn{display:flex;align-items:center;justify-content:center;min-height:56px;max-width:460px;margin:0 auto;padding:10px 18px;border-radius:14px;background:#E9C45C;color:#14233D;font-weight:900;font-size:15px;text-decoration:none;box-shadow:0 10px 28px rgba(0,0,0,.35)}
-.pmh-micro{color:#fff;opacity:.85;font-size:12px;margin:10px 0 0}
-.pmh-art{position:relative;width:100%;max-width:560px;margin:auto auto 0;aspect-ratio:941/892}
-.pmh-art img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:bottom;-webkit-mask-image:linear-gradient(180deg,transparent,#000 6%);mask-image:linear-gradient(180deg,transparent,#000 6%)}
-.pmh-tag{position:absolute;left:53.1%;top:42%;transform:translate(-50%,-50%);width:28%;background:#E9C45C;color:#14233D;border-radius:10px;padding:7px 6px;font-weight:800;font-size:13.5px;line-height:1.2;box-shadow:0 6px 18px rgba(0,0,0,.4)}
-.pmh-video{text-align:center}.pmh-video .lp-video{margin:0 auto;width:min(270px,70vw)}
+.pmh-sub{color:#B6C1D6;font-size:16.5px;line-height:1.6;margin:0 auto 26px;max-width:360px;text-wrap:balance}
+.pmh-art{position:relative;width:100%;max-width:520px;margin:6px auto 0;aspect-ratio:941/960}
+.pmh-art img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:bottom;-webkit-mask-image:linear-gradient(180deg,transparent,#000 7%,#000 93%,transparent);mask-image:linear-gradient(180deg,transparent,#000 7%,#000 93%,transparent)}
+.pmh-tag{position:absolute;left:53.1%;top:7%;transform:translate(-50%,-50%);white-space:nowrap;color:#E9C45C;font:800 clamp(15px,4.4vw,21px)/1.15 'Space Grotesk',sans-serif;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+.pmh-video{background:#04172d;text-align:center;padding:22px 0 36px}
+.pmh-video .lp-video{margin:0 auto;width:min(300px,80vw)}
+.pmh-btn{display:flex;align-items:center;justify-content:center;gap:10px;min-height:60px;max-width:340px;margin:0 auto;padding:10px 24px;border-radius:999px;background:#E9C45C;color:#14233D;font-weight:800;font-size:17px;text-decoration:none;box-shadow:0 12px 34px rgba(233,196,92,.28)}
+.pmh-play{display:inline-block;margin-top:22px;color:#fff;font-weight:600;font-size:15.5px;text-decoration:none}
+.pmh-micro{color:#93A0BA;font-size:13.5px;margin:22px 0 0}
+.pmh-login{margin:14px 0 0;font-size:13px}.pmh-login a{color:#fff}
 @media (min-width:860px){
-  .pmh-bar{font-size:13px}
-  .lp .pmh h1{font-size:2.7rem}
-  .pmh-sub{font-size:16px}
-  .pmh-art{width:clamp(400px,calc((100vh - 420px) * 1.055),600px);max-width:92%}
-  .pmh-art img{-webkit-mask-image:linear-gradient(180deg,transparent,#000 6%),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,transparent,#000 6%),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-composite:intersect}
+  .lp .pmh h1{font-size:3.6rem}
+  .pmh-sub{font-size:17px;max-width:600px}
+  .pmh-art{max-width:480px}
+  .pmh-art img{-webkit-mask-image:linear-gradient(180deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(180deg,transparent,#000 7%,#000 93%,transparent),linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
+  .pmh-tag{font-size:21px}
 }
