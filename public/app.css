@@ -879,3 +879,28 @@ a.lp-btn.block{display:flex}
 .photo-drop small{color:#6B7689}
 .photo-drop img{display:block;max-width:100%;max-height:420px;margin:0 auto;border-radius:10px}
 .photo-drop img[hidden],.photo-drop [data-photo-empty][hidden],[data-mode-panel][hidden]{display:none}
+
+/* PM-SP: simulados, cadeados e teste grátis */
+.pm-statement{white-space:pre-line}
+.mock-timer{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;border-radius:12px;padding:10px 14px;display:flex;justify-content:space-between;font-weight:600;margin-bottom:12px}
+.in-trial .mock-timer{top:44px}
+.trial-bar{position:sticky;top:0;z-index:60;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;justify-content:center;background:var(--navy);color:#fff;padding:9px 12px;font-size:13px}
+.trial-bar b{font-variant-numeric:tabular-nums;color:var(--gold)}
+.trial-bar a{background:var(--gold);color:var(--navy);font-weight:700;border-radius:999px;padding:5px 12px;text-decoration:none}
+.offer-modal{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,10,22,.75)}
+.offer-modal[hidden]{display:none}
+.offer-card{position:relative;width:min(100%,400px);max-height:92vh;overflow:auto;background:#fff;color:var(--ink);border-radius:20px;padding:22px;text-align:center}
+.offer-close{position:absolute;right:10px;top:6px;border:0;background:none;font-size:28px;cursor:pointer;color:var(--muted)}
+.offer-lock{color:var(--gold-d)}
+.offer-list{list-style:none;padding:0;margin:12px 0;text-align:left;display:grid;gap:7px;font-size:14px}
+.offer-list li{display:flex;gap:8px;align-items:flex-start}.offer-list svg{flex:none;color:var(--green)}
+.offer-price{margin:8px 0 2px}.offer-price strong{font-size:1.6rem;color:var(--navy)}
+.locked{opacity:.65;cursor:pointer}
+.kind-list{display:grid;gap:10px;margin-bottom:14px}
+.kind-card{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1px solid #E3E7EF;border-radius:14px;padding:14px;font:inherit;color:var(--ink);cursor:pointer}
+.kind-card span:first-of-type{flex:1}.kind-card strong{display:block;color:var(--navy)}
+[data-pm-mock] .option{position:relative}
+[data-pm-mock] .option input{position:absolute;opacity:0;pointer-events:none}
+[data-pm-mock] .option:has(input:checked){border-color:var(--navy);background:#EEF1F8;box-shadow:0 0 0 1px var(--navy) inset}
+[data-pm-mock] .option:has(input:checked) .letter{background:var(--navy);color:#fff}
+[data-pm-mock] .option:has(input:focus-visible){outline:3px solid var(--gold)}

@@ -20,6 +20,45 @@
     return e;
   }
 
+  // Teste grátis: janela de oferta, itens com cadeado e contagem regressiva
+  var offer = document.querySelector('[data-offer]');
+  var openOffer = function () { if (offer) offer.hidden = false; };
+  if (offer) {
+    document.addEventListener('click', function (e) {
+      if (!e.target.closest) return;
+      if (e.target.closest('[data-lock]')) { e.preventDefault(); openOffer(); }
+      else if (e.target === offer || e.target.closest('[data-offer-close]')) offer.hidden = true;
+    });
+    if (/[?&]oferta=/.test(location.search)) openOffer();
+  }
+  var trialClock = document.querySelector('[data-trial-left]');
+  if (trialClock) {
+    var endAt = Date.now() + Number(trialClock.getAttribute('data-trial-left')) * 1000;
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    var tickTrial = function () {
+      var s = Math.max(0, Math.floor((endAt - Date.now()) / 1000));
+      trialClock.textContent = two(Math.floor(s / 3600)) + ':' + two(Math.floor((s % 3600) / 60)) + ':' + two(s % 60);
+      if (!s) location.href = '/pmsp/oferta';
+      else setTimeout(tickTrial, 1000);
+    };
+    tickTrial();
+  }
+
+  // Simulado com tempo: conta e entrega sozinho quando zera
+  var mockClock = document.querySelector('[data-mock-left]');
+  if (mockClock) {
+    var stop = Date.now() + Number(mockClock.getAttribute('data-mock-left')) * 1000;
+    var mockForm = document.querySelector('form[data-pm-mock]');
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    var tickMock = function () {
+      var s = Math.max(0, Math.floor((stop - Date.now()) / 1000));
+      mockClock.textContent = Math.floor(s / 3600) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
+      if (s) setTimeout(tickMock, 1000);
+      else if (mockForm && Number(mockClock.getAttribute('data-mock-left')) > 0) mockForm.submit();
+    };
+    tickMock();
+  }
+
   // Envia o filtro de disciplina ao trocar o select
   document.querySelectorAll('[data-autosubmit]').forEach(function (s) {
     s.addEventListener('change', function () {
@@ -42,6 +81,7 @@
       post(box.getAttribute('data-endpoint') || '/api/explicar', { id: box.getAttribute('data-ai-explain'), chosen: Number(box.getAttribute('data-chosen')) })
         .then(function (r) {
           out.textContent = r.text || r.error || 'Não foi possível gerar a explicação agora.';
+          if (r.locked) openOffer();
           if (r.text) {
             var note = el('p', 'tiny muted', 'Explicação gerada por IA. Confira sempre no texto da lei.');
             box.appendChild(note);
