@@ -62,7 +62,7 @@ function head(title, csrf) {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/app.css?v=38">
+<link rel="stylesheet" href="/static/app.css?v=39">
 <script src="/static/app.js?v=10" defer></script>
 </head>`;
 }
@@ -72,14 +72,14 @@ function flash(msg, kind = 'info') {
   return `<div class="flash flash-${h(kind)}" role="status">${h(msg)}</div>`;
 }
 
-function publicPage({ title, body, csrf }) {
+function publicPage({ title, body, csrf, exam = config.examName }) {
   return `${head(title, csrf)}
 <body class="public">
 ${body}
 <footer class="site-footer">
   <div class="wrap">
     <img src="/static/logo.png" alt="Operação Aprovação" width="150" height="56" class="footer-logo">
-    <span>Preparação para a ${h(config.examName)}. Não somos ligados à banca nem ao governo do estado.</span>
+    <span>Preparação para a ${h(exam)}. Não somos ligados à banca nem ao governo do estado.</span>
     <nav><a href="/termos">Termos de uso</a> · <a href="/privacidade">Privacidade</a> · <a href="/entrar">Entrar</a></nav>
   </div>
 </footer>

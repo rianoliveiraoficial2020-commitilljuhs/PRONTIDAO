@@ -21,6 +21,7 @@ module.exports = function (route) {
     html(
       ctx.res,
       publicPage({
+        exam: 'PM-SP',
         title: 'Teste grátis de 24h · PM-SP',
         csrf: ctx.csrf,
         body: `<main class="auth-page">${logo}<div class="auth-card">
@@ -89,12 +90,13 @@ module.exports = function (route) {
     const tot = Object.values(per).reduce((a, r) => ({ n: a.n + r.n, ok: a.ok + r.ok }), { n: 0, ok: 0 });
     const weak = PMSP_SUBJECTS.filter((s) => per[s.id] && per[s.id].ok < per[s.id].n).sort((a, b) => per[a.id].ok / per[a.id].n - per[b.id].ok / per[b.id].n).slice(0, 3);
     const c = await contests.info('pmsp');
-    const days = Math.max(0, Math.ceil((Date.parse(`${c.prova}T12:00:00Z`) - Date.now()) / 86400000));
+    const days = Math.max(0, Math.round((Date.parse(c.prova) - Date.parse(new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10))) / 86400000));
     const over = Number(t.ends_at) <= Date.now();
     const checkout = await trial.checkoutUrl(ctx.user, t.utm);
     html(
       ctx.res,
       publicPage({
+        exam: 'PM-SP',
         title: 'Continue sua preparação · PM-SP',
         csrf: ctx.csrf,
         body: `<main class="auth-page">${logo}<div class="auth-card">

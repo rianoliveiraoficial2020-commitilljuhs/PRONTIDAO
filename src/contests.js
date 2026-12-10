@@ -33,7 +33,7 @@ const CONTESTS = {
       edital_url: 'https://doe.sp.gov.br/executivo/secretaria-da-seguranca-publica/edital-de-concurso-publico-n-dp-4-321-26-202611041336161962254080',
       banca_url: 'https://www.vunesp.com.br',
       insc_inicio: '2026-11-09',
-      insc_fim: '2026-12-22',
+      insc_fim: '2027-01-07',
       prova: '2027-02-28',
     },
   },

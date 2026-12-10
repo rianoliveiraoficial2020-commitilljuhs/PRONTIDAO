@@ -40,7 +40,7 @@ var st=document.createElement('style');st.textContent=css;document.head.appendCh
 var h='<div class="vbg"></div><div class="hd"><img src="/static/logo.png" alt=""></div>';
 for(var i=0;i<SC.length;i++)h+='<div class="vs '+SC[i][1]+'" data-i="'+i+'">'+SC[i][3]+'</div>';
 h+='<div class="pz">❚❚</div><div class="pb"><i></i></div>';
-h+='<div class="ov on cv"><img src="/static/logo.png" alt="Operação Aprovação" style="width:70%"><div class="h1">Por que tanta gente estuda meses… e trava?</div><div class="sm">Polícia Penal PE · 3 min 22 s</div><button type="button" class="cvb">▶ Assistir com som</button></div>';
+h+='<div class="ov on cv"><img src="/static/logo.png" alt="Operação Aprovação" style="width:70%"><div class="h1">Por que tanta gente estuda meses… e trava?</div><div class="sm">PM-SP · 2 min 51 s</div><button type="button" class="cvb">▶ Assistir com som</button></div>';
 h+='<div class="ov en"><div class="h1">Pronto para <span class="g">começar?</span></div><a class="cvb" href="#planos">Quero meu plano até a prova</a><button type="button" class="rp">↺ Assistir de novo</button></div>';
 box.innerHTML=h;
 var fit=function(){box.style.fontSize=(box.clientWidth/18)+'px'};fit();window.addEventListener('resize',fit);if(window.ResizeObserver)new ResizeObserver(fit).observe(box);

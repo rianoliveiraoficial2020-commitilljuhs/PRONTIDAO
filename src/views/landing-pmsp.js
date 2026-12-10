@@ -29,6 +29,7 @@ function ic(name, size = 24) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[name]}</svg>`;
 }
 const money = (v) => Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const daysTo = (iso) => Math.max(0, Math.round((Date.parse(iso) - Date.parse(new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10))) / 86400000));
 const br = (key) => key.split('-').reverse().join('/');
 const SALARY = 5482.51;
 
@@ -46,14 +47,14 @@ function videoBlock(url) {
   if (yt) return `<div class="lp-video"><iframe src="https://www.youtube-nocookie.com/embed/${yt[1]}?rel=0&playsinline=1" title="Vídeo de apresentação" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="border:0;width:100%;height:100%"></iframe></div>`;
   if (/^https:\/\/.+\.mp4(\?.*)?$/i.test(url || '')) return `<div class="lp-video"><video src="${h(url)}" controls playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover"></video></div>`;
   // Sem vídeo cadastrado: VSL animado da PM-SP (mesmo formato do VSL da Polícia Penal), narração em /media/vsl-pmsp.mp3.
-  return `<div class="lp-video"><div id="vsl" data-src="/media/vsl-pmsp.mp3" data-rate="1.07"></div></div><script src="/static/vsl-pmsp.js?v=1" defer></script>`;
+  return `<div class="lp-video"><div id="vsl" data-src="/media/vsl-pmsp.mp3" data-rate="1.07"></div></div><script src="/static/vsl-pmsp.js?v=2" defer></script>`;
 }
 
 function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl }) {
   const examIso = c.prova;
   const [ey, em, ed] = examIso.split('-');
   const examBr = `${ed}/${em}/${ey}`;
-  const days = Math.max(0, Math.floor((Date.parse(`${examIso}T00:00:00-03:00`) - Date.now()) / 86400000));
+  const days = daysTo(examIso);
   const inscOpen = Date.now() < Date.parse(`${c.insc_fim}T23:59:59-03:00`);
   const p = Number(price) || 37;
   const perDay = days > 0 ? p / days : null;
@@ -91,15 +92,14 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
   ];
   const stackTotal = stackItems.reduce((s, x) => s + x[1], 0);
   const faq = [
-    ['Como funciona o teste grátis?', 'Você cria sua conta com nome, e-mail, WhatsApp e senha e usa por 24 horas, sem cartão: diagnóstico, 15 questões comentadas, um simulado básico, o primeiro resumo de cada matéria e o tutor com limite. Se comprar depois, o progresso continua na mesma conta.'],
+    ['Como funciona o teste grátis?', 'Você cria sua conta com nome, e-mail, WhatsApp e senha e usa por 24 horas, sem cartão: 15 questões comentadas, um simulado básico, o primeiro resumo de cada matéria e o tutor com limite. Se comprar depois, o progresso continua na mesma conta.'],
     ['Serve para quem está começando do zero?', 'Sim. O app mostra o conteúdo de cada disciplina conforme o edital e a missão do dia guia o que fazer. O acerto por disciplina mostra onde você precisa reforçar.'],
     ['Preciso baixar algum aplicativo?', 'Não. O app abre direto no navegador do celular (Android ou iPhone), sem ocupar memória. Se quiser, você coloca o ícone na tela inicial e ele abre como um aplicativo. Também funciona no computador.'],
     ['Trabalho o dia todo. Consigo usar?', 'Sim. Tudo funciona no celular, em blocos curtos. Dá para resolver questões no intervalo, no ônibus ou à noite.'],
     ['Como recebo o acesso?', 'Logo após a confirmação do pagamento (no Pix, em segundos), você recebe o acesso no e-mail da compra: cria sua senha e já entra no app da PM-SP.'],
     ['É assinatura? Vou ser cobrado todo mês?', `Não. É pagamento único de R$ ${money(p)}: você paga uma vez e o acesso é vitalício. Não existe mensalidade nem renovação automática.`],
     ['As questões são da VUNESP?', 'Não. São questões inéditas, elaboradas para treino no formato da prova (5 alternativas), seguindo o conteúdo do edital. Assim você treina o que vai ser cobrado sem decorar gabarito de prova antiga. Toda semana entram +100 questões novas, até a prova.'],
-    ['Como é a prova?', `60 questões objetivas (${PMSP_SUBJECTS.map((s) => `${s.n} de ${s.name}`).join(', ')}) e uma redação dissertativo-argumentativa, no mesmo dia, em 5 horas. É preciso fazer pelo menos 30 pontos na objetiva e 20 de 40 na redação.`],
-    ['Já comprei a Operação Aprovação da Polícia Penal PE. Serve?', 'São produtos separados: cada concurso tem seu app, questões e simulados. Se você comprar a PM-SP com o mesmo e-mail, o novo acesso entra na mesma conta e você escolhe o concurso ao entrar.'],
+    ['Como é a prova?', `60 questões objetivas (${PMSP_SUBJECTS.map((s) => `${s.n} de ${s.name}`).join(', ')}) e uma prova dissertativa, no mesmo dia, em 5 horas. É preciso fazer pelo menos 30 pontos na objetiva e 20 de 40 na dissertativa.`],
     ['E se eu não gostar?', 'Você tem 30 dias de garantia. Use o app e, se não for para você, peça o reembolso nesse prazo e recebe 100% do valor de volta, sem precisar explicar.'],
     ['Vocês garantem a aprovação?', 'Ninguém pode garantir aprovação. O que a plataforma entrega é direção, método e uma rotina diária de estudo organizada para esta prova.'],
   ];
@@ -107,35 +107,30 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
       <div><b data-cd="d">${days}</b><span>dias</span></div><div><b data-cd="h">--</b><span>horas</span></div><div><b data-cd="m">--</b><span>min</span></div><div><b data-cd="s">--</b><span>seg</span></div></div>`;
 
   return `
-<div class="lp-topbar">${ic('timer', 16)} ${inscOpen ? `Inscrições até <b>${br(c.insc_fim).slice(0, 5)}</b> · ` : ''}Prova em <b>${ed}/${em}</b> · faltam <b>${days} dias</b></div>
-<header class="lp-hero">
+<header class="pmh">
+  <div class="pmh-bar">Prova ${br(examIso)} · Faltam ${days} dias${inscOpen ? ` · Inscrições até ${br(c.insc_fim)}` : ''}</div>
+  <div class="pmh-copy">
+    <h1>A Vunesp estuda como te fazer errar. <em>Agora você estuda a Vunesp.</em></h1>
+    <p class="pmh-sub">Treine todo dia, pelo celular, para a prova de Soldado da PM-SP. Questões inéditas no formato da prova, com comentário, simulado de 60 questões + 100 questões novas toda semana, e TAF com os índices mínimos do edital.</p>
+    <a class="pmh-btn" href="/pm-sp/teste" data-trial>QUERO ME PREPARAR PARA A PM-SP</a>
+    <p class="pmh-micro">2.000 vagas · Banca Vunesp · 60 questões · R$ ${money(p).replace(',00', '')} pagamento único · Garantia de 30 dias</p>
+  </div>
+  <div class="pmh-art">
+    <img src="/static/hero-pmsp.png" alt="" width="941" height="1672" fetchpriority="high">
+    <span class="pmh-tag">Essa vaga pode ser sua</span>
+  </div>
+</header>
+
+<section class="lp-dark lp-tight pmh-video">
   <div class="lp-wrap">
     <nav class="lp-nav">
       <a href="/pm-sp" class="lp-logo"><img src="/static/logo.png" alt="Operação Aprovação" width="220" height="83"></a>
       <div class="lp-nav-r"><a href="#planos" class="lp-nav-cta">Ver oferta</a><a href="/entrar?c=pmsp" class="lp-login">Entrar</a></div>
     </nav>
-    <div class="lp-vsl">
-      <div class="lp-vsl-text">
-        <span class="lp-seal">PM-SP · SOLDADO PM DE 2ª CLASSE · 2.000 VAGAS · VUNESP</span>
-        <h1>Faltam <em>${days} dias</em>. Treine todo dia, pelo celular, para a prova de Soldado da PM-SP.</h1>
-        <ul class="lp-hero-bullets">
-          <li>${ic('target', 18)}Questões inéditas no formato da prova, com comentário</li>
-          <li>${ic('timer', 18)}<span>Simulado de 60 questões + <b>100 questões novas toda semana</b></span></li>
-          <li>${ic('run', 18)}TAF com os índices mínimos do edital</li>
-        </ul>
-      </div>
-      <div class="lp-vsl-video">
-        ${videoBlock(videoUrl)}
-        ${videoUrl ? '' : '<p class="lp-tiny lp-video-note">2 min 51 s · imagens reais do app</p>'}
-      </div>
-      <div class="lp-vsl-cta">
-        ${trialCta('lp-btn-xl')}
-        <p class="lp-micro" style="justify-content:center"><a ${/^https:\/\//.test(checkout || '') ? `href="${h(checkout)}" data-checkout` : 'href="#planos"'} style="color:inherit;text-decoration:underline">Já quero o acesso completo por R$ ${money(p).replace(',00', '')}</a></p>
-        <p class="lp-micro">${ic('shield', 16)}<span><s class="lp-anchor">R$ ${stackTotal}</s> <b class="lp-anchor-now">12x de R$ 3,80</b> ou R$ ${money(p)} à vista · acesso vitalício · garantia de 30 dias</span></p>
-      </div>
-    </div>
+    ${videoBlock(videoUrl)}
+    ${videoUrl ? '' : '<p class="lp-tiny lp-video-note">2 min 51 s · imagens reais do app</p>'}
   </div>
-</header>
+</section>
 
 <section class="lp-dark lp-dark2 lp-tight">
   <div class="lp-wrap">
@@ -173,7 +168,7 @@ function landingPmsp({ c, price, checkout, whatsapp, pixelId, utmifyId, videoUrl
     <div class="lp-fit">
       <div><b>5</b><span>disciplinas do edital, com o peso de cada uma</span></div>
       <div><b>60</b><span>questões no simulado, no formato da prova, e <strong style="color:#fff">+100 questões novas toda semana</strong>, elaboradas a partir do edital e do padrão da VUNESP</span></div>
-      <div><b>40</b><span>pontos de redação: o app mostra os critérios da banca</span></div>
+      <div><b>40</b><span>pontos na dissertativa: o app mostra os critérios da banca</span></div>
       <div><b>TAF</b><span>barra, abdominal, 50 m e 2.400 m com os índices mínimos</span></div>
     </div>
     <ol class="lp-flow" aria-label="Como funciona">
