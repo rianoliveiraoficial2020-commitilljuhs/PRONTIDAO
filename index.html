@@ -63,7 +63,7 @@ footer{font-size:12px;color:#7a6257;padding:26px 18px 40px;text-align:center}</s
 <footer>Velas de Comer · Imagens ilustrativas, o resultado depende do preparo.<br>Este site não é afiliado ao Facebook, Instagram ou Meta.</footer>
 <script>
 // COLE AQUI OS LINKS DE CHECKOUT DA GREENN
-const CHECKOUT={livro:'https://payfast.greenn.com.br/212560/offer/rEeHut'};
+const CHECKOUT={livro:'https://payfast.greenn.com.br/212560?b_id_1=212564&b_offer_1=1sWevj&b_id_2=212567&b_offer_2=er0TIW&b_id_3=212572&b_offer_3=gObMJW&b_id_4=212575&b_offer_4=KWoOWj&ob=PQHaD1nb2pwJ'};
 document.querySelectorAll('[data-ck]').forEach(a=>{const u=CHECKOUT[a.dataset.ck];if(u)a.href=u+(location.search?(u.includes('?')?'&':'?')+location.search.slice(1):'');else a.onclick=e=>{e.preventDefault();alert('Link de pagamento ainda não configurado ('+a.dataset.ck+').')}});
 function abrir(){const p=document.getElementById('presente');p.classList.add('aberto');setTimeout(()=>p.querySelector('.premio').scrollIntoView({behavior:'smooth',block:'center'}),60)}
 const n=new Date(),h=new Date(n.getFullYear(),n.getMonth(),n.getDate()),d=Math.round((new Date(n.getFullYear(),11,25)-h)/864e5);
